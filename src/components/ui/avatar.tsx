@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn, initials } from "@/lib/utils";
 
 const palette = [
@@ -18,10 +19,12 @@ function colorFor(seed: string) {
 
 export function Avatar({
   name,
+  src,
   size = "md",
   className,
 }: {
   name: string | null | undefined;
+  src?: string | null;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -29,7 +32,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-surface select-none",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white ring-2 ring-surface select-none",
         colorFor(name ?? "?"),
         sizes[size],
         className,
@@ -37,7 +40,7 @@ export function Avatar({
       title={name ?? undefined}
       aria-hidden={!name}
     >
-      {initials(name)}
+      {src ? <Image src={src} alt="" unoptimized fill className="object-cover" /> : initials(name)}
     </span>
   );
 }

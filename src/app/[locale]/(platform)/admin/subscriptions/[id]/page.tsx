@@ -1,0 +1,298 @@
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { buttonClass } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
+import { DescriptionList, LinkTabs } from "@/components/ui/page-header";
+import { commercialCopy } from "@/features/platform/commercial-copy";
+import { OptimusCommercialDetail, OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
+import { organizationId } from "@/features/platform/organization-admin-model";
+import { SubscriptionActions } from "@/features/platform/subscription-actions";
+import { Link } from "@/i18n/navigation";
+import { requirePlatform } from "@/lib/auth/platform";
+import { go } from "@/lib/auth/redirect";
+import { first, type SearchParams } from "@/lib/list-params";
+import { canPlatform } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
+import { formatBytes, formatCurrency, formatDate, formatDateTime, formatNumber } from "@/lib/utils";
+
+const list = "/admin/subscriptions";
+const currentStates = ["trialing", "active", "grace", "suspended"];
+
+type PackageInfo = { name: string; is_available: boolean; current_version_id: string | null };
+type Offer = {
+  id: string;
+  version: number;
+  monthly_price: number | null;
+  annual_price: number | null;
+  packages: PackageInfo | null;
+};
+type Sub = {
+  id: string;
+  organization_id: string;
+  status: string;
+  billing_cycle: string;
+  price: number;
+  currency: string;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  trial_ends_at: string | null;
+  grace_ends_at: string | null;
+  user_limit: number | null;
+  storage_limit_mb: number | null;
+  scheduled_change: unknown;
+  organizations: { name: string } | null;
+  package_versions: Pick<Offer, "id" | "version" | "packages"> | null;
+};
+
+export default async function SubscriptionDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; locale: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const access = await requirePlatform("subscriptions.read");
+  if (!canPlatform(access, "organizations.read")) return go("/unauthorized?reason=platform_permission");
+  const { id, locale } = await params;
+  if (!organizationId.safeParse(id).success) notFound();
+  const view = first((await searchParams).view) === "history" ? "history" : "overview";
+  const path = list + "/" + id;
+  const [t, tc, tn] = await Promise.all([getTranslations("admin"), getTranslations("common"), getTranslations("nav")]);
+  const c = commercialCopy(locale);
+  const db = await createClient();
+  const { data, error } = await db
+    .from("subscriptions")
+    .select(
+      "id,organization_id,status,billing_cycle,price,currency,current_period_start,current_period_end,trial_ends_at,grace_ends_at,user_limit,storage_limit_mb,scheduled_change,organizations(name),package_versions(id,version,packages!package_versions_package_id_fkey(name))",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  const back = (
+    <Link href={list} className={buttonClass("outline")}>
+      {c.backSubscriptions}
+    </Link>
+  );
+  if (error)
+    return (
+      <Card>
+        <ErrorState title={c.loadFailed} body={c.loadHelp} action={back} />
+      </Card>
+    );
+  if (!data) notFound();
+  const sub = data as unknown as Sub;
+  const current = () =>
+    db
+      .from("subscriptions")
+      .select("id")
+      .eq("organization_id", sub.organization_id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1);
+  const preferred = await current().in("status", currentStates).maybeSingle();
+  const active = !preferred.error && !preferred.data ? await current().maybeSingle() : preferred;
+  const historical = Boolean(active.data && active.data.id !== id);
+  const canManage = !active.error && active.data?.id === id && canPlatform(access, "subscriptions.manage");
+  const orgName = sub.organizations?.name ?? t("organization");
+  const orgHref = "/admin/organizations/" + sub.organization_id;
+  const status = (value: string) => t(("subStatus." + value) as "subStatus.active");
+  const description = (p: Sub["package_versions"] | null) =>
+    p?.packages?.name ? p.packages.name + " v" + p.version : "-";
+  const scheduled =
+    sub.scheduled_change && typeof sub.scheduled_change === "object" && !Array.isArray(sub.scheduled_change)
+      ? (sub.scheduled_change as Record<string, unknown>)
+      : null;
+  const nextId =
+    typeof scheduled?.package_version_id === "string" && organizationId.safeParse(scheduled.package_version_id).success
+      ? scheduled.package_version_id
+      : null;
+  const nextDate = typeof scheduled?.effective_at === "string" ? scheduled.effective_at : null;
+  const [offers, nextVersion, events] = await Promise.all([
+    canManage && view === "overview"
+      ? db
+          .from("package_versions")
+          .select(
+            "id,version,monthly_price,annual_price,packages!package_versions_package_id_fkey(name,is_available,current_version_id)",
+          )
+          .eq("is_published", true)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: null, error: null }),
+    nextId && view === "overview"
+      ? db
+          .from("package_versions")
+          .select("id,version,packages!package_versions_package_id_fkey(name)")
+          .eq("id", nextId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    view === "history"
+      ? db
+          .from("subscription_history")
+          .select("event,from_status,to_status,created_at")
+          .eq("organization_id", sub.organization_id)
+          .eq("subscription_id", id)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(30)
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const versions = ((offers.data ?? []) as unknown as Offer[])
+    .filter((version) => version.packages?.is_available && version.packages.current_version_id === version.id)
+    .map((version) => ({
+      value: version.id,
+      label: version.packages!.name + " v" + version.version,
+      monthly: version.monthly_price,
+      annual: version.annual_price,
+    }));
+  const packageValue = description(sub.package_versions);
+  const cycle = sub.billing_cycle === "monthly" ? c.monthly : sub.billing_cycle === "annual" ? c.annual : c.cycleCustom;
+  const eventLabels: Record<string, string> = {
+    activate: t("activate"),
+    renew: t("renew"),
+    start_trial: t("startTrial"),
+    new_subscription: c.newSubscription,
+    change_package: t("changePackage"),
+    update_limits: t("limits"),
+    suspend: t("suspend"),
+    reactivate: t("reactivate"),
+    expire: t("expire"),
+    cancel: t("cancelSubscription"),
+    cancel_scheduled_change: c.removeScheduledHelp,
+  };
+  return (
+    <>
+      <OptimusCommercialHeader
+        area="subscriptions"
+        title={orgName}
+        description={packageValue === "-" ? c.subscriptionsIntro : packageValue}
+        breadcrumbs={[{ label: tn("subscriptions"), href: list }, { label: orgName }]}
+        meta={
+          <>
+            <StatusBadge status={sub.status} label={status(sub.status)} />
+            <Badge>{cycle}</Badge>
+          </>
+        }
+        actions={
+          <>
+            {back}
+            <Link href={orgHref} className={buttonClass("ghost")}>
+              {c.viewOrganizations}
+            </Link>
+          </>
+        }
+      />
+      {historical ? (
+        <Alert
+          title={c.historical}
+          action={
+            <Link href={list + "/" + active.data?.id} className={buttonClass("outline", "sm")}>
+              {c.currentSubscription}
+            </Link>
+          }
+        >
+          {c.historicalBody}
+        </Alert>
+      ) : null}
+      {active.error ? <Alert tone="warning">{c.loadHelp}</Alert> : null}
+      <LinkTabs
+        active={view}
+        tabs={[
+          { key: "overview", label: tc("overview"), href: path },
+          { key: "history", label: t("history"), href: path + "?view=history" },
+        ]}
+      />
+      {view === "history" ? (
+        <Card>
+          <CardHeader title={t("history")} />
+          {events.error ? (
+            <ErrorState title={c.loadFailed} body={c.loadHelp} />
+          ) : !events.data?.length ? (
+            <EmptyState title={c.historyEmpty} />
+          ) : (
+            <ol className="divide-y divide-border">
+              {events.data.map((event, index) => (
+                <li
+                  key={event.created_at + ":" + index}
+                  className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm"
+                >
+                  <div className="grid gap-1">
+                    <p className="font-semibold">{eventLabels[event.event] ?? event.event.replaceAll("_", " ")}</p>
+                    <p className="text-xs text-muted">
+                      {[event.from_status, event.to_status].filter(Boolean).map(status).join(" \u2192 ")}
+                    </p>
+                  </div>
+                  <time className="text-xs text-muted" dateTime={event.created_at}>
+                    {formatDateTime(event.created_at, locale)}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+      ) : (
+        <OptimusCommercialDetail>
+          <Card>
+            <CardHeader title={tc("details")} />
+            <CardBody>
+              <DescriptionList
+                items={[
+                  { label: t("orgWizard.package"), value: packageValue },
+                  { label: tc("amount"), value: formatCurrency(sub.price, sub.currency, locale) },
+                  { label: c.billingCycle, value: cycle },
+                  { label: t("startsAt"), value: formatDate(sub.current_period_start, locale) },
+                  { label: c.periodEnds, value: formatDate(sub.current_period_end, locale) },
+                  {
+                    label: t("userLimit"),
+                    value: sub.user_limit === null ? "-" : formatNumber(sub.user_limit, locale),
+                  },
+                  {
+                    label: t("storage"),
+                    value: sub.storage_limit_mb === null ? "-" : formatBytes(sub.storage_limit_mb * 1048576),
+                  },
+                  ...(sub.trial_ends_at ? [{ label: c.trialEnds, value: formatDate(sub.trial_ends_at, locale) }] : []),
+                  ...(sub.grace_ends_at ? [{ label: c.graceEnds, value: formatDate(sub.grace_ends_at, locale) }] : []),
+                ]}
+              />
+            </CardBody>
+          </Card>
+          <div className="min-w-0 space-y-4">
+            {scheduled ? (
+              <Card>
+                <CardHeader title={t("scheduledChange")} />
+                <CardBody>
+                  {nextVersion.error ? <Alert tone="warning">{c.loadHelp}</Alert> : null}
+                  <DescriptionList
+                    items={[
+                      {
+                        label: c.scheduledTarget,
+                        value: description(nextVersion.data as unknown as Sub["package_versions"]),
+                      },
+                      { label: c.scheduledDate, value: formatDate(nextDate, locale) },
+                    ]}
+                  />
+                </CardBody>
+              </Card>
+            ) : null}
+            {canManage ? (
+              <Card>
+                <CardHeader title={c.manageSubscription} />
+                <CardBody className="space-y-3">
+                  {offers.error ? <Alert tone="warning">{c.packageRequired}</Alert> : null}
+                  <SubscriptionActions
+                    orgId={sub.organization_id}
+                    status={sub.status}
+                    versions={versions}
+                    currentVersionId={sub.package_versions?.id}
+                    currentCycle={sub.billing_cycle}
+                    hasPeriodEnd={Boolean(sub.current_period_end)}
+                    scheduled={Boolean(scheduled)}
+                  />
+                </CardBody>
+              </Card>
+            ) : null}
+          </div>
+        </OptimusCommercialDetail>
+      )}
+    </>
+  );
+}

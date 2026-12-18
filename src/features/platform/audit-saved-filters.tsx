@@ -1,0 +1,133 @@
+"use client";
+import { useState, useSyncExternalStore } from "react";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Link } from "@/i18n/navigation";
+
+type Preset = { name: string; query: string };
+const fields = new Set(["scope", "actor_type", "organization_id", "q", "from", "to"]);
+function readPresets(raw: string): Preset[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (x): x is Preset =>
+          x &&
+          typeof x.name === "string" &&
+          x.name.length > 0 &&
+          x.name.length <= 40 &&
+          typeof x.query === "string" &&
+          x.query.startsWith("?") &&
+          x.query.length <= 1200 &&
+          [...new URLSearchParams(x.query).keys()].every((key) => fields.has(key)),
+      )
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+const changeEvent = "ajix.audit.filters.updated";
+const subscribe = (listener: () => void) => {
+  window.addEventListener(changeEvent, listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    window.removeEventListener(changeEvent, listener);
+    window.removeEventListener("storage", listener);
+  };
+};
+export function AuditSavedFilters({ query, scopeKey, locale }: { query: string; scopeKey: string; locale: string }) {
+  const key = "ajix.audit.presets." + scopeKey;
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return localStorage.getItem(key) ?? "[]";
+      } catch {
+        return "[]";
+      }
+    },
+    () => "[]",
+  );
+  const saved = readPresets(raw);
+  const [name, setName] = useState("");
+  const [notice, setNotice] = useState("");
+  const ar = locale === "ar";
+  const copy = ar
+    ? {
+        title: "المرشحات المحفوظة في هذا المتصفح",
+        name: "اسم المرشح",
+        save: "حفظ",
+        remove: "حذف",
+        done: "تم التحديث.",
+        failed: "تعذر الحفظ في هذا المتصفح.",
+      }
+    : {
+        title: "Saved filters on this browser",
+        name: "Filter name",
+        save: "Save filter",
+        remove: "Remove",
+        done: "Saved filters updated.",
+        failed: "This browser could not save the filter.",
+      };
+  const setSaved = (presets: Preset[]) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(presets));
+      window.dispatchEvent(new Event(changeEvent));
+      setNotice(copy.done);
+      return true;
+    } catch {
+      setNotice(copy.failed);
+      return false;
+    }
+  };
+  const save = () => {
+    const label = name.trim();
+    if (!label || !query) return;
+    if (
+      setSaved(
+        [{ name: label, query }, ...saved.filter((item) => item.name !== label && item.query !== query)].slice(0, 5),
+      )
+    )
+      setName("");
+  };
+  return (
+    <section className="space-y-2 border-b border-border px-4 py-3" aria-label={copy.title}>
+      <p className="text-sm font-medium">{copy.title}</p>
+      <ul className="flex flex-wrap gap-2">
+        {saved.map((item) => (
+          <li key={item.name} className="flex items-center gap-1">
+            <Link href={"/admin/audit" + item.query} className={buttonClass("outline", "sm")}>
+              {item.name}
+            </Link>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSaved(saved.filter((p) => p.name !== item.name))}
+              aria-label={copy.remove + " " + item.name}
+            >
+              {copy.remove}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {query ? (
+        <div className="flex max-w-sm items-center gap-2">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label={copy.name}
+            placeholder={copy.name}
+            maxLength={40}
+          />
+          <Button size="sm" variant="outline" disabled={!name.trim()} onClick={save}>
+            {copy.save}
+          </Button>
+        </div>
+      ) : null}
+      <p role="status" className="text-xs text-muted">
+        {notice}
+      </p>
+    </section>
+  );
+}

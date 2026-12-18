@@ -1,0 +1,53 @@
+export function organizationOnboardingCopy(locale: string) {
+  return locale === "ar"
+    ? {
+        title: "قائمة إعداد مساحة العمل",
+        description: "راجع حالة الإعداد الحالية. قبول الدعوة لا يؤكد وجود مالك نشط.",
+        workspace: "حالة مساحة العمل",
+        subscription: "الاشتراك والباقة",
+        modules: "الوحدات المفعّلة فعليًا",
+        invitations: "دعوات المالك",
+        owner: "المالك النشط",
+        unavailable: "غير متاح",
+        noSubscription: "لا يوجد اشتراك",
+        packageUnavailable: "اسم الباقة غير متاح",
+        trialEnded: "انتهت الفترة التجريبية",
+        noModules: "لا توجد وحدات مفعّلة",
+        moduleCounts: (system: string, additional: string) => `${system} أساسية للنظام · ${additional} إضافية`,
+        inviteEmpty: "لم تُرسل أي دعوة",
+        invitePending: "بانتظار قبول الدعوة",
+        inviteAccepted: "تم قبول دعوة",
+        inviteInactive: "لا توجد دعوة معلّقة",
+        inviteCounts: (pending: string, accepted: string, expired: string, revoked: string) =>
+          `${pending} معلّقة · ${accepted} مقبولة · ${expired} منتهية · ${revoked} مُلغاة`,
+        ownerEmpty: "لا يوجد مالك نشط",
+        ownerCount: (count: string) => `عدد المالكين النشطين: ${count}`,
+        reviewSubscription: "عرض الاشتراك",
+        reviewModules: "عرض الوحدات",
+      }
+    : {
+        title: "Workspace onboarding checklist",
+        description: "Review the current setup. An accepted invitation does not confirm an active owner.",
+        workspace: "Workspace status",
+        subscription: "Subscription and package",
+        modules: "Effective modules",
+        invitations: "Owner invitations",
+        owner: "Active owner",
+        unavailable: "Unavailable",
+        noSubscription: "No subscription",
+        packageUnavailable: "Package name unavailable",
+        trialEnded: "Trial has ended",
+        noModules: "No effective modules",
+        moduleCounts: (system: string, additional: string) => `${system} system · ${additional} additional`,
+        inviteEmpty: "No invitations",
+        invitePending: "Awaiting acceptance",
+        inviteAccepted: "Invitation accepted",
+        inviteInactive: "No open invitations",
+        inviteCounts: (pending: string, accepted: string, expired: string, revoked: string) =>
+          `${pending} pending · ${accepted} accepted · ${expired} expired · ${revoked} revoked`,
+        ownerEmpty: "No active owner",
+        ownerCount: (count: string) => (count === "1" ? "1 active owner" : `${count} active owners`),
+        reviewSubscription: "View subscription",
+        reviewModules: "View modules",
+      };
+}

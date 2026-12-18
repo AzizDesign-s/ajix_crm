@@ -39,7 +39,12 @@ export default async function SupportPage({
           title={t("title")}
           breadcrumbs={[{ label: t("title"), href: "/app/support" }, { label: t("ticketNumber") }]}
         />
-        <TicketThread ticketId={ticketId} locale={locale} timezone={tz} />
+        <TicketThread
+          ticketId={ticketId}
+          locale={locale}
+          timezone={tz}
+          messageLimit={Math.min(250, Math.max(50, Number.parseInt(first(sp.messages) ?? "50", 10) || 50))}
+        />
       </>
     );
   }

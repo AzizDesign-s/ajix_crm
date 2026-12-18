@@ -34,6 +34,7 @@ export default async function WorkspaceLayout({
     }))
     .filter((g) => g.items.length > 0);
 
+  const announcementsAt = new Date().toISOString();
   const [{ data: notifications }, { data: announcements }] = await Promise.all([
     supabase
       .from("notifications")
@@ -44,7 +45,13 @@ export default async function WorkspaceLayout({
     supabase
       .from("platform_announcements")
       .select("id, title, body, kind")
+      .eq("is_published", true)
+      .lte("starts_at", announcementsAt)
+      .or(
+        `and(or(ends_at.is.null,ends_at.gt.${announcementsAt}),or(audience.eq.global,and(audience.eq.organization,organization_id.eq.${ctx.organization.id})))`,
+      )
       .order("starts_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(1),
   ]);
 

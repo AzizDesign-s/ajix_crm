@@ -8,7 +8,6 @@ import { renderTemplate, sendEmail } from "@/lib/email/resend";
 import { createClient } from "@/lib/supabase/server";
 import {
   announcementSchema,
-  invoiceSchema,
   packageSchema,
   packageVersionSchema,
   paymentSchema,
@@ -155,19 +154,17 @@ export async function resendOwnerInvite(orgId: string, email: string) {
   return runAction(async () => {
     await requirePlatformAction("organizations.manage");
     const supabase = await createClient();
-    const { data: role } = await supabase
-      .from("organization_roles")
-      .select("id")
-      .eq("organization_id", id.parse(orgId))
-      .eq("key", "org_admin")
-      .maybeSingle();
-    if (!role) throw new ActionError("Administrator role not found for this organization.", "missing");
+    const ownerRole = unwrap(
+      await supabase.rpc("platform_organization_owner_role", { p_org: id.parse(orgId) }),
+      "readPlatformOwnerRole",
+    );
+    if (!ownerRole) throw new ActionError("An active organization with an administrator role is required.", "missing");
     const { data: org } = await supabase.from("organizations").select("name, default_locale").eq("id", orgId).single();
     const token = unwrap(
       await supabase.rpc("create_org_invitation", {
         p_org: orgId,
         p_email: z.string().email().parse(email),
-        p_role_id: role.id,
+        p_role_id: ownerRole as string,
       }),
       "invite",
     ) as string;
@@ -302,37 +299,50 @@ export async function savePackageVersion(packageId: string, input: unknown, vers
 export async function updateModuleRegistry(moduleKey: string, patch: { is_available?: boolean; description?: string }) {
   return runAction(async () => {
     await requirePlatformAction("modules.manage");
-    const supabase = await createClient();
-    unwrap(
-      await supabase
-        .from("modules")
-        .update(patch)
-        .eq(
-          "key",
-          z
-            .string()
-            .regex(/^[a-z_]+$/)
-            .parse(moduleKey),
-        )
-        .select("key")
-        .single(),
-      "updateModule",
+    const key = z
+      .string()
+      .regex(/^[a-z_]+$/)
+      .parse(moduleKey);
+    const change = parseInput(
+      z.object({ is_available: z.boolean().optional(), description: z.string().trim().max(500).optional() }).strict(),
+      patch,
     );
+    const supabase = await createClient();
+    if (change.is_available !== undefined) {
+      const current = unwrap(await supabase.from("modules").select("category").eq("key", key).single(), "readModule");
+      if (current.category === "system") throw new ActionError("System modules are always enabled.", "system_module");
+      if (change.is_available) {
+        const deps = unwrap(
+          await supabase.from("module_dependencies").select("depends_on").eq("module_key", key),
+          "moduleDependencies",
+        );
+        if (deps.length) {
+          const prerequisites = unwrap(
+            await supabase
+              .from("modules")
+              .select("key,category,is_available")
+              .in(
+                "key",
+                deps.map((d) => d.depends_on),
+              ),
+            "modulePrerequisites",
+          );
+          if (
+            deps.some(
+              (d) => !prerequisites.some((m) => m.key === d.depends_on && (m.category === "system" || m.is_available)),
+            )
+          ) {
+            throw new ActionError("Enable prerequisite modules before enabling this module.", "dependency_unavailable");
+          }
+        }
+      }
+    }
+    unwrap(await supabase.from("modules").update(change).eq("key", key).select("key").single(), "updateModule");
     return undefined;
-  });
+  }, "Module updated");
 }
 
 /* --------------------------------- Billing -------------------------------- */
-
-export async function saveInvoice(input: unknown) {
-  return runAction(async () => {
-    await requirePlatformAction("billing.manage");
-    const data = parseInput(invoiceSchema, input);
-    const supabase = await createClient();
-    const invoiceId = unwrap(await supabase.rpc("save_invoice", { p: data }), "saveInvoice");
-    return { id: invoiceId as string };
-  }, "Invoice saved");
-}
 
 export async function setInvoiceStatus(invoiceId: string, action: "issue" | "void", reason?: string) {
   return runAction(

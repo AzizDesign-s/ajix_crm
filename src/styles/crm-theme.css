@@ -34,8 +34,18 @@
   --action-fill-foreground: #ffffff;
   --action-end: #075b8d;
   --action-end-hover: #084c78;
-  --action-gradient: linear-gradient(112deg, var(--feature-panel-deep) 0%, var(--action-fill) 53%, var(--action-end) 100%);
-  --action-gradient-hover: linear-gradient(112deg, var(--feature-panel-deep) 0%, var(--action-fill-hover) 53%, var(--action-end-hover) 100%);
+  --action-gradient: linear-gradient(
+    112deg,
+    var(--feature-panel-deep) 0%,
+    var(--action-fill) 53%,
+    var(--action-end) 100%
+  );
+  --action-gradient-hover: linear-gradient(
+    112deg,
+    var(--feature-panel-deep) 0%,
+    var(--action-fill-hover) 53%,
+    var(--action-end-hover) 100%
+  );
   --accent-on-navy: #d4e6ff;
   --feature-panel: #183986;
   --feature-panel-glow: #3bbcf3;
@@ -65,7 +75,8 @@
   --chart-6: #ef4444;
   --brand-gradient: linear-gradient(135deg, var(--brand-800), var(--brand-600) 55%, var(--accent-500));
   --brand-mark-gradient: linear-gradient(145deg, var(--brand-600), var(--feature-panel-deep));
-  --auth-panel-gradient: radial-gradient(ellipse at 84% 5%, var(--feature-panel), transparent 62%), var(--feature-panel-deep);
+  --auth-panel-gradient:
+    radial-gradient(ellipse at 84% 5%, var(--feature-panel), transparent 62%), var(--feature-panel-deep);
 }
 
 .dark {

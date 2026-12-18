@@ -56,6 +56,8 @@ export function BarChartView({
   bars,
   currency,
   height = 260,
+  wholeNumbers = false,
+  subtleHover = false,
   horizontal = false,
   colorKey,
 }: {
@@ -64,6 +66,8 @@ export function BarChartView({
   bars: { key: string; label: string }[];
   currency?: string;
   height?: number;
+  wholeNumbers?: boolean;
+  subtleHover?: boolean;
   horizontal?: boolean;
   colorKey?: string;
 }) {
@@ -88,6 +92,7 @@ export function BarChartView({
             <XAxis
               type="number"
               tickFormatter={fmt}
+              allowDecimals={!wholeNumbers}
               tick={{ fontSize: 11, fill: "var(--muted)" }}
               axisLine={false}
               tickLine={false}
@@ -115,6 +120,7 @@ export function BarChartView({
             />
             <YAxis
               tickFormatter={fmt}
+              allowDecimals={!wholeNumbers}
               tick={{ fontSize: 11, fill: "var(--muted)" }}
               axisLine={false}
               tickLine={false}
@@ -123,7 +129,38 @@ export function BarChartView({
             />
           </>
         )}
-        <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
+        <Tooltip
+          {...tooltipStyle}
+          cursor={subtleHover ? false : tooltipStyle.cursor}
+          shared={subtleHover ? false : undefined}
+          animationDuration={subtleHover ? 150 : undefined}
+          content={
+            subtleHover
+              ? ({ active, payload, label }) => {
+                  const entries = (payload ?? []).filter(
+                    (item) => typeof item.value === "number" && Number.isFinite(item.value),
+                  );
+                  if (!active || !entries.length) return null;
+                  const point = entries[0]?.payload?.[xKey];
+                  return (
+                    <div className="chart-point-tooltip min-w-28 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs text-foreground shadow-md">
+                      <p className="mb-1 font-semibold">{String(label ?? point ?? "")}</p>
+                      {entries.map((item) => (
+                        <div
+                          key={String(item.dataKey ?? item.name)}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span className="text-muted">{item.name}</span>
+                          <b className="tabular">{fmt(Number(item.value))}</b>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+              : undefined
+          }
+          formatter={(v) => fmt(Number(v))}
+        />
         {bars.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
         {bars.map((b, i) => (
           <Bar
@@ -152,12 +189,16 @@ export function AreaChartView({
   areas,
   currency,
   height = 260,
+  wholeNumbers = false,
+  subtleHover = false,
 }: {
   data: Datum[];
   xKey: string;
   areas: { key: string; label: string }[];
   currency?: string;
   height?: number;
+  wholeNumbers?: boolean;
+  subtleHover?: boolean;
 }) {
   const locale = useLocale();
   const fmt = (v: number) => (currency ? formatCompactCurrency(v, currency, locale) : formatNumber(v, locale));
@@ -182,13 +223,44 @@ export function AreaChartView({
         />
         <YAxis
           tickFormatter={fmt}
+          allowDecimals={!wholeNumbers}
           tick={{ fontSize: 11, fill: "var(--muted)" }}
           axisLine={false}
           tickLine={false}
           width={currency ? 84 : 56}
           orientation={locale === "ar" ? "right" : "left"}
         />
-        <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
+        <Tooltip
+          {...tooltipStyle}
+          cursor={subtleHover ? false : tooltipStyle.cursor}
+          animationDuration={subtleHover ? 150 : undefined}
+          content={
+            subtleHover
+              ? ({ active, payload, label }) => {
+                  const entries = (payload ?? []).filter(
+                    (item) => typeof item.value === "number" && Number.isFinite(item.value),
+                  );
+                  if (!active || !entries.length) return null;
+                  const point = entries[0]?.payload?.[xKey];
+                  return (
+                    <div className="chart-point-tooltip min-w-28 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs text-foreground shadow-md">
+                      <p className="mb-1 font-semibold">{String(label ?? point ?? "")}</p>
+                      {entries.map((item) => (
+                        <div
+                          key={String(item.dataKey ?? item.name)}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span className="text-muted">{item.name}</span>
+                          <b className="tabular">{fmt(Number(item.value))}</b>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+              : undefined
+          }
+          formatter={(v) => fmt(Number(v))}
+        />
         {areas.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
         {areas.map((a, i) => (
           <Area

@@ -94,7 +94,11 @@ export function MfaForm({
         {mode.kind === "setup" || mode.kind === "ready" ? t("mfaSetupTitle") : t("mfaVerifyTitle")}
       </h1>
       <p className="mt-1 text-sm text-muted">
-        {mode.kind === "ready" ? t("mfaStartSubtitle") : mode.kind === "setup" ? t("mfaSetupSubtitle") : t("mfaVerifySubtitle")}
+        {mode.kind === "ready"
+          ? t("mfaStartSubtitle")
+          : mode.kind === "setup"
+            ? t("mfaSetupSubtitle")
+            : t("mfaVerifySubtitle")}
       </p>
       <div className="mt-8 space-y-4">
         {mode.kind === "loading" ? <Skeleton className="h-48 w-full" /> : null}

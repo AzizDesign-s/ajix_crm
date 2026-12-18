@@ -1,17 +1,45 @@
-import { Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Building2, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Pagination } from "@/components/data-table/pagination";
-import { TableToolbar } from "@/components/data-table/table-toolbar";
+import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/feedback";
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { organizationOptimusCopy } from "@/features/platform/organization-optimus-copy";
 import { PageHeader } from "@/components/ui/page-header";
+import { organizationAdminCopy } from "@/features/platform/organization-admin-copy";
+import {
+  latestOrganizationSubscription,
+  organizationStatuses,
+  parseOrganizations,
+} from "@/features/platform/organization-admin-model";
+import { platformUsageCopy } from "@/features/platform/platform-usage-copy";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { escapeSearch, parseListParams, type SearchParams } from "@/lib/list-params";
+import { buildQueryString, escapeSearch, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatBytes, formatDate } from "@/lib/utils";
+
+const path = "/admin/organizations";
+type Sub = {
+  id: string;
+  created_at: string;
+  status: string;
+  current_period_end: string | null;
+  package_versions: { version: number; packages: { name: string } | null } | null;
+};
+type OrganizationRow = {
+  id: string;
+  name: string;
+  slug: string;
+  city: string | null;
+  status: string;
+  storage_used_bytes: number;
+  created_at: string;
+};
 
 export async function generateMetadata() {
   const t = await getTranslations("nav");
@@ -27,131 +55,226 @@ export default async function OrganizationsPage({
 }) {
   const { locale } = await params;
   const access = await requirePlatform("organizations.read");
-  const t = await getTranslations("admin");
-  const tn = await getTranslations("nav");
-  const tc = await getTranslations("common");
-  const lp = parseListParams(await searchParams, {
-    sortable: ["created_at", "name"],
-    defaultSort: "created_at",
-    filters: ["status"],
-  });
+  const [t, tn, tc] = await Promise.all([getTranslations("admin"), getTranslations("nav"), getTranslations("common")]);
+  const canViewSubscription = canPlatform(access, "subscriptions.read");
+  const editable = canPlatform(access, "organizations.manage");
+  const copy = organizationAdminCopy(locale);
+  const sp = await searchParams;
+  const lp = parseOrganizations(sp);
   const supabase = await createClient();
   let query = supabase
     .from("organizations")
-    .select(
-      "id, name, slug, status, city, storage_used_bytes, created_at, subscriptions(status, current_period_end, package_versions(version, packages!package_versions_package_id_fkey(name)))",
-      { count: "exact" },
-    )
+    .select("id,name,slug,status,city,storage_used_bytes,created_at", { count: "exact" })
     .order(lp.sort, { ascending: lp.direction === "asc" })
+    .order("id")
     .range(lp.from, lp.to);
-  if (lp.q)
-    query = query.or(
-      `name.ilike.%${escapeSearch(lp.q)}%,slug.ilike.%${escapeSearch(lp.q)}%,contact_email.ilike.%${escapeSearch(lp.q)}%`,
+  if (lp.q) {
+    const term = escapeSearch(lp.q);
+    query = query.or("name.ilike.%" + term + "%,slug.ilike.%" + term + "%,contact_email.ilike.%" + term + "%");
+  }
+  if (lp.status) query = query.eq("status", lp.status);
+  const { data, count, error } = await query;
+  const rows = (data ?? []) as OrganizationRow[];
+  const subscriptions =
+    canViewSubscription && rows.length
+      ? await supabase
+          .from("subscriptions")
+          .select(
+            "id, organization_id, created_at, status, current_period_end, package_versions(version, packages!package_versions_package_id_fkey(name))",
+            { count: "exact" },
+          )
+          .in(
+            "organization_id",
+            rows.map((organization) => organization.id),
+          )
+          .order("created_at", { ascending: false })
+          .order("id")
+      : { data: [], count: 0, error: null };
+  const subscriptionUnavailable = Boolean(
+    subscriptions.error || (subscriptions.count ?? 0) > (subscriptions.data?.length ?? 0),
+  );
+  const subscriptionsByOrg = new Map<string, Sub[]>();
+  for (const entry of (subscriptions.data ?? []) as unknown as (Sub & { organization_id: string })[]) {
+    const list = subscriptionsByOrg.get(entry.organization_id) ?? [];
+    list.push(entry);
+    subscriptionsByOrg.set(entry.organization_id, list);
+  }
+
+  const ui = organizationOptimusCopy(locale);
+  const next = (
+    <Link href={path + "/new"} className={optimusCreateButtonClass()}>
+      <Plus aria-hidden="true" />
+      {t("newOrganization")}
+    </Link>
+  );
+  const retry = (
+    <Link href={path + buildQueryString(sp, {})} className={buttonClass("outline")}>
+      {copy.retry}
+    </Link>
+  );
+  const filtered = Boolean(lp.q || lp.status || lp.page > 1);
+  const toolbar = (
+    <AdminListToolbar
+      filters={[
+        {
+          key: "status",
+          label: tc("status"),
+          emptyLabel: ui.anyStatus,
+          options: organizationStatuses.map((value) => ({ value, label: t(`orgStatus.${value}`) })),
+        },
+      ]}
+      searchPlaceholder={locale === "ar" ? "ابحث عن مؤسسة…" : "Search organizations…"}
+    />
+  );
+  const sortableHeading = (key: "name" | "created_at", title: string, action: string) => {
+    const active = lp.sort === key;
+    const dir = active ? (lp.direction === "asc" ? "desc" : "asc") : key === "name" ? "asc" : "desc";
+    const Icon = active ? (lp.direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <Link
+        href={path + buildQueryString(sp, { sort: key, dir, page: 1 })}
+        className="inline-flex max-w-full items-center gap-1.5 rounded px-0.5 hover:text-foreground"
+        aria-label={
+          action +
+          ": " +
+          (dir === "asc" ? (locale === "ar" ? "تصاعدي" : "ascending") : locale === "ar" ? "تنازلي" : "descending")
+        }
+        title={action}
+      >
+        {title}
+        <Icon size={13} aria-hidden />
+      </Link>
     );
-  if (lp.filters.status) query = query.eq("status", lp.filters.status);
-  const { data, count } = await query;
-  type Sub = {
-    status: string;
-    current_period_end: string | null;
-    package_versions: { version: number; packages: { name: string } | null } | null;
   };
+  const columns = [
+    {
+      key: "organization",
+      label: tc("name"),
+      heading: sortableHeading("name", tc("name"), ui.sortName),
+      required: true,
+      className: "min-w-40",
+    },
+    { key: "status", label: tc("status"), className: "whitespace-nowrap" },
+    ...(canViewSubscription
+      ? [
+          { key: "package", label: t("orgWizard.package"), className: "min-w-36" },
+          { key: "subscription", label: tn("subscriptions"), className: "whitespace-nowrap" },
+        ]
+      : []),
+    { key: "storage", label: t("storage"), className: "whitespace-nowrap" },
+    {
+      key: "created",
+      label: tc("createdAt"),
+      heading: sortableHeading("created_at", tc("createdAt"), ui.sortDate),
+      className: "whitespace-nowrap",
+    },
+    { key: "actions", label: ui.action, className: "whitespace-nowrap" },
+  ];
+  const tableRows = rows.map((organization) => {
+    const sub = latestOrganizationSubscription(subscriptionsByOrg.get(organization.id) ?? []);
+    const date = sub?.current_period_end;
+    const href = path + "/" + organization.id;
+    return {
+      key: organization.id,
+      cells: {
+        organization: (
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary-soft text-primary">
+              <Building2 className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <Link href={href} className="font-semibold hover:underline">
+                <bdi>{organization.name}</bdi>
+              </Link>
+              <p className="text-xs font-normal text-muted">
+                <bdi>{organization.slug}</bdi>
+                {organization.city ? " · " + organization.city : ""}
+              </p>
+            </div>
+          </div>
+        ),
+        status: (
+          <StatusBadge
+            status={organization.status}
+            label={t(`orgStatus.${organization.status}` as "orgStatus.active")}
+          />
+        ),
+        package: subscriptionUnavailable
+          ? copy.unavailable
+          : sub?.package_versions?.packages
+            ? sub.package_versions.packages.name + " v" + sub.package_versions.version
+            : "—",
+        subscription: subscriptionUnavailable ? (
+          copy.unavailable
+        ) : sub ? (
+          <>
+            <StatusBadge status={sub.status} label={t(`subStatus.${sub.status}` as "subStatus.active")} />
+            {date ? (
+              <time dateTime={date} className="ms-1 text-xs text-muted">
+                {formatDate(date, locale)}
+              </time>
+            ) : null}
+          </>
+        ) : (
+          copy.noSubscription
+        ),
+        storage: <span className="text-xs text-muted">{formatBytes(organization.storage_used_bytes)}</span>,
+        created: (
+          <time dateTime={organization.created_at} className="text-xs text-muted">
+            {formatDate(organization.created_at, locale)}
+          </time>
+        ),
+        actions: (
+          <div className="flex items-center gap-1">
+            <AdminRowAction href={href} label={ui.view + ": " + organization.name} kind="view" iconOnly />
+            {editable ? (
+              <AdminRowAction
+                href={href + "?tab=edit"}
+                label={ui.edit + ": " + organization.name}
+                kind="edit"
+                iconOnly
+              />
+            ) : null}
+          </div>
+        ),
+      },
+    };
+  });
   return (
     <>
       <PageHeader
         title={tn("organizations")}
+        description={copy.listIntro}
         actions={
-          canPlatform(access, "organizations.manage") ? (
-            <Link href="/admin/organizations/new" className={buttonClass()}>
-              <Plus />
-              {t("newOrganization")}
-            </Link>
-          ) : undefined
+          <>
+            {canViewSubscription ? (
+              <Link href="/admin/usage" className={buttonClass("outline", "lg")}>
+                {platformUsageCopy(locale).title}
+              </Link>
+            ) : null}
+            {editable ? next : null}
+          </>
         }
       />
-      <TableToolbar
-        filters={[
-          {
-            key: "status",
-            label: tc("status"),
-            options: ["active", "suspended", "archived", "offboarding"].map((s) => ({
-              value: s,
-              label: t(`orgStatus.${s}` as "orgStatus.active"),
-            })),
-          },
-        ]}
-      />
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-muted/60 text-xs text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("name")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("status")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {t("orgWizard.package")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tn("subscriptions")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {t("storage")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("createdAt")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {(data ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted">
-                    {tc("noResults")}
-                  </td>
-                </tr>
-              ) : null}
-              {(data ?? []).map((o) => {
-                const subs = (o.subscriptions as unknown as Sub[]) ?? [];
-                const sub =
-                  subs.find((s) => ["trialing", "active", "grace", "suspended"].includes(s.status)) ?? subs[0];
-                return (
-                  <tr key={o.id} className="hover:bg-surface-muted/40">
-                    <td className="px-4 py-2.5">
-                      <Link href={`/admin/organizations/${o.id}`} className="font-medium hover:underline">
-                        {o.name}
-                      </Link>
-                      <span className="block font-mono text-xs text-muted">{o.slug}</span>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge status={o.status} label={t(`orgStatus.${o.status}` as "orgStatus.active")} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {sub?.package_versions?.packages?.name ?? "—"}{" "}
-                      {sub?.package_versions ? (
-                        <span className="text-xs text-muted">v{sub.package_versions.version}</span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {sub ? (
-                        <StatusBadge status={sub.status} label={t(`subStatus.${sub.status}` as "subStatus.active")} />
-                      ) : (
-                        "—"
-                      )}{" "}
-                      <span className="text-xs text-muted">{formatDate(sub?.current_period_end, locale)}</span>
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-muted">{formatBytes(o.storage_used_bytes)}</td>
-                    <td className="px-4 py-2.5 text-xs text-muted">{formatDate(o.created_at, locale)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <Pagination page={lp.page} pageSize={lp.pageSize} total={count ?? 0} />
-      </Card>
+      {error ? (
+        <Card>
+          {toolbar}
+          <ErrorState title={copy.loadError} action={retry} />
+        </Card>
+      ) : (
+        <OptimusTable
+          id="organizations"
+          columns={columns}
+          rows={tableRows}
+          labels={{ columns: ui.customize, reset: ui.reset, empty: filtered ? copy.noMatches : copy.noOrganizations }}
+          toolbar={toolbar}
+          footer={
+            (count ?? 0) > 0 ? (
+              <AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count ?? 0} />
+            ) : undefined
+          }
+        />
+      )}
     </>
   );
 }

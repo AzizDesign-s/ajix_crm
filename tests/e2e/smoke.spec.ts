@@ -16,18 +16,25 @@ test.describe("public pages", () => {
 
   test("auth preferences preserve the destination and switch theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/en/login?next=%2Fen%2Fapp");
+    await page.goto("/en/login?next=%2Fen%2Fapp#resume");
     const password = page.locator('input[name="password"]');
     await expect(password).toHaveAttribute("type", "password");
     await page.getByRole("button", { name: "Show password" }).click();
     await expect(password).toHaveAttribute("type", "text");
     await page.getByRole("button", { name: "Hide password" }).click();
     await expect(password).toHaveAttribute("type", "password");
-    await page.getByRole("button", { name: "Theme", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Theme", exact: true })
+      .getByRole("button", { name: "Dark", exact: true })
+      .click();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Language", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Language", exact: true })
+      .getByRole("button", { name: "العربية", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/ar\/login\?next=/);
     expect(new URL(page.url()).searchParams.get("next")).toBe("/en/app");
+    expect(new URL(page.url()).hash).toBe("#resume");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveClass(/dark/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);

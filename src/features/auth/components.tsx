@@ -48,13 +48,17 @@ export function LoginForm({ next, admin }: { next?: string; admin?: boolean }) {
           <FormField label={tc("email")} required>
             <Input className={s.control} name="email" type="email" autoComplete="email" dir="ltr" placeholder=" " />
           </FormField>
-          <span className={s.fieldIcon} aria-hidden="true"><Mail size={17} /></span>
+          <span className={s.fieldIcon} aria-hidden="true">
+            <Mail size={17} />
+          </span>
         </div>
         <div className={s.floating}>
           <FormField label={t("password")} required>
             <PasswordInput className={s.control} name="password" autoComplete="current-password" placeholder=" " />
           </FormField>
-          <span className={s.fieldIcon} aria-hidden="true"><LockKeyhole size={17} /></span>
+          <span className={s.fieldIcon} aria-hidden="true">
+            <LockKeyhole size={17} />
+          </span>
         </div>
         <div className="flex justify-end">
           <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">

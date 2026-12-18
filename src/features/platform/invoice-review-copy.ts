@@ -1,0 +1,48 @@
+export function invoiceReviewCopy(locale: string) {
+  return locale === "ar"
+    ? {
+        review: "راجع الفاتورة قبل إصدارها",
+        issueLocal: "يثبت الإصدار الفاتورة داخل النظام فقط. لن يُرسل أي بريد إلكتروني.",
+        issueDate: "تاريخ الإصدار",
+        dueDate: "تاريخ الاستحقاق",
+        currency: "العملة",
+        total: "إجمالي الفاتورة",
+        org: "المؤسسة",
+        delivery: "التسليم",
+        notIssued: "مسودة غير صادرة",
+        manual: "التسليم يدوي وغير متابع في النظام",
+        settlement: "ملخص تسوية الفاتورة",
+        payments: "المدفوعات المسجلة",
+        credits: "الأرصدة الدائنة المطبقة",
+        outstanding: "الرصيد المستحق",
+        void: "لا يوجد مبلغ مستحق على فاتورة ملغاة",
+        mismatch: "تفاصيل السجل لا تطابق مجاميع الفاتورة المحفوظة. حدّث الصفحة وتحقق قبل إضافة دفعة أو رصيد دائن.",
+        incomplete: "لا يمكن مطابقة السجل بالكامل لأن بعض القيود غير معروضة.",
+        matches: "مجاميع الفاتورة تطابق المدفوعات والأرصدة الدائنة المسجلة.",
+        credit: "رصيد دائن",
+        payment: "دفعة",
+      }
+    : {
+        review: "Review before issuing",
+        issueLocal: "Issuing finalizes the invoice in AJIX CRM. No email is sent.",
+        issueDate: "Issue date",
+        dueDate: "Due date",
+        currency: "Currency",
+        total: "Invoice total",
+        org: "Organization",
+        delivery: "Delivery",
+        notIssued: "Draft, not issued",
+        manual: "Manual delivery, not tracked in AJIX CRM",
+        settlement: "Invoice settlement",
+        payments: "Recorded payments",
+        credits: "Applied credits",
+        outstanding: "Outstanding balance",
+        void: "No amount is due on a void invoice",
+        mismatch:
+          "The history doesn’t match the saved invoice totals. Refresh and review before recording another payment or credit.",
+        incomplete: "The history can’t be fully reconciled because some entries aren’t shown.",
+        matches: "Saved totals match the recorded payments and credits.",
+        credit: "Credit",
+        payment: "Payment",
+      };
+}

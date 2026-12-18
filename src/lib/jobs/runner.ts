@@ -78,6 +78,30 @@ const handlers: Record<string, (admin: Admin, job: Job) => Promise<void>> = {
 /** Runs maintenance, the automation queue and background jobs. Requires the service role. */
 export async function runScheduledWork(worker: string) {
   const admin = createAdminClient();
+  let outcome: "succeeded" | "degraded" | "failed" = "failed";
+  try {
+    const result = await runWorkerBatch(admin, worker);
+    outcome = result.outcome;
+    if (outcome !== "failed") {
+      try {
+        const { error } = await admin.rpc("capture_platform_usage_snapshot");
+        if (error) logger.warn("usage snapshot unavailable", { code: error.code });
+      } catch {
+        logger.warn("usage snapshot unavailable");
+      }
+    }
+    return result.summary;
+  } finally {
+    try {
+      const { error } = await admin.rpc("record_platform_worker_run", { p_outcome: outcome });
+      if (error) logger.warn("maintenance completion signal unavailable", { code: error.code });
+    } catch {
+      logger.warn("maintenance completion signal unavailable");
+    }
+  }
+}
+
+async function runWorkerBatch(admin: Admin, worker: string) {
   const summary: Record<string, unknown> = {};
   const maintenance = await admin.rpc("run_maintenance");
   summary.maintenance = maintenance.error ? { error: maintenance.error.message } : maintenance.data;
@@ -86,24 +110,31 @@ export async function runScheduledWork(worker: string) {
   const { data: jobs, error } = await admin.rpc("claim_jobs", { p_worker: worker, p_limit: 25 });
   if (error) {
     summary.jobs = { error: error.message };
-    return summary;
+    return { summary, outcome: "failed" as const };
   }
   let ok = 0;
   let failed = 0;
+  let unrecorded = 0;
   for (const job of (jobs ?? []) as Job[]) {
     const handler = handlers[job.type];
     try {
       if (!handler) throw new Error(`No handler for job type ${job.type}`);
       await handler(admin, job);
-      await admin.rpc("complete_job", { p_job_id: job.id, p_ok: true });
-      ok += 1;
+      const completed = await admin.rpc("complete_job", { p_job_id: job.id, p_ok: true });
+      if (completed.error) unrecorded += 1;
+      else ok += 1;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       logger.warn("job failed", { jobId: job.id, type: job.type, error: message });
-      await admin.rpc("complete_job", { p_job_id: job.id, p_ok: false, p_error: message });
+      const completed = await admin.rpc("complete_job", { p_job_id: job.id, p_ok: false, p_error: message });
+      if (completed.error) unrecorded += 1;
       failed += 1;
     }
   }
-  summary.jobs = { claimed: (jobs ?? []).length, succeeded: ok, failed };
-  return summary;
+  summary.jobs = { claimed: (jobs ?? []).length, succeeded: ok, failed, unrecorded };
+  return {
+    summary,
+    outcome:
+      maintenance.error || automation.error || failed || unrecorded ? ("degraded" as const) : ("succeeded" as const),
+  };
 }

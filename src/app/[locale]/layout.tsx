@@ -8,6 +8,7 @@ import { Providers } from "@/components/providers";
 import { rtlLocales, type Locale } from "@/config/site";
 import { routing } from "@/i18n/routing";
 import "@/styles/globals.css";
+import "@/styles/appearance-preferences.css";
 
 export const metadata: Metadata = {
   title: { default: "AJIX CRM", template: "%s · AJIX CRM" },

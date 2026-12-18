@@ -1,0 +1,68 @@
+const en = {
+  title: "Usage & Limits",
+  intro:
+    "Review current active seats and tracked attachment storage against subscription quotas. This view does not change limits or send alerts.",
+  thresholds: "Near limit starts at 80%. At or over 100% is marked at limit. A missing quota is not the same as zero.",
+  timing: "Current snapshot",
+  historyTitle: "Platform usage history",
+  historyScope:
+    "Recorded UTC days in the past 30 days, across all workspaces. Directory filters do not change these totals.",
+  historyEmpty: "No history has been recorded yet. Snapshots appear after a scheduled worker run.",
+  historyFailure: "Could not load usage history",
+  workspaceCount: "Workspaces",
+  workspace: "Workspace",
+  quotaStatus: "Quota status",
+  seats: "Active seats",
+  storage: "Tracked storage",
+  quota: "No configured limit",
+  noPlan: "No current subscription",
+  currentPlan: "Subscription",
+  failure: "Could not load usage and limits",
+  retry: "Try again",
+  empty: "No workspaces match these filters",
+  outOfPage: "This page no longer has results",
+  reset: "Back to the first page",
+  states: {
+    within: "Within limits",
+    near: "Near limit",
+    full: "At or over limit",
+    inactive: "Inactive workspace or subscription",
+    unknown: "No current subscription",
+    unlimited: "No quotas configured",
+  },
+};
+const ar: typeof en = {
+  title: "الاستخدام والحدود",
+  intro:
+    "راجع المقاعد النشطة ومساحة تخزين المرفقات المسجلة مقارنة بحدود الاشتراك. لا تغيّر هذه الصفحة الحدود ولا ترسل تنبيهات.",
+  thresholds: "يبدأ الاقتراب من الحد عند 80٪. ويعني بلوغ الحد 100٪ أو أكثر. غياب الحد لا يعني أن قيمته صفر.",
+  timing: "لقطة حالية",
+  historyTitle: "سجل استخدام المنصة",
+  historyScope:
+    "الأيام المسجلة بالتوقيت العالمي خلال آخر 30 يوماً لجميع مساحات العمل. عوامل تصفية الدليل لا تغيّر هذه الإجماليات.",
+  historyEmpty: "لا توجد لقطات استخدام مسجلة حتى الآن. تظهر اللقطات بعد تشغيل العامل المجدول.",
+  historyFailure: "تعذر تحميل سجل الاستخدام",
+  workspaceCount: "مساحات العمل",
+  workspace: "مساحة العمل",
+  quotaStatus: "حالة الحصة",
+  seats: "المقاعد النشطة",
+  storage: "التخزين المسجل",
+  quota: "لا يوجد حد محدد",
+  noPlan: "لا يوجد اشتراك حالي",
+  currentPlan: "الاشتراك",
+  failure: "تعذر تحميل الاستخدام والحدود",
+  retry: "إعادة المحاولة",
+  empty: "لا توجد مساحات عمل تطابق عوامل التصفية",
+  outOfPage: "لم تعد توجد نتائج في هذه الصفحة",
+  reset: "العودة إلى الصفحة الأولى",
+  states: {
+    within: "ضمن الحدود",
+    near: "قريب من الحد",
+    full: "عند الحد أو فوقه",
+    inactive: "مساحة العمل أو الاشتراك غير نشط",
+    unknown: "لا يوجد اشتراك حالي",
+    unlimited: "لم تحدد حصص",
+  },
+};
+
+export const platformUsageCopy = (locale: string) => (locale === "ar" ? ar : en);

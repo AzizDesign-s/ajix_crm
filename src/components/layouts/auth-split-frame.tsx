@@ -24,7 +24,12 @@ function AuthBackdrop() {
   );
 }
 
-export function AuthSplitFrame({ panel, controls, children, footer }: {
+export function AuthSplitFrame({
+  panel,
+  controls,
+  children,
+  footer,
+}: {
   panel: ReactNode;
   controls?: ReactNode;
   children: ReactNode;
@@ -36,7 +41,10 @@ export function AuthSplitFrame({ panel, controls, children, footer }: {
       <div className={s.frame}>
         <section className={s.formPane}>
           {controls ? <div className={s.controls}>{controls}</div> : null}
-          <div className={s.formContent}>{children}{footer && <div className={s.footer}>{footer}</div>}</div>
+          <div className={s.formContent}>
+            {children}
+            {footer && <div className={s.footer}>{footer}</div>}
+          </div>
         </section>
         {panel}
       </div>

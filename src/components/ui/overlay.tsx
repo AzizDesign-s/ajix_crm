@@ -296,8 +296,10 @@ export function Tooltip({
   content,
   children,
   side = "top",
+  className,
 }: {
   content: ReactNode;
+  className?: string;
   children: ReactNode;
   side?: "top" | "bottom" | "left" | "right";
 }) {
@@ -308,7 +310,10 @@ export function Tooltip({
         <RTooltip.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-xs rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md"
+          className={cn(
+            "z-50 max-w-xs rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md",
+            className,
+          )}
         >
           {content}
         </RTooltip.Content>
@@ -324,17 +329,20 @@ export function Popover({
   children,
   align = "start",
   className,
+  label,
 }: {
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "center" | "end";
   className?: string;
+  label?: string;
 }) {
   return (
     <RPopover.Root>
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
         <RPopover.Content
+          aria-label={label}
           align={align}
           sideOffset={6}
           className={cn("z-50 rounded-lg border border-border bg-surface-elevated p-3 shadow-lg", className)}

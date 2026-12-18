@@ -26,19 +26,34 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthSplitFrame
       controls={<AuthPreferences variant="segmented" />}
-      footer={<>{t("signInPanel.footer")} · {siteConfig.company}</>}
-      panel={<AuthProductPanel
-        brand={<><BrandMark className="size-8" /><span>{siteConfig.name}</span></>}
-        badge={t("signInPanel.version", { version })}
-        title={t("signInPanel.title")}
-        description={t("signInPanel.description")}
-        highlights={highlights}
-        pauseLabel={t("signInPanel.pause")}
-        resumeLabel={t("signInPanel.resume")}
-      />}
+      footer={
+        <>
+          {t("signInPanel.footer")} · {siteConfig.company}
+        </>
+      }
+      panel={
+        <AuthProductPanel
+          brand={
+            <>
+              <BrandMark className="size-8" />
+              <span>{siteConfig.name}</span>
+            </>
+          }
+          badge={t("signInPanel.version", { version })}
+          title={t("signInPanel.title")}
+          description={t("signInPanel.description")}
+          highlights={highlights}
+          pauseLabel={t("signInPanel.pause")}
+          resumeLabel={t("signInPanel.resume")}
+        />
+      }
     >
-      {isSupabaseConfigured() ? <LoginForm next={next} admin={next?.startsWith("/admin")} /> : (
-        <Alert tone="warning" title={t("notConfiguredTitle")}>{t("notConfiguredBody")}</Alert>
+      {isSupabaseConfigured() ? (
+        <LoginForm next={next} admin={next?.startsWith("/admin")} />
+      ) : (
+        <Alert tone="warning" title={t("notConfiguredTitle")}>
+          {t("notConfiguredBody")}
+        </Alert>
       )}
     </AuthSplitFrame>
   );

@@ -1,0 +1,55 @@
+/*
+ * Per-browser accessibility overrides. System reduced motion already applies in globals.css.
+ * Explicit Reduce is also honored: styles shorten motion without relying on JS after hydration.
+ */
+html[data-ajix-motion="reduce"],
+html[data-ajix-motion="reduce"] *,
+html[data-ajix-motion="reduce"] *::before,
+html[data-ajix-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-ajix-contrast="more"] {
+  --muted: #243653;
+  --subtle: #314665;
+  --border: #667b9b;
+  --border-strong: #435978;
+  --sidebar-foreground: #172e53;
+}
+
+html.dark[data-ajix-contrast="more"] {
+  --muted: #d8e7ff;
+  --subtle: #c7dcfa;
+  --border: #758eaf;
+  --border-strong: #a0b7d8;
+  --sidebar-foreground: #e4efff;
+}
+
+html[data-ajix-contrast="more"] :focus-visible {
+  outline-width: 3px;
+}
+
+@media (prefers-contrast: more) {
+  html:root {
+    --muted: #243653;
+    --subtle: #314665;
+    --border: #667b9b;
+    --border-strong: #435978;
+    --sidebar-foreground: #172e53;
+  }
+
+  html.dark:root {
+    --muted: #d8e7ff;
+    --subtle: #c7dcfa;
+    --border: #758eaf;
+    --border-strong: #a0b7d8;
+    --sidebar-foreground: #e4efff;
+  }
+
+  html:root :focus-visible {
+    outline-width: 3px;
+  }
+}
