@@ -1,0 +1,242 @@
+"use client";
+
+import { useLocale } from "next-intl";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { formatCompactCurrency, formatNumber } from "@/lib/utils";
+
+const COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+];
+const TONE_TO_COLOR: Record<string, string> = {
+  blue: "var(--chart-3)",
+  violet: "var(--chart-2)",
+  indigo: "var(--chart-1)",
+  amber: "var(--chart-5)",
+  green: "var(--chart-4)",
+  red: "var(--chart-6)",
+  slate: "#94a3b8",
+};
+
+const tooltipStyle = {
+  contentStyle: {
+    background: "var(--surface-elevated)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    fontSize: 12,
+    color: "var(--foreground)",
+    boxShadow: "0 8px 24px -8px rgb(0 0 0 / 0.2)",
+  },
+  cursor: { fill: "var(--surface-muted)" },
+};
+
+type Datum = Record<string, string | number | null>;
+
+export function BarChartView({
+  data,
+  xKey,
+  bars,
+  currency,
+  height = 260,
+  horizontal = false,
+  colorKey,
+}: {
+  data: Datum[];
+  xKey: string;
+  bars: { key: string; label: string }[];
+  currency?: string;
+  height?: number;
+  horizontal?: boolean;
+  colorKey?: string;
+}) {
+  const locale = useLocale();
+  const fmt = (v: number) => (currency ? formatCompactCurrency(v, currency, locale) : formatNumber(v, locale));
+  const rtl = locale === "ar";
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart
+        data={data}
+        layout={horizontal ? "vertical" : "horizontal"}
+        margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+      >
+        <CartesianGrid
+          stroke="var(--chart-grid)"
+          strokeDasharray="3 3"
+          vertical={horizontal}
+          horizontal={!horizontal}
+        />
+        {horizontal ? (
+          <>
+            <XAxis
+              type="number"
+              tickFormatter={fmt}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
+              axisLine={false}
+              tickLine={false}
+              reversed={rtl}
+            />
+            <YAxis
+              type="category"
+              dataKey={xKey}
+              width={120}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
+              axisLine={false}
+              tickLine={false}
+              orientation={rtl ? "right" : "left"}
+            />
+          </>
+        ) : (
+          <>
+            <XAxis
+              dataKey={xKey}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
+              axisLine={false}
+              tickLine={false}
+              interval={0}
+              reversed={rtl}
+            />
+            <YAxis
+              tickFormatter={fmt}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
+              axisLine={false}
+              tickLine={false}
+              width={currency ? 84 : 56}
+              orientation={rtl ? "right" : "left"}
+            />
+          </>
+        )}
+        <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
+        {bars.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {bars.map((b, i) => (
+          <Bar
+            key={b.key}
+            dataKey={b.key}
+            name={b.label}
+            fill={COLORS[i % COLORS.length]}
+            radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+            maxBarSize={36}
+          >
+            {colorKey
+              ? data.map((d, j) => (
+                  <Cell key={j} fill={TONE_TO_COLOR[String(d[colorKey])] ?? COLORS[j % COLORS.length]} />
+                ))
+              : null}
+          </Bar>
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function AreaChartView({
+  data,
+  xKey,
+  areas,
+  currency,
+  height = 260,
+}: {
+  data: Datum[];
+  xKey: string;
+  areas: { key: string; label: string }[];
+  currency?: string;
+  height?: number;
+}) {
+  const locale = useLocale();
+  const fmt = (v: number) => (currency ? formatCompactCurrency(v, currency, locale) : formatNumber(v, locale));
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <defs>
+          {areas.map((a, i) => (
+            <linearGradient key={a.key} id={`grad-${a.key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={COLORS[i]} stopOpacity={0.35} />
+              <stop offset="100%" stopColor={COLORS[i]} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+        <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+        <XAxis
+          dataKey={xKey}
+          tick={{ fontSize: 11, fill: "var(--muted)" }}
+          axisLine={false}
+          tickLine={false}
+          reversed={locale === "ar"}
+        />
+        <YAxis
+          tickFormatter={fmt}
+          tick={{ fontSize: 11, fill: "var(--muted)" }}
+          axisLine={false}
+          tickLine={false}
+          width={currency ? 84 : 56}
+          orientation={locale === "ar" ? "right" : "left"}
+        />
+        <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
+        {areas.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {areas.map((a, i) => (
+          <Area
+            key={a.key}
+            type="monotone"
+            dataKey={a.key}
+            name={a.label}
+            stroke={COLORS[i]}
+            strokeWidth={2}
+            fill={`url(#grad-${a.key})`}
+          />
+        ))}
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function DonutChartView({
+  data,
+  nameKey,
+  valueKey,
+  height = 240,
+}: {
+  data: Datum[];
+  nameKey: string;
+  valueKey: string;
+  height?: number;
+}) {
+  const locale = useLocale();
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <PieChart>
+        <Pie
+          data={data}
+          dataKey={valueKey}
+          nameKey={nameKey}
+          innerRadius="58%"
+          outerRadius="85%"
+          paddingAngle={2}
+          stroke="var(--surface)"
+        >
+          {data.map((_, i) => (
+            <Cell key={i} fill={COLORS[i % COLORS.length]} />
+          ))}
+        </Pie>
+        <Tooltip {...tooltipStyle} formatter={(v) => formatNumber(Number(v), locale)} />
+        <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" />
+      </PieChart>
+    </ResponsiveContainer>
+  );
+}

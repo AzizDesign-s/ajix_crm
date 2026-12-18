@@ -1,0 +1,98 @@
+import "server-only";
+import { getTranslations } from "next-intl/server";
+import { renderPdf } from "@/lib/pdf/document";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { formatCurrency, formatDate } from "@/lib/utils";
+
+/**
+ * Renders a subscription invoice. The invoice is loaded with the caller's
+ * RLS-scoped client (platform billing staff, or a customer admin for
+ * non-draft invoices); only the public issuer identity is read with the
+ * service role, after access has been proven.
+ */
+export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
+  const supabase = await createClient();
+  const { data: inv } = await supabase.from("billing_invoices").select("*").eq("id", invoiceId).maybeSingle();
+  if (!inv) return null;
+  const [{ data: items }, { data: org }] = await Promise.all([
+    supabase.from("billing_invoice_items").select("*").eq("invoice_id", inv.id).order("sort_order"),
+    supabase
+      .from("organizations")
+      .select("name, address, city, country, tax_registration_number, contact_email")
+      .eq("id", inv.organization_id)
+      .maybeSingle(),
+  ]);
+  const { data: identity } = await createAdminClient()
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "identity")
+    .maybeSingle();
+  const issuer = (identity?.value ?? {}) as {
+    name?: string;
+    company?: string;
+    website?: string;
+    support_email?: string;
+    trn?: string;
+  };
+  const t = await getTranslations({ locale, namespace: "admin" });
+  const tq = await getTranslations({ locale, namespace: "quotations" });
+  const tc = await getTranslations({ locale, namespace: "common" });
+  const money = (v: number | string) => formatCurrency(v, inv.currency, locale);
+  const buffer = await renderPdf({
+    locale,
+    title: t("invoiceTitle"),
+    number: inv.invoice_number,
+    status:
+      inv.status === "draft" || inv.status === "void"
+        ? t(`invoiceStatus.${inv.status}` as "invoiceStatus.draft")
+        : undefined,
+    issuer: {
+      name: issuer.company ?? issuer.name ?? "AJIX",
+      lines: [issuer.website ?? "", issuer.support_email ?? "", issuer.trn ? `TRN: ${issuer.trn}` : ""].filter(Boolean),
+    },
+    recipient: {
+      label: t("organization"),
+      name: org?.name ?? "—",
+      lines: [
+        [org?.address, org?.city, org?.country].filter(Boolean).join(", "),
+        org?.tax_registration_number ? `TRN: ${org.tax_registration_number}` : "",
+        org?.contact_email ?? "",
+      ].filter(Boolean),
+    },
+    meta: [
+      { label: tq("issueDate"), value: formatDate(inv.issue_date, locale) },
+      { label: t("dueDate"), value: formatDate(inv.due_date, locale) },
+      { label: tc("currency"), value: inv.currency },
+    ],
+    headers: {
+      item: tq("item"),
+      qty: tq("quantity"),
+      unitPrice: tq("unitPrice"),
+      discount: tq("discount"),
+      tax: tq("tax"),
+      total: tq("lineTotal"),
+    },
+    lines: (items ?? []).map((i) => ({
+      name: i.description,
+      quantity: String(Number(i.quantity)),
+      unit: "",
+      unitPrice: money(i.unit_price),
+      discount: Number(i.discount_amount) ? money(i.discount_amount) : "—",
+      tax: `${Number(i.tax_rate)}%`,
+      total: money(i.line_total),
+    })),
+    totals: [
+      { label: tq("subtotal"), value: money(inv.subtotal) },
+      ...(Number(inv.discount_total) ? [{ label: tq("discountTotal"), value: `− ${money(inv.discount_total)}` }] : []),
+      { label: tq("taxTotal"), value: money(inv.tax_total) },
+      { label: tq("grandTotal"), value: money(inv.total), strong: true },
+      ...(Number(inv.amount_paid) ? [{ label: t("collected"), value: `− ${money(inv.amount_paid)}` }] : []),
+      ...(Number(inv.credit_total) ? [{ label: t("addCredit"), value: `− ${money(inv.credit_total)}` }] : []),
+      { label: t("balanceDue"), value: money(inv.balance_due), strong: true },
+    ],
+    sections: inv.notes ? [{ title: tc("notes"), body: inv.notes }] : [],
+    footer: `${issuer.name ?? "AJIX CRM"} · ${inv.invoice_number}`,
+  });
+  return { buffer, fileName: `${inv.invoice_number}.pdf` };
+}

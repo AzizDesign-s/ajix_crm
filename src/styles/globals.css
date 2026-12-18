@@ -1,0 +1,219 @@
+@import "tailwindcss";
+@import "./crm-theme.css";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * AJIX design tokens. Components use semantic tokens only (bg-surface,
+ * text-muted, border-subtle, …) — never raw palette values.
+ */
+
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-overlay: var(--overlay);
+  --color-brand-50: var(--brand-50);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-sky: var(--accent-500);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  --font-sans: "Public Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.06);
+  --shadow-sm: 0 1px 3px hsl(var(--shadow-color) / 0.08), 0 1px 2px hsl(var(--shadow-color) / 0.04);
+  --shadow-md: 0 4px 12px -2px hsl(var(--shadow-color) / 0.1), 0 2px 4px -2px hsl(var(--shadow-color) / 0.06);
+  --shadow-lg: 0 16px 40px -8px hsl(var(--shadow-color) / 0.18), 0 4px 12px -4px hsl(var(--shadow-color) / 0.08);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-soft);
+  --animate-slide-up: slide-up 200ms var(--ease-out-soft);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  html[lang="ar"] body {
+    font-family: var(--font-arabic);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 25%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .brand-gradient {
+    background-image: var(--brand-gradient);
+  }
+  .brand-gradient-text {
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .glass {
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: saturate(160%) blur(14px);
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+/* Product chrome. Blue accents for actions; neutral canvas for dense work. */
+@layer components {
+  .ajix-mark {
+    color: #fff;
+    background: var(--brand-mark-gradient);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 20%),
+      0 4px 12px rgb(22 64 150 / 18%);
+  }
+  .crm-stat-featured {
+    background: linear-gradient(140deg, var(--primary-soft), var(--surface) 85%);
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  [dir="rtl"] .crm-stat-featured {
+    box-shadow: inset -3px 0 0 var(--primary);
+  }
+  .crm-auth {
+    display: grid;
+    background: radial-gradient(ellipse at 100% 0%, var(--primary-soft), transparent 55%), var(--background);
+  }
+  .crm-auth-panel {
+    background: var(--auth-panel-gradient);
+  }
+  .crm-auth-grid {
+    background-image:
+      linear-gradient(to right, rgb(222 237 255 / 8%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(222 237 255 / 8%) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: linear-gradient(140deg, transparent 5%, black 63%, transparent 115%);
+  }
+  .crm-auth-flow {
+    background: color-mix(in srgb, var(--feature-panel-deep) 87%, var(--feature-panel-mid));
+    box-shadow: 0 16px 60px rgb(3 13 35 / 23%);
+  }
+  .crm-auth-kicker {
+    letter-spacing: 0.14em;
+  }
+  [dir="rtl"] .crm-auth-kicker {
+    letter-spacing: normal;
+  }
+  @media (min-width: 40rem) {
+    .crm-auth-form {
+      background: var(--surface);
+      outline: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+  }
+  @media (min-width: 64rem) {
+    .crm-auth {
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    }
+  }
+}

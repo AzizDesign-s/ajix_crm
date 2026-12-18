@@ -1,0 +1,489 @@
+"use client";
+
+import { Plus, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Alert } from "@/components/ui/feedback";
+import { FormField } from "@/components/ui/form-field";
+import { DateInput, Input, Textarea } from "@/components/ui/input";
+import { Select, type Option } from "@/components/ui/select";
+import { CURRENCIES, TAX_CATEGORIES } from "@/config/site";
+import { computeDocument, computeLine, type TaxCategory } from "@/lib/money";
+import { formatCurrency } from "@/lib/utils";
+import { createQuotationAction, saveQuotationDraftAction, submitQuotationAction } from "./actions";
+
+export type BuilderItem = {
+  key: string;
+  product_id: string | null;
+  item_type: "product" | "service" | "custom";
+  name: string;
+  description: string;
+  quantity: string;
+  unit: string;
+  unit_price: string;
+  discount_percent: string;
+  tax_rate: string;
+  tax_category: TaxCategory;
+  max_discount?: number | null;
+};
+
+export type CatalogueItem = {
+  id: string;
+  name: string;
+  item_type: "product" | "service";
+  unit_price: number;
+  tax_rate: number;
+  tax_category: TaxCategory;
+  unit: string;
+  description: string | null;
+  max_discount_percent: number | null;
+};
+
+let counter = 0;
+const newKey = () => `l${Date.now()}${counter++}`;
+
+export function QuotationBuilder({
+  quotationId,
+  initial,
+  catalogue,
+  contacts,
+  companies,
+  deals,
+  defaultVat,
+  approvalRequired,
+}: {
+  quotationId?: string;
+  initial: {
+    title: string;
+    currency: string;
+    contact_id: string;
+    company_id: string;
+    deal_id: string;
+    issue_date: string;
+    valid_until: string;
+    terms: string;
+    customer_notes: string;
+    internal_notes: string;
+    items: BuilderItem[];
+  };
+  catalogue: CatalogueItem[];
+  contacts: Option[];
+  companies: Option[];
+  deals: Option[];
+  defaultVat: number;
+  approvalRequired: boolean;
+}) {
+  const t = useTranslations("quotations");
+  const tc = useTranslations("common");
+  const tp = useTranslations("products");
+  const td = useTranslations("deals");
+  const tn = useTranslations("nav");
+  const locale = useLocale();
+  const router = useRouter();
+  const [header, setHeader] = useState({ ...initial, items: undefined });
+  const [items, setItems] = useState<BuilderItem[]>(initial.items);
+  const [pick, setPick] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, start] = useTransition();
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  const totals = useMemo(() => {
+    try {
+      return computeDocument(
+        items.map((i) => ({
+          quantity: i.quantity || "0",
+          unitPrice: i.unit_price || "0",
+          discountPercent: i.discount_percent || "0",
+          taxRate: i.tax_rate || "0",
+          taxCategory: i.tax_category,
+        })),
+      );
+    } catch {
+      return null;
+    }
+  }, [items]);
+
+  const update = (key: string, patch: Partial<BuilderItem>) => {
+    setDirty(true);
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+  };
+  const add = (item?: CatalogueItem) => {
+    setDirty(true);
+    setItems((list) => [
+      ...list,
+      item
+        ? {
+            key: newKey(),
+            product_id: item.id,
+            item_type: item.item_type,
+            name: item.name,
+            description: item.description ?? "",
+            quantity: "1",
+            unit: item.unit,
+            unit_price: String(item.unit_price),
+            discount_percent: "0",
+            tax_rate: String(item.tax_rate),
+            tax_category: item.tax_category,
+            max_discount: item.max_discount_percent,
+          }
+        : {
+            key: newKey(),
+            product_id: null,
+            item_type: "custom",
+            name: "",
+            description: "",
+            quantity: "1",
+            unit: "unit",
+            unit_price: "0",
+            discount_percent: "0",
+            tax_rate: String(defaultVat),
+            tax_category: "standard",
+          },
+    ]);
+  };
+  const setH = (k: string, v: string) => {
+    setDirty(true);
+    setHeader((h) => ({ ...h, [k]: v }));
+  };
+
+  const payload = () => ({
+    title: header.title,
+    currency: header.currency,
+    contact_id: header.contact_id || null,
+    company_id: header.company_id || null,
+    deal_id: header.deal_id || null,
+    issue_date: header.issue_date || null,
+    valid_until: header.valid_until || null,
+    terms: header.terms,
+    customer_notes: header.customer_notes,
+    internal_notes: header.internal_notes,
+    items: items.map((i) => ({
+      product_id: i.product_id,
+      item_type: i.item_type,
+      name: i.name,
+      description: i.description,
+      quantity: i.quantity,
+      unit: i.unit,
+      unit_price: i.unit_price,
+      discount_percent: i.discount_percent || "0",
+      tax_rate: i.tax_category === "standard" ? i.tax_rate || "0" : "0",
+      tax_category: i.tax_category,
+    })),
+  });
+
+  const save = (submit: boolean) =>
+    start(async () => {
+      setErrors({});
+      const result = quotationId
+        ? await saveQuotationDraftAction(quotationId, payload())
+        : await createQuotationAction(payload());
+      if (!result.ok) {
+        setErrors(result.fieldErrors ?? {});
+        toast.error(result.error);
+        return;
+      }
+      const qid = result.data.id;
+      setDirty(false);
+      if (submit) {
+        const s = await submitQuotationAction(qid);
+        if (!s.ok) toast.error(s.error);
+        else toast.success(t(`internal.${s.data}` as "internal.approved"));
+      } else toast.success(result.message ?? tc("saved"));
+      router.push(`/${locale}/app/quotations/${qid}`);
+      router.refresh();
+    });
+
+  const money = (v: string | number) => formatCurrency(v, header.currency, locale);
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader title={tc("details")} />
+        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <FormField label={t("quoteTitle")} required error={errors.title} className="lg:col-span-2">
+            <Input value={header.title} onChange={(e) => setH("title", e.target.value)} />
+          </FormField>
+          <FormField label={tc("currency")}>
+            <Select
+              value={header.currency}
+              onChange={(e) => setH("currency", e.target.value)}
+              options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+            />
+          </FormField>
+          <FormField label={tc("company")}>
+            <Select
+              value={header.company_id}
+              onChange={(e) => setH("company_id", e.target.value)}
+              options={companies}
+              placeholder="—"
+            />
+          </FormField>
+          <FormField label={td("contact")}>
+            <Select
+              value={header.contact_id}
+              onChange={(e) => setH("contact_id", e.target.value)}
+              options={contacts}
+              placeholder="—"
+            />
+          </FormField>
+          <FormField label={tn("deals")}>
+            <Select
+              value={header.deal_id}
+              onChange={(e) => setH("deal_id", e.target.value)}
+              options={deals}
+              placeholder="—"
+            />
+          </FormField>
+          <FormField label={t("issueDate")} error={errors.issue_date}>
+            <DateInput value={header.issue_date} onChange={(e) => setH("issue_date", e.target.value)} />
+          </FormField>
+          <FormField label={t("validUntil")} error={errors.valid_until}>
+            <DateInput value={header.valid_until} onChange={(e) => setH("valid_until", e.target.value)} />
+          </FormField>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title={t("lineItems")}
+          description={t("vatNote")}
+          actions={
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label={t("addFromCatalogue")}
+                className="w-56"
+                value={pick}
+                placeholder={t("addFromCatalogue")}
+                options={catalogue.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} · ${formatCurrency(c.unit_price, header.currency, locale)}`,
+                }))}
+                onChange={(e) => {
+                  const item = catalogue.find((c) => c.id === e.target.value);
+                  if (item) add(item);
+                  setPick("");
+                }}
+              />
+              <Button size="sm" variant="outline" onClick={() => add()}>
+                <Plus />
+                {t("addItem")}
+              </Button>
+            </div>
+          }
+        />
+        {errors.items ? (
+          <Alert tone="danger" className="m-4">
+            {errors.items}
+          </Alert>
+        ) : null}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="bg-surface-muted/60 text-xs text-muted">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("item")}
+                </th>
+                <th scope="col" className="w-24 px-2 py-2 text-end font-medium">
+                  {t("quantity")}
+                </th>
+                <th scope="col" className="w-32 px-2 py-2 text-end font-medium">
+                  {t("unitPrice")}
+                </th>
+                <th scope="col" className="w-20 px-2 py-2 text-end font-medium">
+                  {t("discount")}
+                </th>
+                <th scope="col" className="w-44 px-2 py-2 text-start font-medium">
+                  {tp("taxCategory")}
+                </th>
+                <th scope="col" className="w-32 px-3 py-2 text-end font-medium">
+                  {t("lineTotal")}
+                </th>
+                <th scope="col" className="w-10" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {items.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
+                    {t("noItems")}
+                  </td>
+                </tr>
+              ) : null}
+              {items.map((item, index) => {
+                let line: ReturnType<typeof computeLine> | null = null;
+                try {
+                  line = computeLine({
+                    quantity: item.quantity || "0",
+                    unitPrice: item.unit_price || "0",
+                    discountPercent: item.discount_percent || "0",
+                    taxRate: item.tax_rate || "0",
+                    taxCategory: item.tax_category,
+                  });
+                } catch {
+                  line = null;
+                }
+                const discountTooHigh = item.max_discount != null && Number(item.discount_percent) > item.max_discount;
+                const err = (f: string) => errors[`items.${index}.${f}`];
+                return (
+                  <tr key={item.key} className="align-top">
+                    <td className="px-3 py-2">
+                      <Input
+                        aria-label={`${t("item")} ${index + 1}`}
+                        value={item.name}
+                        onChange={(e) => update(item.key, { name: e.target.value })}
+                        aria-invalid={Boolean(err("name")) || undefined}
+                      />
+                      <Textarea
+                        rows={1}
+                        className="mt-1 min-h-8 py-1 text-xs"
+                        placeholder={tc("description")}
+                        value={item.description}
+                        onChange={(e) => update(item.key, { description: e.target.value })}
+                        aria-label={`${tc("description")} ${index + 1}`}
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <Input
+                        type="number"
+                        min="0.001"
+                        step="any"
+                        className="tabular text-end"
+                        value={item.quantity}
+                        onChange={(e) => update(item.key, { quantity: e.target.value })}
+                        aria-label={`${t("quantity")} ${index + 1}`}
+                        aria-invalid={Boolean(err("quantity")) || undefined}
+                      />
+                      <Input
+                        className="mt-1 h-7 text-end text-xs"
+                        value={item.unit}
+                        onChange={(e) => update(item.key, { unit: e.target.value })}
+                        aria-label={`${tp("unit")} ${index + 1}`}
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="tabular text-end"
+                        value={item.unit_price}
+                        onChange={(e) => update(item.key, { unit_price: e.target.value })}
+                        aria-label={`${t("unitPrice")} ${index + 1}`}
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        className="tabular text-end"
+                        value={item.discount_percent}
+                        onChange={(e) => update(item.key, { discount_percent: e.target.value })}
+                        aria-label={`${t("discount")} ${index + 1}`}
+                        aria-invalid={discountTooHigh || undefined}
+                      />
+                      {discountTooHigh ? <p className="mt-1 text-2xs text-danger">≤ {item.max_discount}%</p> : null}
+                    </td>
+                    <td className="px-2 py-2">
+                      <Select
+                        value={item.tax_category}
+                        onChange={(e) => update(item.key, { tax_category: e.target.value as TaxCategory })}
+                        options={TAX_CATEGORIES.map((c) => ({ value: c, label: tp(`tax.${c}`) }))}
+                        aria-label={`${tp("taxCategory")} ${index + 1}`}
+                      />
+                      {item.tax_category === "standard" ? (
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          className="mt-1 h-7 text-end text-xs"
+                          value={item.tax_rate}
+                          onChange={(e) => update(item.key, { tax_rate: e.target.value })}
+                          aria-label={`${t("tax")} ${index + 1}`}
+                        />
+                      ) : null}
+                    </td>
+                    <td className="tabular px-3 py-2 text-end font-medium">
+                      {line ? money(line.total) : "—"}
+                      {line && Number(line.tax) ? (
+                        <p className="text-2xs font-normal text-muted">+ {money(line.tax)}</p>
+                      ) : null}
+                    </td>
+                    <td className="py-2 pe-2">
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`${tc("remove")} ${index + 1}`}
+                        onClick={() => setItems((l) => l.filter((i) => i.key !== item.key))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {totals ? (
+          <dl className="ms-auto w-full max-w-xs space-y-1.5 border-t border-border p-5 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted">{t("subtotal")}</dt>
+              <dd className="tabular">{money(totals.subtotal)}</dd>
+            </div>
+            {Number(totals.discount) ? (
+              <div className="flex justify-between">
+                <dt className="text-muted">{t("discountTotal")}</dt>
+                <dd className="tabular">− {money(totals.discount)}</dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between">
+              <dt className="text-muted">{t("taxTotal")}</dt>
+              <dd className="tabular">{money(totals.tax)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
+              <dt>{t("grandTotal")}</dt>
+              <dd className="tabular">{money(totals.total)}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </Card>
+
+      <Card>
+        <CardBody className="grid gap-4 lg:grid-cols-3">
+          <FormField label={t("customerNotes")}>
+            <Textarea rows={5} value={header.customer_notes} onChange={(e) => setH("customer_notes", e.target.value)} />
+          </FormField>
+          <FormField label={t("terms")}>
+            <Textarea rows={5} value={header.terms} onChange={(e) => setH("terms", e.target.value)} />
+          </FormField>
+          <FormField label={t("internalNotes")}>
+            <Textarea rows={5} value={header.internal_notes} onChange={(e) => setH("internal_notes", e.target.value)} />
+          </FormField>
+        </CardBody>
+      </Card>
+
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-border bg-background/90 py-3 backdrop-blur">
+        <Button variant="outline" onClick={() => save(false)} loading={pending}>
+          {t("saveDraft")}
+        </Button>
+        <Button onClick={() => save(true)} loading={pending} disabled={items.length === 0}>
+          {approvalRequired ? t("submitForApproval") : t("finalize")}
+        </Button>
+      </div>
+    </div>
+  );
+}

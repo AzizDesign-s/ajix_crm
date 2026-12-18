@@ -1,0 +1,66 @@
+.floating { position: relative; }
+.floating label {
+  position: absolute;
+  inset-inline-start: 2.8rem;
+  inset-block-start: 50%;
+  z-index: 1;
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--muted);
+  font-size: .94rem;
+  font-weight: 500;
+  line-height: 1;
+  transition: inset-block-start .18s var(--ease-out-soft), transform .18s var(--ease-out-soft), font-size .18s var(--ease-out-soft), color .18s ease;
+}
+.floating:has(input:focus) label,
+.floating:has(input:not(:placeholder-shown)) label,
+.floating:has(input:autofill) label {
+  inset-block-start: .68rem;
+  transform: none;
+  font-size: .67rem;
+  font-weight: 600;
+}
+.floating:has(input:focus) label { color: var(--primary); }
+.fieldIcon {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: .88rem;
+  z-index: 1;
+  margin: 0;
+  width: 1.25rem;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color .16s ease, transform .18s var(--ease-out-soft);
+}
+.floating:has(input:focus) .fieldIcon { color: var(--primary); transform: scale(1.09); }
+.floating > div { margin: 0; }
+.floating input.control {
+  height: 3.75rem;
+  padding: 1.36rem 2.8rem .42rem;
+  font-size: 1rem;
+  box-shadow: none;
+  border-radius: .9rem;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .2s var(--ease-out-soft);
+}
+.floating input.control:hover { border-color: var(--primary); }
+.floating input.control:focus {
+  background: var(--surface-elevated);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 27%, transparent);
+}
+.floating button { width: 2.75rem; }
+.signIn { transition: box-shadow .2s ease, transform .2s var(--ease-out-soft); }
+.signIn:hover:not(:disabled) { box-shadow: 0 7px 20px -7px var(--action-fill); transform: translateY(-1px); }
+.signIn:active:not(:disabled) { transform: translateY(1px); }
+.arrow { transition: translate .2s var(--ease-out-soft); }
+.signIn:hover:not(:disabled) .arrow { translate: 3px 0; }
+.signIn:dir(rtl) .arrow { rotate: 180deg; }
+.signIn:dir(rtl):hover:not(:disabled) .arrow { translate: -3px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .floating label, .floating input.control, .fieldIcon, .arrow, .signIn { transition: none; }
+  .signIn:hover:not(:disabled), .signIn:active:not(:disabled), .floating:has(input:focus) .fieldIcon { transform: none; }
+  .signIn:hover:not(:disabled) .arrow { translate: none; }
+}

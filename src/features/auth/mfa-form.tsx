@@ -1,0 +1,149 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Alert, Skeleton } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { getBrowserClient } from "@/lib/supabase/browser";
+
+type Mode =
+  | { kind: "loading" }
+  | { kind: "ready" }
+  | { kind: "verify"; factorId: string }
+  | { kind: "setup"; factorId: string; qr: string; secret: string }
+  | { kind: "error"; message: string };
+
+export function MfaForm({
+  supabaseUrl,
+  supabaseKey,
+  next,
+}: {
+  supabaseUrl: string;
+  supabaseKey: string;
+  next: string;
+}) {
+  const t = useTranslations("auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>({ kind: "loading" });
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const enrolling = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = getBrowserClient(supabaseUrl, supabaseKey);
+    void (async () => {
+      const { data, error: listError } = await supabase.auth.mfa.listFactors();
+      if (!active) return;
+      if (listError) return setMode({ kind: "error", message: listError.message });
+      const verified = data.totp[0];
+      setMode(verified ? { kind: "verify", factorId: verified.id } : { kind: "ready" });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [supabaseUrl, supabaseKey]);
+
+  const enroll = () => {
+    if (mode.kind !== "ready" || enrolling.current) return;
+    enrolling.current = true;
+    setError(null);
+    start(async () => {
+      try {
+        const supabase = getBrowserClient(supabaseUrl, supabaseKey);
+        const { data, error: listError } = await supabase.auth.mfa.listFactors();
+        if (listError) return setError(listError.message);
+        const verified = data.totp[0];
+        if (verified) return setMode({ kind: "verify", factorId: verified.id });
+        // A unique name avoids collisions with earlier, unfinished setups.
+        const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
+          factorType: "totp",
+          friendlyName: `AJIX CRM ${crypto.randomUUID()}`,
+        });
+        if (enrollError) return setError(enrollError.message);
+        setMode({ kind: "setup", factorId: enrolled.id, qr: enrolled.totp.qr_code, secret: enrolled.totp.secret });
+      } finally {
+        enrolling.current = false;
+      }
+    });
+  };
+
+  const verify = () => {
+    if (mode.kind !== "verify" && mode.kind !== "setup") return;
+    setError(null);
+    start(async () => {
+      const supabase = getBrowserClient(supabaseUrl, supabaseKey);
+      const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: mode.factorId,
+        code: code.trim(),
+      });
+      if (verifyError) return setError(t("mfaInvalid"));
+      router.push(`/${locale}${next}`);
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {mode.kind === "setup" || mode.kind === "ready" ? t("mfaSetupTitle") : t("mfaVerifyTitle")}
+      </h1>
+      <p className="mt-1 text-sm text-muted">
+        {mode.kind === "ready" ? t("mfaStartSubtitle") : mode.kind === "setup" ? t("mfaSetupSubtitle") : t("mfaVerifySubtitle")}
+      </p>
+      <div className="mt-8 space-y-4">
+        {mode.kind === "loading" ? <Skeleton className="h-48 w-full" /> : null}
+        {mode.kind === "error" ? <Alert tone="danger">{mode.message}</Alert> : null}
+        {mode.kind === "ready" ? (
+          <>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <Button type="button" className="w-full" size="lg" loading={pending} onClick={enroll}>
+              {t("mfaStart")}
+            </Button>
+          </>
+        ) : null}
+        {mode.kind === "setup" ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-white p-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mode.qr} alt="QR code" className="size-44" />
+            <p className="text-center text-xs text-slate-600">{t("mfaManualKey")}</p>
+            <code className="rounded bg-slate-100 px-2 py-1 font-mono text-xs break-all text-slate-800" dir="ltr">
+              {mode.secret}
+            </code>
+          </div>
+        ) : null}
+        {mode.kind === "setup" || mode.kind === "verify" ? (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              verify();
+            }}
+          >
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            <FormField label={t("mfaCode")} required>
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                className="text-center font-mono text-lg tracking-[0.5em]"
+                dir="ltr"
+                autoFocus
+              />
+            </FormField>
+            <Button type="submit" className="w-full" size="lg" loading={pending} disabled={code.length !== 6}>
+              {t("verify")}
+            </Button>
+          </form>
+        ) : null}
+      </div>
+    </>
+  );
+}

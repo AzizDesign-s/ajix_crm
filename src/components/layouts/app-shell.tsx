@@ -1,0 +1,530 @@
+"use client";
+
+import {
+  Bell,
+  Building2,
+  Check,
+  ChevronsUpDown,
+  Languages,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  Shield,
+  Sun,
+  UserRound,
+  WifiOff,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
+import { usePathname as useNextPathname, useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { toast } from "sonner";
+import type { NavGroup } from "@/config/navigation";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, Popover, Sheet, Tooltip } from "@/components/ui/overlay";
+import { markNotificationsRead, setActiveOrganization, signOut } from "@/features/shell/actions";
+import { Link, usePathname } from "@/i18n/navigation";
+import { cn, formatRelative } from "@/lib/utils";
+import { useUiStore } from "@/stores/ui";
+import { CommandPalette, type QuickCreateItem } from "./command-palette";
+import { NavIcon } from "./nav-icon";
+import { BrandMark as ProductMark } from "./brand-lockup";
+
+export type ShellNotification = {
+  id: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+export type ShellProps = {
+  portal: "workspace" | "platform";
+  nav: NavGroup[];
+  user: { name: string; email: string; isPlatform: boolean; hasWorkspace: boolean };
+  organizations?: { id: string; name: string; role: string }[];
+  currentOrg?: { id: string; name: string; logoUrl?: string | null };
+  notifications: ShellNotification[];
+  quickCreate: QuickCreateItem[];
+  banner?: ReactNode;
+  children: ReactNode;
+};
+
+function BrandMark({ collapsed, portal }: { collapsed: boolean; portal: "workspace" | "platform" }) {
+  const t = useTranslations("nav");
+  return (
+    <div className="flex items-center gap-2.5">
+      <ProductMark className="size-9" />
+      {!collapsed ? (
+        <span className="min-w-0 leading-tight">
+          <span className="block text-sm font-semibold tracking-tight">AJIX CRM</span>
+          {portal === "platform" ? (
+            <span className="block text-2xs font-medium text-primary">{t("superAdmin")}</span>
+          ) : null}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function NavList({ nav, collapsed, onNavigate }: { nav: NavGroup[]; collapsed: boolean; onNavigate?: () => void }) {
+  const t = useTranslations("nav");
+  const pathname = usePathname();
+  const isActive = (href: string) => {
+    if (href === "/app" || href === "/admin") return pathname === href;
+    if (href === "/app/deals" && pathname.startsWith("/app/deals/board")) return false;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+  return (
+    <nav aria-label="Main" className="flex-1 scrollbar-thin space-y-5 overflow-y-auto px-3 py-4">
+      {nav.map((group) => (
+        <div key={group.key}>
+          {!collapsed ? (
+            <p className="mb-1.5 px-2 text-2xs font-semibold tracking-wider text-subtle uppercase">
+              {t(group.labelKey)}
+            </p>
+          ) : null}
+          <ul className="space-y-0.5">
+            {group.items.map((item) => {
+              const active = isActive(item.href);
+              const link = (
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+                    active
+                      ? "bg-sidebar-active font-semibold text-sidebar-active-foreground"
+                      : "text-sidebar-foreground hover:bg-surface-muted",
+                    collapsed && "justify-center px-0",
+                  )}
+                >
+                  <NavIcon name={item.icon} className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted")} />
+                  {collapsed ? (
+                    <span className="sr-only">{t(item.labelKey)}</span>
+                  ) : (
+                    <span className="truncate">{t(item.labelKey)}</span>
+                  )}
+                </Link>
+              );
+              return (
+                <li key={item.key}>
+                  {collapsed ? (
+                    <Tooltip content={t(item.labelKey)} side="right">
+                      {link}
+                    </Tooltip>
+                  ) : (
+                    link
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+const noopSubscribe = () => () => {};
+/** True after hydration; false during SSR and the hydration render. */
+function useHydrated() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+function subscribeOnline(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function ThemeSwitcher() {
+  const t = useTranslations("nav");
+  const { theme, setTheme } = useTheme();
+  const mounted = useHydrated();
+  const Icon = !mounted ? Monitor : theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  return (
+    <DropdownMenu
+      trigger={
+        <Button variant="ghost" size="icon" aria-label={t("theme")} title={t("theme")}>
+          <Icon />
+        </Button>
+      }
+      items={[
+        { label: t("themeLight"), icon: <Sun />, onSelect: () => setTheme("light") },
+        { label: t("themeDark"), icon: <Moon />, onSelect: () => setTheme("dark") },
+        { label: t("themeSystem"), icon: <Monitor />, onSelect: () => setTheme("system") },
+      ]}
+    />
+  );
+}
+
+function LanguageSwitcher() {
+  const t = useTranslations("nav");
+  const locale = useLocale();
+  const pathname = useNextPathname();
+  const router = useRouter();
+  const switchTo = (next: "en" | "ar") => {
+    const rest = pathname.replace(/^\/(en|ar)/, "");
+    document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
+    router.push(`/${next}${rest}${window.location.search}`);
+  };
+  return (
+    <DropdownMenu
+      trigger={
+        <Button variant="ghost" size="icon" aria-label={t("language")} title={t("language")}>
+          <Languages />
+        </Button>
+      }
+      items={[
+        {
+          label: "English",
+          icon: locale === "en" ? <Check /> : <span className="size-4" />,
+          onSelect: () => switchTo("en"),
+        },
+        {
+          label: "العربية",
+          icon: locale === "ar" ? <Check /> : <span className="size-4" />,
+          onSelect: () => switchTo("ar"),
+        },
+      ]}
+    />
+  );
+}
+
+function NotificationCenter({
+  notifications,
+  viewAllHref,
+}: {
+  notifications: ShellNotification[];
+  viewAllHref: string;
+}) {
+  const t = useTranslations("notifications");
+  const locale = useLocale();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const unread = notifications.filter((n) => !n.read_at).length;
+  return (
+    <Popover
+      align="end"
+      className="w-80 p-0"
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${t("title")}${unread ? ` — ${t("unread", { count: unread })}` : ""}`}
+          className="relative"
+        >
+          <Bell />
+          {unread > 0 ? (
+            <span className="absolute end-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          ) : null}
+        </Button>
+      }
+    >
+      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+        <p className="text-sm font-semibold">{t("title")}</p>
+        {unread > 0 ? (
+          <Button
+            variant="link"
+            size="xs"
+            loading={pending}
+            onClick={() =>
+              start(async () => {
+                await markNotificationsRead();
+                router.refresh();
+              })
+            }
+          >
+            {t("markAllRead")}
+          </Button>
+        ) : null}
+      </div>
+      <ul className="max-h-96 divide-y divide-border overflow-y-auto" aria-live="polite">
+        {notifications.length === 0 ? <li className="px-4 py-8 text-center text-sm text-muted">{t("empty")}</li> : null}
+        {notifications.map((n) => (
+          <li key={n.id}>
+            <button
+              type="button"
+              className="block w-full px-4 py-3 text-start hover:bg-surface-muted"
+              onClick={() =>
+                start(async () => {
+                  if (!n.read_at) await markNotificationsRead([n.id]);
+                  if (n.link && n.link.startsWith("/") && !n.link.startsWith("//")) router.push(`/${locale}${n.link}`);
+                  else router.refresh();
+                })
+              }
+            >
+              <p className={cn("text-sm", !n.read_at && "font-semibold")}>
+                {!n.read_at ? (
+                  <span className="me-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden />
+                ) : null}
+                {n.title}
+              </p>
+              {n.body ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{n.body}</p> : null}
+              <p className="mt-1 text-2xs text-subtle">{formatRelative(n.created_at, locale)}</p>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="border-t border-border px-4 py-2 text-center">
+        <Link href={viewAllHref} className="text-xs font-medium text-primary hover:underline">
+          {t("viewAll")}
+        </Link>
+      </div>
+    </Popover>
+  );
+}
+
+function NetworkStatus() {
+  const t = useTranslations("common");
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  useEffect(() => {
+    const on = () => toast.success(t("backOnline"));
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, [t]);
+  if (online) return null;
+  return (
+    <div
+      className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-1.5 text-xs font-medium text-warning"
+      role="status"
+    >
+      <WifiOff className="size-3.5" />
+      {t("offline")}
+    </div>
+  );
+}
+
+export function AppShell({
+  portal,
+  nav,
+  user,
+  organizations = [],
+  currentOrg,
+  notifications,
+  quickCreate,
+  banner,
+  children,
+}: ShellProps) {
+  const t = useTranslations("nav");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const router = useRouter();
+  const collapsed = useUiStore((s) => s.sidebarCollapsed);
+  const toggle = useUiStore((s) => s.toggleSidebar);
+  const setCommandOpen = useUiStore((s) => s.setCommandOpen);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const hydrated = useHydrated();
+  const isCollapsed = hydrated && collapsed;
+
+  const switchOrg = async (id: string) => {
+    const result = await setActiveOrganization(id);
+    if (result.ok) {
+      router.push(`/${locale}/app`);
+      router.refresh();
+    } else toast.error(result.error);
+  };
+
+  const makeOrgSwitcher = (mobile: boolean) =>
+    portal === "workspace" && currentOrg ? (
+      <DropdownMenu
+        align="start"
+        trigger={
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-start text-sm hover:bg-surface-muted"
+            aria-label={t("switchOrg")}
+          >
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+              <Building2 className="size-3.5" />
+            </span>
+            {!isCollapsed || mobile ? (
+              <>
+                <span className="min-w-0 flex-1 truncate font-medium">{currentOrg.name}</span>
+                <ChevronsUpDown className="size-3.5 text-muted" />
+              </>
+            ) : null}
+          </button>
+        }
+        items={[
+          { type: "label", label: t("switchOrg") },
+          ...organizations.map((o) => ({
+            label: o.name,
+            icon: o.id === currentOrg.id ? <Check /> : <span className="size-4" />,
+            onSelect: () => void switchOrg(o.id),
+          })),
+        ]}
+      />
+    ) : null;
+
+  const sidebarContent = (mobile: boolean) => (
+    <>
+      <div
+        className={cn(
+          "flex h-14 items-center border-b border-border px-4",
+          isCollapsed && !mobile && "justify-center px-2",
+        )}
+      >
+        <Link href={portal === "platform" ? "/admin" : "/app"} aria-label="AJIX CRM">
+          <BrandMark collapsed={isCollapsed && !mobile} portal={portal} />
+        </Link>
+      </div>
+      {currentOrg && portal === "workspace" ? (
+        <div className={cn("px-3 pt-3", isCollapsed && !mobile && "px-2")}>{makeOrgSwitcher(mobile)}</div>
+      ) : null}
+      <NavList
+        nav={nav}
+        collapsed={isCollapsed && !mobile}
+        onNavigate={mobile ? () => setMobileOpen(false) : undefined}
+      />
+      {!mobile ? (
+        <div className="border-t border-border p-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn("w-full justify-start text-muted", isCollapsed && "justify-center")}
+            onClick={toggle}
+            aria-label={isCollapsed ? t("expand") : t("collapse")}
+          >
+            {isCollapsed ? <PanelLeftOpen className="rtl:rotate-180" /> : <PanelLeftClose className="rtl:rotate-180" />}
+            {!isCollapsed ? t("collapse") : null}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className="flex min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
+      >
+        {tc("skipToContent")}
+      </a>
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-sidebar transition-[width] duration-200 lg:flex",
+          isCollapsed ? "w-16" : "w-64",
+        )}
+      >
+        {sidebarContent(false)}
+      </aside>
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen} side="start" title="AJIX CRM">
+        <div className="-mx-5 -my-4 flex h-full flex-col">{sidebarContent(true)}</div>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <NetworkStatus />
+        {banner}
+        <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border px-3 sm:px-5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label={t("openMenu")}
+          >
+            <Menu />
+          </Button>
+          {portal === "workspace" ? (
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-surface-muted/60 px-3 text-sm text-subtle hover:border-border-strong"
+              aria-label={t("searchPlaceholder")}
+            >
+              <Search className="size-4" />
+              <span className="truncate">{t("searchPlaceholder")}</span>
+              <kbd className="ms-auto hidden rounded border border-border bg-surface px-1.5 font-sans text-2xs text-muted sm:inline">
+                Ctrl / ⌘ K
+              </kbd>
+            </button>
+          ) : (
+            <div className="flex-1" />
+          )}
+          <div className="ms-auto flex items-center gap-1">
+            {portal === "workspace" && quickCreate.length > 0 ? (
+              <DropdownMenu
+                trigger={
+                  <Button size="sm" className="size-9 px-0 sm:h-8 sm:w-auto sm:px-3" aria-label={t("quickCreate")}>
+                    <Plus aria-hidden />
+                    <span className="hidden sm:inline">{t("quickCreate")}</span>
+                  </Button>
+                }
+                items={quickCreate.map((q) => ({ label: q.label, href: `/${locale}${q.href}` }))}
+              />
+            ) : null}
+            <NotificationCenter
+              notifications={notifications}
+              viewAllHref={portal === "platform" ? "/admin/notifications" : "/app/notifications"}
+            />
+            <LanguageSwitcher />
+            <ThemeSwitcher />
+            <DropdownMenu
+              trigger={
+                <button type="button" className="ms-1 rounded-full focus-visible:outline-2" aria-label={user.name}>
+                  <Avatar name={user.name} />
+                </button>
+              }
+              items={[
+                { type: "label", label: user.email },
+                {
+                  label: t("profile"),
+                  icon: <UserRound />,
+                  href: portal === "platform" ? `/${locale}/admin/profile` : `/${locale}/app/profile`,
+                },
+                ...(portal === "workspace" && user.isPlatform
+                  ? [{ label: t("goToAdmin"), icon: <Shield />, href: `/${locale}/admin` }]
+                  : []),
+                ...(portal === "platform" && user.hasWorkspace
+                  ? [{ label: t("goToWorkspace"), icon: <Building2 />, href: `/${locale}/app` }]
+                  : []),
+                { type: "separator" as const },
+                {
+                  label: t("signOut"),
+                  icon: <LogOut />,
+                  onSelect: async () => {
+                    await signOut();
+                    router.push(`/${locale}/login`);
+                    router.refresh();
+                  },
+                },
+              ]}
+            />
+          </div>
+        </header>
+        <main
+          id="main"
+          className="mx-auto w-full max-w-[1536px] flex-1 px-4 py-6 sm:px-7 lg:px-9 lg:py-8"
+          tabIndex={-1}
+        >
+          {children}
+        </main>
+      </div>
+      {portal === "workspace" ? <CommandPalette nav={nav} quickCreate={quickCreate} /> : null}
+    </div>
+  );
+}

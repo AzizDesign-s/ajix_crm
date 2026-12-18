@@ -1,0 +1,176 @@
+.viewport {
+  --outer: var(--auth-outer);
+  --outer-deep: var(--auth-outer-deep);
+  --outer-glow: var(--auth-outer-glow);
+  --outer-glow-2: var(--auth-outer-glow-2);
+  --outer-trace: var(--auth-outer-trace);
+  --ink: var(--foreground);
+  --sub: var(--muted);
+  --field: var(--surface-muted);
+  --line: var(--border-strong);
+  --link: var(--primary);
+  --button: var(--action-fill);
+  --button-hover: var(--action-fill-hover);
+  --edge: var(--surface-elevated);
+  --panel: var(--feature-panel);
+  --panel-glow: var(--feature-panel-glow);
+  --panel-mid: var(--feature-panel-mid);
+  --panel-deep: var(--feature-panel-deep);
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4.8vw, 4.5rem) 1.25rem;
+  background: var(--outer);
+  color: var(--ink);
+}
+.frame {
+  width: min(100%, 69rem);
+  min-height: clamp(38rem, 76dvh, 47rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr);
+  grid-template-areas: "panel form";
+  padding: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 2rem;
+  background: var(--surface);
+  box-shadow: 0 24px 64px -34px #10152266;
+}
+.productPane {
+  grid-area: panel;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(3.75rem, 18vh, 11rem);
+  color: #fff;
+  background: var(--panel);
+  border-radius: 1.55rem;
+  padding: clamp(1.4rem, 3.7vw, 2.8rem);
+}
+.gradient {
+  position: absolute;
+  z-index: -2;
+  inset: -38%;
+  background:
+    radial-gradient(ellipse at 68% 57%, var(--panel-glow) 2%, transparent 46%),
+    radial-gradient(ellipse at 37% 28%, #86aef3a6 1%, transparent 35%),
+    radial-gradient(ellipse at 27% 76%, var(--panel-glow) 0%, transparent 36%),
+    linear-gradient(135deg, var(--panel-deep) 26%, var(--panel-mid) 49%, var(--panel-deep) 78%);
+  animation: gradientDrift 13s ease-in-out infinite alternate;
+}
+.productPane::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #0d175344, transparent 35%, #14276730 56%, #101646b8 100%);
+}
+.productPane[data-paused="true"] .gradient { animation-play-state: paused; }
+@keyframes gradientDrift {
+  from { transform: translate3d(-7%, 5%, 0) rotate(-8deg) scale(1.04); }
+  to { transform: translate3d(8%, -6%, 0) rotate(12deg) scale(1.13); }
+}
+.panelTop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 600; }
+.motionToggle {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  border: 1px solid #ffffff6b; color: #fff; background: #172e7b55; cursor: pointer;
+}
+.motionToggle:hover { background: #172e7bb0; }
+.motionToggle:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.details { min-width: 0; }
+.version {
+  display: inline-flex; padding: .4rem .78rem; border: 1px solid #ffffff49; border-radius: 2rem;
+  background: #ffffff28; font-size: .76rem; font-weight: 600; backdrop-filter: blur(11px);
+}
+.title { margin-block-start: .68rem; color: #fff; font-size: clamp(2.15rem, 4.12vw, 3.65rem); line-height: 1.05; font-weight: 600; letter-spacing: -.049em; text-wrap: balance; }
+.viewport:dir(rtl) .title { letter-spacing: normal; line-height: 1.2; }
+.intro { margin-block: .85rem 0; color: #fff; font-size: .97rem; line-height: 1.55; max-width: 29rem; }
+.highlights { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .65rem; margin-block-start: 1.65rem; }
+.highlight {
+  min-height: 8.4rem; display: flex; flex-direction: column; justify-content: space-between; gap: .8rem;
+  padding: .8rem; border-radius: .9rem; border: 1px solid #ffffff5d; background: #15255b79; backdrop-filter: blur(13px);
+}
+.highlight:first-child { background: #fff; border-color: #fff; color: #182648; }
+.index { width: 1.65rem; height: 1.65rem; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff72; font-size: .65rem; font-variant-numeric: tabular-nums; }
+.highlight:first-child .index { color: white; background: var(--action-fill); border-color: var(--action-fill); }
+.highlightTitle { font-size: .82rem; font-weight: 600; line-height: 1.24; overflow-wrap: anywhere; }
+.highlightCopy { margin-block-start: .27rem; font-size: .72rem; line-height: 1.4; }
+.highlight:first-child .highlightCopy { color: #4e5d77; }
+.formPane { grid-area: form; position: relative; display: grid; align-content: center; padding: 5rem clamp(1.7rem,4.5vw,3.5rem) 3rem; min-width: 0; }
+.controls { position: absolute; inset-block-start: 1rem; inset-inline-end: 1rem; }
+.formContent { width: min(100%, 21rem); margin-inline: auto; }
+.formContent h1, .formContent h1 + p { text-align: center; }
+.formContent h1 + p { margin-block-start: .55rem; color: var(--sub); }
+.formContent input { min-height: 3rem; background: var(--field); border-color: var(--line); border-radius: .72rem; }
+.formContent form a { color: var(--link); }
+.formContent button[type="submit"] { margin-block-start: .15rem; min-height: 3.15rem; background: var(--action-gradient); color:var(--action-fill-foreground); border-radius: .72rem; }
+.formContent button[type="submit"]:hover:not(:disabled) { background: var(--action-gradient-hover); }
+.footer { color: var(--sub); border-block-start: 1px solid var(--line); margin-block-start: 1.6rem; padding-block-start: 1rem; text-align: center; font-size: .75rem; line-height: 1.5; }
+@media (max-width: 770px) {
+  .viewport { padding: .7rem; }
+  .frame { min-height: auto; max-width: 31rem; grid-template-columns: minmax(0,1fr); grid-template-areas: "form" "panel"; border-radius: 1.55rem; }
+  .formPane { padding: 4.8rem 1.35rem 2.4rem; }
+  .productPane { gap: 2.6rem; padding: 1rem 1rem 1.25rem; border-radius: 1.1rem; }
+  .title { font-size: 2rem; }
+}
+@media (max-width: 385px) {
+  .highlights { gap: .4rem; }
+  .highlight { padding: .55rem; min-height: 7.6rem; }
+  .highlightTitle { font-size: .75rem; }
+  .highlightCopy { font-size: .68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gradient { animation: none; }
+  .motionToggle { display: none; }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--outer-trace);
+}
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  background:
+    radial-gradient(ellipse 34% 32% at 27% 25%, var(--outer-glow), transparent 75%),
+    radial-gradient(ellipse 32% 35% at 73% 72%, var(--outer-glow-2), transparent 75%),
+    linear-gradient(125deg, var(--outer-deep) 12%, var(--outer) 49%, var(--outer-deep) 88%);
+  animation: outerDrift 22s ease-in-out infinite alternate;
+}
+.traces {
+  position: absolute;
+  width: clamp(16rem, 49vw, 53rem);
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: .72;
+  animation: traceDrift 23s ease-in-out infinite alternate;
+}
+.traceTop { inset-inline-start: -9%; inset-block-start: -10%; }
+.traceBottom { inset-inline-end: -7%; inset-block-end: -14%; rotate: 180deg; animation-delay: -8s; }
+.viewport:has(.productPane[data-paused="true"]) .backdrop::before,
+.viewport:has(.productPane[data-paused="true"]) .traces { animation-play-state: paused; }
+@keyframes outerDrift {
+  from { transform: translate3d(-4%, 1%, 0) scale(1.02); }
+  to { transform: translate3d(5%, -3%, 0) scale(1.08); }
+}
+@keyframes traceDrift {
+  from { transform: translate3d(-6px, -7px, 0); opacity: .55; }
+  to { transform: translate3d(15px, 11px, 0); opacity: .8; }
+}
+@media (max-width: 770px) { .traces { opacity: .36; animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop::before, .traces { animation: none; }
+}

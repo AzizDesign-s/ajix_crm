@@ -1,0 +1,126 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+const intlLocale = (locale: string) => (locale === "ar" ? "ar-AE" : "en-AE");
+
+export function formatCurrency(value: number | string | null | undefined, currency = "AED", locale = "en") {
+  if (value === null || value === undefined || value === "") return "—";
+  const n = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(n)) return "—";
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: n % 1 === 0 ? 0 : 2,
+  }).format(n);
+}
+
+export function formatCompactCurrency(value: number | string | null | undefined, currency = "AED", locale = "en") {
+  if (value === null || value === undefined) return "—";
+  const n = Number(value);
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
+}
+
+export function formatNumber(value: number | string | null | undefined, locale = "en") {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat(intlLocale(locale)).format(Number(value));
+}
+
+export function formatDate(
+  value: string | Date | null | undefined,
+  locale = "en",
+  timeZone = "Asia/Dubai",
+  options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" },
+) {
+  if (!value) return "—";
+  const date = typeof value === "string" ? new Date(value.length === 10 ? `${value}T00:00:00Z` : value) : value;
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    ...options,
+    timeZone: value.toString().length === 10 ? "UTC" : timeZone,
+  }).format(date);
+}
+
+export function formatDateTime(value: string | Date | null | undefined, locale = "en", timeZone = "Asia/Dubai") {
+  return formatDate(value, locale, timeZone, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatRelative(value: string | Date | null | undefined, locale = "en") {
+  if (!value) return "—";
+  const date = typeof value === "string" ? new Date(value) : value;
+  const diff = (date.getTime() - Date.now()) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: "auto" });
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["year", 31536000],
+    ["month", 2592000],
+    ["week", 604800],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+  ];
+  for (const [unit, seconds] of units) {
+    if (Math.abs(diff) >= seconds) return rtf.format(Math.round(diff / seconds), unit);
+  }
+  return rtf.format(Math.round(diff), "second");
+}
+
+export function formatBytes(bytes: number | null | undefined) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+export function initials(name: string | null | undefined) {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toUpperCase() || "?";
+}
+
+export function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
+}
+
+/** Returns a WhatsApp click-to-chat URL (manual communication only). */
+export function whatsappLink(phone: string | null | undefined, text?: string) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 7) return null;
+  const normalized = digits.startsWith("0") ? `971${digits.slice(1)}` : digits;
+  return `https://wa.me/${normalized}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+export function toIsoDate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+/** ISO timestamp for N days before now (used for server-side date windows). */
+export function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString();
+}
+
+/** yyyy-MM-dd for today plus N days. */
+export function isoDatePlusDays(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}

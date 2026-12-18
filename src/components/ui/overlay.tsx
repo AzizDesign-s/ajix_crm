@@ -1,0 +1,418 @@
+"use client";
+
+import { X } from "lucide-react";
+import {
+  Accordion as RAccordion,
+  ContextMenu as RContextMenu,
+  Dialog as RDialog,
+  DropdownMenu as RDropdown,
+  Popover as RPopover,
+  Tabs as RTabs,
+  Tooltip as RTooltip,
+} from "radix-ui";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "./button";
+
+/* ---------------------------------- Modal --------------------------------- */
+
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  trigger,
+  size = "md",
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  trigger?: ReactNode;
+  size?: "sm" | "md" | "lg" | "xl";
+}) {
+  const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
+  return (
+    <RDialog.Root open={open} onOpenChange={onOpenChange}>
+      {trigger ? <RDialog.Trigger asChild>{trigger}</RDialog.Trigger> : null}
+      <RDialog.Portal>
+        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+        <RDialog.Content
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up",
+            widths[size],
+          )}
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div>
+              <RDialog.Title className="text-base font-semibold">{title}</RDialog.Title>
+              {description ? (
+                <RDialog.Description className="mt-1 text-sm text-muted">{description}</RDialog.Description>
+              ) : (
+                <RDialog.Description className="sr-only">{typeof title === "string" ? title : ""}</RDialog.Description>
+              )}
+            </div>
+            <RDialog.Close
+              className="rounded-md p-1 text-muted hover:bg-surface-muted hover:text-foreground"
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </RDialog.Close>
+          </div>
+          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          {footer ? (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
+          ) : null}
+        </RDialog.Content>
+      </RDialog.Portal>
+    </RDialog.Root>
+  );
+}
+
+/* ------------------------------ Sheet / Drawer ----------------------------- */
+
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  side = "end",
+  trigger,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  side?: "start" | "end" | "bottom";
+  trigger?: ReactNode;
+}) {
+  const position = {
+    end: "inset-y-0 end-0 h-full w-full max-w-md border-s",
+    start: "inset-y-0 start-0 h-full w-full max-w-xs border-e",
+    bottom: "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-2xl border-t",
+  }[side];
+  return (
+    <RDialog.Root open={open} onOpenChange={onOpenChange}>
+      {trigger ? <RDialog.Trigger asChild>{trigger}</RDialog.Trigger> : null}
+      <RDialog.Portal>
+        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+        <RDialog.Content
+          className={cn(
+            "fixed z-50 flex flex-col border-border bg-surface-elevated shadow-lg data-[state=open]:animate-fade-in",
+            position,
+          )}
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div>
+              <RDialog.Title className="text-base font-semibold">{title}</RDialog.Title>
+              <RDialog.Description className={description ? "mt-1 text-sm text-muted" : "sr-only"}>
+                {description ?? (typeof title === "string" ? title : "")}
+              </RDialog.Description>
+            </div>
+            <RDialog.Close className="rounded-md p-1 text-muted hover:bg-surface-muted" aria-label="Close">
+              <X className="size-4" />
+            </RDialog.Close>
+          </div>
+          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          {footer ? <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div> : null}
+        </RDialog.Content>
+      </RDialog.Portal>
+    </RDialog.Root>
+  );
+}
+export const Drawer = Sheet;
+
+/* ----------------------------- Confirm dialog ----------------------------- */
+
+export function ConfirmDialog({
+  trigger,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  destructive = false,
+  children,
+}: {
+  trigger: ReactNode;
+  title: string;
+  body?: ReactNode;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => Promise<boolean | void> | boolean | void;
+  destructive?: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal
+      open={open}
+      onOpenChange={setOpen}
+      size="sm"
+      title={title}
+      description={body}
+      trigger={trigger}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={destructive ? "danger" : "primary"}
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const result = await onConfirm();
+                if (result !== false) setOpen(false);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </Modal>
+  );
+}
+
+/* ------------------------------ Dropdown menu ----------------------------- */
+
+export type MenuItem =
+  | {
+      type?: "item";
+      label: string;
+      icon?: ReactNode;
+      onSelect?: () => void;
+      href?: string;
+      destructive?: boolean;
+      disabled?: boolean;
+    }
+  | { type: "separator" }
+  | { type: "label"; label: string };
+
+const menuContentClass =
+  "z-50 min-w-48 overflow-hidden rounded-lg border border-border bg-surface-elevated p-1 text-sm shadow-lg data-[state=open]:animate-fade-in";
+const menuItemClass =
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted";
+
+export function DropdownMenu({
+  trigger,
+  items,
+  align = "end",
+}: {
+  trigger: ReactNode;
+  items: MenuItem[];
+  align?: "start" | "end";
+}) {
+  return (
+    <RDropdown.Root>
+      <RDropdown.Trigger asChild>{trigger}</RDropdown.Trigger>
+      <RDropdown.Portal>
+        <RDropdown.Content align={align} sideOffset={6} className={menuContentClass}>
+          {items.map((item, i) => {
+            if (item.type === "separator") return <RDropdown.Separator key={i} className="my-1 h-px bg-border" />;
+            if (item.type === "label")
+              return (
+                <RDropdown.Label key={i} className="px-2 py-1.5 text-xs font-medium text-muted">
+                  {item.label}
+                </RDropdown.Label>
+              );
+            const content = (
+              <>
+                {item.icon}
+                <span className="flex-1">{item.label}</span>
+              </>
+            );
+            return (
+              <RDropdown.Item
+                key={i}
+                disabled={item.disabled}
+                onSelect={item.onSelect}
+                asChild={Boolean(item.href)}
+                className={cn(menuItemClass, item.destructive && "text-danger [&_svg]:text-danger")}
+              >
+                {item.href ? <a href={item.href}>{content}</a> : content}
+              </RDropdown.Item>
+            );
+          })}
+        </RDropdown.Content>
+      </RDropdown.Portal>
+    </RDropdown.Root>
+  );
+}
+
+export function ContextMenu({ children, items }: { children: ReactNode; items: MenuItem[] }) {
+  return (
+    <RContextMenu.Root>
+      <RContextMenu.Trigger asChild>{children}</RContextMenu.Trigger>
+      <RContextMenu.Portal>
+        <RContextMenu.Content className={menuContentClass}>
+          {items.map((item, i) =>
+            item.type === "separator" ? (
+              <RContextMenu.Separator key={i} className="my-1 h-px bg-border" />
+            ) : item.type === "label" ? (
+              <RContextMenu.Label key={i} className="px-2 py-1.5 text-xs text-muted">
+                {item.label}
+              </RContextMenu.Label>
+            ) : (
+              <RContextMenu.Item
+                key={i}
+                onSelect={item.onSelect}
+                disabled={item.disabled}
+                className={cn(menuItemClass, item.destructive && "text-danger")}
+              >
+                {item.icon}
+                {item.label}
+              </RContextMenu.Item>
+            ),
+          )}
+        </RContextMenu.Content>
+      </RContextMenu.Portal>
+    </RContextMenu.Root>
+  );
+}
+
+/* -------------------------------- Tooltip --------------------------------- */
+
+export function TooltipProvider({ children }: { children: ReactNode }) {
+  return <RTooltip.Provider delayDuration={300}>{children}</RTooltip.Provider>;
+}
+
+export function Tooltip({
+  content,
+  children,
+  side = "top",
+}: {
+  content: ReactNode;
+  children: ReactNode;
+  side?: "top" | "bottom" | "left" | "right";
+}) {
+  return (
+    <RTooltip.Root>
+      <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
+      <RTooltip.Portal>
+        <RTooltip.Content
+          side={side}
+          sideOffset={6}
+          className="z-50 max-w-xs rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md"
+        >
+          {content}
+        </RTooltip.Content>
+      </RTooltip.Portal>
+    </RTooltip.Root>
+  );
+}
+
+/* -------------------------------- Popover --------------------------------- */
+
+export function Popover({
+  trigger,
+  children,
+  align = "start",
+  className,
+}: {
+  trigger: ReactNode;
+  children: ReactNode;
+  align?: "start" | "center" | "end";
+  className?: string;
+}) {
+  return (
+    <RPopover.Root>
+      <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
+      <RPopover.Portal>
+        <RPopover.Content
+          align={align}
+          sideOffset={6}
+          className={cn("z-50 rounded-lg border border-border bg-surface-elevated p-3 shadow-lg", className)}
+        >
+          {children}
+        </RPopover.Content>
+      </RPopover.Portal>
+    </RPopover.Root>
+  );
+}
+
+/* --------------------------------- Tabs ----------------------------------- */
+
+export function Tabs({
+  tabs,
+  defaultValue,
+  className,
+}: {
+  tabs: { value: string; label: ReactNode; content: ReactNode }[];
+  defaultValue?: string;
+  className?: string;
+}) {
+  return (
+    <RTabs.Root defaultValue={defaultValue ?? tabs[0]?.value} className={className}>
+      <RTabs.List className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
+        {tabs.map((t) => (
+          <RTabs.Trigger
+            key={t.value}
+            value={t.value}
+            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-foreground data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-foreground"
+          >
+            {t.label}
+          </RTabs.Trigger>
+        ))}
+      </RTabs.List>
+      {tabs.map((t) => (
+        <RTabs.Content key={t.value} value={t.value} className="focus-visible:outline-none">
+          {t.content}
+        </RTabs.Content>
+      ))}
+    </RTabs.Root>
+  );
+}
+
+/* ------------------------------- Accordion -------------------------------- */
+
+export function Accordion({
+  items,
+  ...props
+}: Omit<ComponentProps<typeof RAccordion.Root>, "type" | "children"> & {
+  items: { value: string; title: ReactNode; content: ReactNode }[];
+}) {
+  return (
+    <RAccordion.Root
+      type="multiple"
+      className="divide-y divide-border rounded-lg border border-border"
+      {...(props as object)}
+    >
+      {items.map((item) => (
+        <RAccordion.Item key={item.value} value={item.value}>
+          <RAccordion.Header>
+            <RAccordion.Trigger className="flex w-full items-center justify-between px-4 py-3 text-start text-sm font-medium hover:bg-surface-muted [&[data-state=open]>svg]:rotate-180">
+              {item.title}
+              <svg
+                className="size-4 text-muted transition-transform"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </RAccordion.Trigger>
+          </RAccordion.Header>
+          <RAccordion.Content className="px-4 pb-4 text-sm text-muted">{item.content}</RAccordion.Content>
+        </RAccordion.Item>
+      ))}
+    </RAccordion.Root>
+  );
+}
