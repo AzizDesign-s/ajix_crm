@@ -1,0 +1,269 @@
+/* Presentation only: scope the Optimus-style tokens to platform module content. */
+main[data-optimus-content="module"],
+:root:has(main[data-optimus-content]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #765507;
+  --opt-accent-fill: #e6b62d;
+  --opt-accent-hover: #d19f20;
+  --opt-highlight: #fff2ce;
+  --opt-sheen: rgb(173 128 15 / 0.065);
+  --background: #f5f7fa;
+  --surface: #fff;
+  --surface-muted: #eef2f8;
+  --surface-elevated: #fff;
+  --surface-sunken: #e9eef7;
+  --foreground: #0b1220;
+  --muted: #526179;
+  --subtle: #5f6f86;
+  --border: #e0e6ef;
+  --border-strong: #7b899c;
+  --primary: var(--opt-accent);
+  --primary-hover: #604402;
+  --primary-soft: var(--opt-highlight);
+  --primary-soft-foreground: #624607;
+  --ring: #8f6a08;
+  --action-fill: var(--opt-accent-fill);
+  --action-fill-hover: var(--opt-accent-hover);
+  --action-fill-foreground: #121521;
+  --action-gradient: linear-gradient(134deg, #f5dc88, var(--opt-accent-fill) 56%, #d5a122);
+  --action-gradient-hover: linear-gradient(134deg, #f6de96, var(--opt-accent-hover));
+  --chart-1: #ac7809;
+  --chart-2: #3d77ba;
+  --chart-3: #5373a1;
+  --chart-grid: #e0e6ef;
+}
+
+.dark main[data-optimus-content="module"],
+.dark:has(main[data-optimus-content]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #f2c93d;
+  --opt-accent-fill: #ebb811;
+  --opt-accent-hover: #f5cb4d;
+  --opt-highlight: #322918;
+  --opt-sheen: rgb(235 184 17 / 0.09);
+  --background: #000614;
+  --surface: #050d24;
+  --surface-muted: #0b1733;
+  --surface-elevated: #0d1830;
+  --surface-sunken: #000614;
+  --foreground: #f4f7fb;
+  --muted: #a0bad9;
+  --subtle: #93acca;
+  --border: #172747;
+  --border-strong: #527099;
+  --primary-hover: #ffdf74;
+  --primary-soft-foreground: #f2c93d;
+  --ring: #ebb811;
+  --chart-1: #eabd35;
+  --chart-2: #70aef4;
+  --chart-3: #53c98b;
+  --chart-grid: #1d2d4d;
+}
+
+main[data-optimus-content="module"] {
+  color: var(--foreground);
+}
+main[data-optimus-content="module"] :where(h1) {
+  font-size: clamp(1.58rem, 2.3vw, 2rem);
+  line-height: 1.2;
+  font-weight: 620;
+  letter-spacing: -0.026em;
+}
+main[data-optimus-content="module"] :where(h2) {
+  font-size: 1.05rem;
+  font-weight: 640;
+  line-height: 1.35;
+}
+main[data-optimus-content="module"] :where(h3) {
+  line-height: 1.4;
+}
+main[data-optimus-content="module"] :where(h1 + p) {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+main[data-optimus-content="module"] .rounded-xl.border.bg-surface {
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 1px 0 var(--opt-sheen),
+    0 8px 28px rgb(0 9 28 / 0.055);
+}
+main[data-optimus-content="module"] :where(table) {
+  font-variant-numeric: tabular-nums;
+}
+main[data-optimus-content="module"] :where(thead) {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+main[data-optimus-content="module"] :where(thead th) {
+  padding-block: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 630;
+  line-height: 1.4;
+}
+main[data-optimus-content="module"] :where(tbody tr) {
+  transition: background-color 160ms ease;
+}
+main[data-optimus-content="module"] :where(tbody tr:hover, tbody tr:focus-within) {
+  background-color: var(--opt-sheen);
+}
+main[data-optimus-content="module"] :where([role="tablist"]) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+main[data-optimus-content="module"] :where([role="tab"][aria-selected="true"], [aria-current="page"]) {
+  text-underline-offset: 0.2em;
+}
+@media (prefers-reduced-motion: reduce) {
+  main[data-optimus-content="module"] :where(tbody tr) {
+    transition: none;
+  }
+}
+
+html[lang="en"]:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  font-family: var(--font-inter);
+}
+
+/* Gold fills use dark text; the darker accent token remains for links on white. */
+main[data-optimus-content="module"] :is(button, a).bg-primary.text-primary-foreground,
+:root:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"])
+  :is(button, a).bg-primary.text-primary-foreground {
+  background: linear-gradient(135deg, #f4d87e 0%, #e4b544 52%, #c18e31 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 6px 16px rgb(152 102 25 / 0.14);
+  color: #121521;
+}
+main[data-optimus-content="module"] :is(button, a).bg-primary.text-primary-foreground:hover:not(:disabled),
+:root:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"])
+  :is(button, a).bg-primary.text-primary-foreground:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ffe49a 0%, #eec466 55%, #ca9637 100%);
+}
+
+/* Report overlays are portaled so they neither clip to the chart nor move its siblings. */
+.optimus-chart-help,
+.optimus-report-popover {
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(145deg, var(--surface-elevated), var(--surface));
+  box-shadow: 0 20px 45px rgb(0 7 25 / 0.24);
+}
+.optimus-chart-help {
+  max-width: min(19rem, calc(100vw - 2rem));
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.optimus-report-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--surface-muted);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.optimus-report-trigger svg {
+  color: var(--primary);
+}
+.optimus-report-trigger:hover,
+.optimus-report-trigger[data-state="open"] {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+.optimus-report-popover {
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 1.25rem), var(--radix-popover-content-available-width));
+  border-radius: 1rem;
+  padding: 0;
+  overflow: hidden;
+  z-index: 55;
+}
+.optimus-report-heading {
+  padding: 0.75rem 1rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  border-bottom: 1px solid var(--border);
+}
+.optimus-report-scroll {
+  overflow: auto;
+  max-height: min(22rem, max(6rem, calc(var(--radix-popover-content-available-height, 22rem) - 3rem)));
+  padding: 0 0.6rem 0.5rem;
+  scrollbar-width: thin;
+}
+.optimus-report-scroll table {
+  font-size: 0.82rem;
+}
+.optimus-report-scroll thead {
+  position: sticky;
+  top: 0;
+  background: var(--surface-elevated);
+  color: var(--muted);
+}
+main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) {
+  border-radius: 0.85rem !important;
+  border-color: var(--border-strong) !important;
+  background: linear-gradient(145deg, var(--surface-elevated), var(--surface)) !important;
+  box-shadow: 0 10px 25px rgb(0 7 25 / 0.2) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .optimus-report-trigger {
+    transition: none;
+  }
+}
+
+/* Optimus-style neutral field outlines, scoped away from the approved Dashboard and customer portal. */
+:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"]) {
+  --opt-field-edge: #c6cedb;
+  --opt-field-hover: #9aa9bd;
+  --opt-field-focus: #586d87;
+  --opt-field-outline: rgb(74 94 122 / 0.18);
+}
+.dark :is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"]),
+.dark:has(main[data-optimus-content="module"]) [role="dialog"] {
+  --opt-field-edge: #33405a;
+  --opt-field-hover: #4c5c77;
+  --opt-field-focus: #8392aa;
+  --opt-field-outline: rgb(150 169 196 / 0.23);
+}
+:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
+    textarea,
+    select,
+    button[role="combobox"]
+  ) {
+  border-color: var(--opt-field-edge);
+  box-shadow: none;
+}
+:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
+    textarea,
+    select,
+    button[role="combobox"]
+  ):hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--opt-field-hover);
+}
+:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
+    textarea,
+    select,
+    button[role="combobox"]
+  ):focus {
+  border-color: var(--opt-field-focus);
+  box-shadow: 0 0 0 2px var(--opt-field-outline);
+}
+:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+  :is(input, textarea, select, button[role="combobox"])[aria-invalid="true"] {
+  border-color: var(--danger);
+}

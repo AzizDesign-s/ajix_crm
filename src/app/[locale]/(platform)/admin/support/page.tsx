@@ -1,17 +1,36 @@
 import { getTranslations } from "next-intl/server";
-import { TableToolbar } from "@/components/data-table/table-toolbar";
+import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
+import { OptimusTable } from "@/components/platform/optimus-table";
 import { StatusBadge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Sheet } from "@/components/ui/overlay";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { SupportAccessRequestForm } from "@/features/platform/components";
 import { RevokeGrantButton, TicketControls } from "@/features/support/components";
+import { deskCopy } from "@/features/support/desk-copy";
+import {
+  activeSupportStates,
+  grantStates,
+  isSupportId,
+  parseDeskList,
+  supportCategories,
+  supportPriorities,
+  supportTicketStates,
+  type SupportPriority,
+  type SupportStatus,
+} from "@/features/support/desk-model";
+import { supportLayoutCopy } from "@/features/support/support-layout-copy";
 import { TicketThread } from "@/features/support/ticket-thread";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { first, type SearchParams } from "@/lib/list-params";
+import { buildQueryString, escapeSearch, first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
+
+const path = "/admin/support";
 
 export async function generateMetadata() {
   const t = await getTranslations("nav");
@@ -27,68 +46,158 @@ export default async function SupportDeskPage({
 }) {
   const { locale } = await params;
   const access = await requirePlatform("support.read");
-  const t = await getTranslations("support");
-  const tn = await getTranslations("nav");
-  const tc = await getTranslations("common");
-  const ts = await getTranslations("settings");
+  const canManage = canPlatform(access, "support.manage");
+  const canRequest = canPlatform(access, "support.access_customer_data");
+  const [t, tn, tc, ts, tp] = await Promise.all([
+    getTranslations("support"),
+    getTranslations("nav"),
+    getTranslations("common"),
+    getTranslations("settings"),
+    getTranslations("priority"),
+  ]);
+  const copy = deskCopy(locale);
+  const ui = supportLayoutCopy(locale);
   const sp = await searchParams;
   const ticketId = first(sp.ticket);
   const tab = first(sp.tab) === "access" ? "access" : "tickets";
   const supabase = await createClient();
+  const header = <PageHeader title={tn("supportDesk")} description={ui.description} />;
+  const goBack = (href: string, label = copy.back) => (
+    <Link href={href} className={buttonClass("outline")}>
+      {label}
+    </Link>
+  );
+  const error = (href: string) => (
+    <ErrorState title={copy.loadError} body={copy.loadHelp} action={goBack(href, copy.retry)} />
+  );
+  const priorityLabel = (p: string) => tp(p === "normal" ? "medium" : (p as "low"));
+  const statusLabel = (s: string) => t(`statuses.${s}` as "statuses.open");
+  const orgName = (relation: unknown) => (relation as { name?: string } | null)?.name ?? copy.noOrganization;
 
-  if (ticketId && /^[0-9a-f-]{36}$/.test(ticketId)) {
-    const { data: ticket } = await supabase
+  if (ticketId !== undefined) {
+    const backHref = path + buildQueryString(sp, { ticket: null, messages: null });
+    if (!isSupportId(ticketId))
+      return (
+        <>
+          {header}
+          <Card>
+            <EmptyState title={copy.ticketMissing} body={copy.ticketMissingHelp} action={goBack(backHref)} />
+          </Card>
+        </>
+      );
+    const { data: ticket, error: ticketError } = await supabase
       .from("support_tickets")
-      .select("id, organization_id, status, priority, assigned_to")
+      .select(
+        "id, ticket_number, organization_id, status, priority, assigned_to, resolution, updated_at, subject, organizations(name)",
+      )
       .eq("id", ticketId)
       .maybeSingle();
-    const [{ data: staff }, { data: modules }] = await Promise.all([
-      supabase.from("platform_users").select("user_id").eq("status", "active"),
-      supabase.from("modules").select("key, name").neq("category", "system").order("sort_order"),
+    if (ticketError)
+      return (
+        <>
+          {header}
+          <Card>{error(backHref)}</Card>
+        </>
+      );
+    if (!ticket)
+      return (
+        <>
+          {header}
+          <Card>
+            <EmptyState title={copy.ticketMissing} body={copy.ticketMissingHelp} action={goBack(backHref)} />
+          </Card>
+        </>
+      );
+    const [staff, modules] = await Promise.all([
+      canManage
+        ? supabase.from("platform_users").select("user_id").eq("status", "active")
+        : Promise.resolve({ data: [], error: null }),
+      canRequest && ticket.organization_id && ticket.status !== "closed"
+        ? supabase
+            .from("modules")
+            .select("key, name, name_ar")
+            .neq("category", "system")
+            .eq("is_available", true)
+            .order("sort_order")
+        : Promise.resolve({ data: [], error: null }),
     ]);
-    const staffIds = (staff ?? []).map((s) => s.user_id);
-    const { data: profiles } = staffIds.length
-      ? await supabase.from("profiles").select("id, full_name, email").in("id", staffIds)
-      : { data: [] };
-    const aside = ticket ? (
-      <div className="space-y-4">
-        {canPlatform(access, "support.manage") ? (
-          <Card>
-            <CardBody>
+    const staffIds = (staff.data ?? []).map((member) => member.user_id);
+    const profiles = staffIds.length
+      ? await supabase.from("profiles").select("id, full_name").in("id", staffIds)
+      : { data: [], error: null };
+    const detailActions =
+      canManage || (canRequest && ticket.organization_id && ticket.status !== "closed") ? (
+        <div className="flex flex-wrap gap-2">
+          {canManage ? (
+            <Sheet
+              title={ui.manage}
+              description={ticket.ticket_number}
+              trigger={<Button variant="outline">{ui.manage}</Button>}
+            >
               <TicketControls
+                key={ticket.id + ":" + ticket.updated_at}
                 ticketId={ticket.id}
-                status={ticket.status}
-                priority={ticket.priority}
+                status={ticket.status as SupportStatus}
+                priority={ticket.priority as SupportPriority}
                 assignedTo={ticket.assigned_to}
-                staff={(profiles ?? []).map((p) => ({ value: p.id, label: p.full_name ?? p.email }))}
+                resolution={ticket.resolution}
+                staffError={Boolean(staff.error ?? profiles.error)}
+                staff={(profiles.data ?? []).map((profile) => ({
+                  value: profile.id,
+                  label: profile.full_name ?? copy.author,
+                }))}
               />
-            </CardBody>
-          </Card>
-        ) : null}
-        {ticket.organization_id && canPlatform(access, "support.access_customer_data") ? (
-          <Card>
-            <CardHeader title={t("requestAccess")} description={ts("supportAccessIntro")} />
-            <CardBody>
-              <SupportAccessRequestForm
-                orgId={ticket.organization_id}
-                ticketId={ticket.id}
-                modules={[
-                  { value: "settings", label: tn("settings") },
-                  ...(modules ?? []).map((m) => ({ value: m.key, label: m.name })),
-                ]}
-              />
-            </CardBody>
-          </Card>
-        ) : null}
-      </div>
-    ) : null;
+            </Sheet>
+          ) : null}
+          {canRequest && ticket.organization_id && ticket.status !== "closed" ? (
+            <Sheet
+              title={ui.access}
+              description={ui.accessDescription}
+              trigger={<Button variant="outline">{ui.access}</Button>}
+            >
+              <p className="mb-4 text-sm text-muted">{ts("supportAccessIntro")}</p>
+              {modules.error ? (
+                <Alert tone="warning">{copy.requestUnavailable}</Alert>
+              ) : (
+                <SupportAccessRequestForm
+                  orgId={ticket.organization_id}
+                  ticketId={ticket.id}
+                  modules={[
+                    { value: "settings", label: tn("settings") },
+                    ...(modules.data ?? []).map((module) => ({
+                      value: module.key,
+                      label: locale === "ar" ? (module.name_ar ?? module.name) : module.name,
+                    })),
+                  ]}
+                />
+              )}
+            </Sheet>
+          ) : null}
+        </div>
+      ) : undefined;
+    const messageLimit = Math.min(250, Math.max(50, Number.parseInt(first(sp.messages) ?? "50", 10) || 50));
     return (
       <>
         <PageHeader
-          title={tn("supportDesk")}
-          breadcrumbs={[{ label: tn("supportDesk"), href: "/admin/support" }, { label: t("ticketNumber") }]}
+          title={ticket.subject}
+          description={ticket.ticket_number + " · " + orgName(ticket.organizations)}
+          breadcrumbs={[{ label: tn("supportDesk"), href: backHref }, { label: ticket.ticket_number }]}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              {goBack(backHref)}
+              {detailActions}
+            </div>
+          }
         />
-        <TicketThread ticketId={ticketId} locale={locale} staffView aside={aside} />
+        <TicketThread
+          ticketId={ticketId}
+          locale={locale}
+          staffView
+          canReply={canManage}
+          messageLimit={messageLimit}
+          backHref={backHref}
+          threadParams={sp}
+        />
       </>
     );
   }
@@ -97,105 +206,267 @@ export default async function SupportDeskPage({
     <LinkTabs
       active={tab}
       tabs={[
-        { key: "tickets", label: tn("supportDesk"), href: "/admin/support" },
-        { key: "access", label: ts("supportAccess"), href: "/admin/support?tab=access" },
+        { key: "tickets", label: ui.queue, href: path },
+        { key: "access", label: ts("supportAccess"), href: path + "?tab=access" },
       ]}
     />
   );
-
+  const list = parseDeskList(sp);
   if (tab === "access") {
-    const { data: grants } = await supabase
+    const now = new Date().toISOString();
+    let query = supabase
       .from("support_access_grants")
-      .select("id, organization_id, reason, module_scope, status, expires_at, created_at, organizations(name)")
+      .select(
+        "id, organization_id, ticket_id, requested_by, reason, module_scope, duration_hours, status, expires_at, created_at, organizations(name)",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(100);
+      .order("id")
+      .range(list.from, list.to);
+    if (list.grantStatus === "expired")
+      query = query.or("status.eq.expired,and(status.eq.approved,expires_at.lte." + now + ")");
+    else if (list.grantStatus === "approved") query = query.eq("status", "approved").gt("expires_at", now);
+    else if (list.grantStatus) query = query.eq("status", list.grantStatus);
+    if (list.q) query = query.ilike("reason", "%" + escapeSearch(list.q) + "%");
+    const [{ data: grants, count, error: grantError }, { data: modules }] = await Promise.all([
+      query,
+      supabase.from("modules").select("key, name, name_ar"),
+    ]);
+    const moduleLabels = new Map(
+      (modules ?? []).map((module) => [module.key, locale === "ar" ? (module.name_ar ?? module.name) : module.name]),
+    );
+    const toolbar = (
+      <AdminListToolbar
+        key={tab}
+        filters={[
+          {
+            key: "grant_status",
+            label: copy.statusLabel,
+            options: grantStates.map((value) => ({ value, label: copy.grants[value] })),
+          },
+        ]}
+      />
+    );
     return (
       <>
-        <PageHeader title={tn("supportDesk")} />
+        {header}
         {tabs}
-        <Card>
-          <ul className="divide-y divide-border">
-            {(grants ?? []).length === 0 ? (
-              <li className="px-5 py-10 text-center text-sm text-muted">{tc("noData")}</li>
-            ) : null}
-            {(grants ?? []).map((g) => (
-              <li key={g.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">
-                    {(g.organizations as unknown as { name: string } | null)?.name} · {g.reason}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {(g.module_scope as string[]).join(", ")} · {formatDateTime(g.created_at, locale)}
-                    {g.expires_at ? ` → ${formatDateTime(g.expires_at, locale)}` : ""}
-                  </p>
-                </div>
-                <StatusBadge status={g.status} label={g.status} />
-                {g.status === "approved" || g.status === "pending" ? <RevokeGrantButton id={g.id} /> : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {grantError ? (
+          <Card>
+            {toolbar}
+            {error(path + "?tab=access")}
+          </Card>
+        ) : (
+          <OptimusTable
+            id="support-access"
+            labels={{ columns: ui.columns, reset: ui.reset, empty: copy.noGrants }}
+            columns={[
+              { key: "organization", label: ui.organization, required: true },
+              { key: "scope", label: copy.scope },
+              { key: "dates", label: ui.date },
+              { key: "status", label: copy.statusLabel },
+              { key: "actions", label: ui.action, required: true },
+            ]}
+            rows={(grants ?? []).map((grant) => {
+              const status =
+                grant.status === "approved" && grant.expires_at && grant.expires_at <= now
+                  ? "expired"
+                  : (grant.status as (typeof grantStates)[number]);
+              const canRevoke =
+                (status === "approved" || status === "pending") && (canManage || grant.requested_by === access.userId);
+              return {
+                key: grant.id,
+                cells: {
+                  organization: (
+                    <div className="max-w-sm whitespace-normal">
+                      <p className="font-medium">{orgName(grant.organizations)}</p>
+                      <p dir="auto" className="mt-1 text-xs break-words text-muted">
+                        {grant.reason}
+                      </p>
+                    </div>
+                  ),
+                  scope: (
+                    <div className="max-w-xs whitespace-normal">
+                      {(grant.module_scope ?? []).map((key: string) => moduleLabels.get(key) ?? key).join(", ") || "–"}
+                      <p className="mt-1 text-xs text-muted">
+                        {t("durationHours")}: {grant.duration_hours}
+                      </p>
+                    </div>
+                  ),
+                  dates: (
+                    <div className="space-y-1 text-xs">
+                      <p>
+                        {copy.requested}: {formatDateTime(grant.created_at, locale)}
+                      </p>
+                      {grant.expires_at ? (
+                        <p>
+                          {copy.expires}: {formatDateTime(grant.expires_at, locale)}
+                        </p>
+                      ) : null}
+                    </div>
+                  ),
+                  status: <StatusBadge status={status} label={copy.grants[status] ?? status} />,
+                  actions: (
+                    <div className="flex flex-wrap gap-2">
+                      {grant.ticket_id ? (
+                        <AdminRowAction
+                          href={path + buildQueryString(sp, { ticket: grant.ticket_id, messages: null })}
+                          label={ui.open}
+                          iconOnly
+                        />
+                      ) : null}
+                      {canRevoke ? <RevokeGrantButton id={grant.id} /> : null}
+                    </div>
+                  ),
+                },
+              };
+            })}
+            toolbar={toolbar}
+            footer={
+              (count ?? 0) > 0 ? (
+                <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} />
+              ) : list.grantStatus || list.q || list.page > 1 ? (
+                <div className="p-3">{goBack(path + "?tab=access", copy.clear)}</div>
+              ) : undefined
+            }
+          />
+        )}
       </>
     );
   }
 
-  const status = first(sp.status);
   let query = supabase
     .from("support_tickets")
-    .select("id, ticket_number, subject, category, priority, status, updated_at, organizations(name)")
-    .order("updated_at", { ascending: false })
-    .limit(200);
-  if (status && /^[a-z_]+$/.test(status)) query = query.eq("status", status);
-  else query = query.in("status", ["open", "in_progress", "waiting_on_customer"]);
-  const { data: tickets } = await query;
+    .select("id, ticket_number, subject, category, priority, status, updated_at, organizations(name)", {
+      count: "exact",
+    })
+    .order(list.sort, { ascending: list.direction === "asc" })
+    .order("id")
+    .range(list.from, list.to);
+  if (list.status === "active") query = query.in("status", activeSupportStates);
+  else if (list.status !== "all") query = query.eq("status", list.status);
+  if (list.priority) query = query.eq("priority", list.priority);
+  if (list.category) query = query.eq("category", list.category);
+  if (list.q) {
+    const term = escapeSearch(list.q);
+    query = query.or("ticket_number.ilike.%" + term + "%,subject.ilike.%" + term + "%");
+  }
+  const { data: tickets, count, error: ticketError } = await query;
+  const filtered = list.status !== "active" || Boolean(list.priority || list.category || list.q);
+  const toolbar = (
+    <AdminListToolbar
+      searchPlaceholder={copy.search}
+      key={tab}
+      filters={[
+        {
+          key: "status",
+          label: tc("status"),
+          emptyLabel: copy.active,
+          options: [
+            { value: "all", label: copy.all },
+            ...supportTicketStates.map((value) => ({ value, label: statusLabel(value) })),
+          ],
+        },
+        {
+          key: "priority",
+          label: tc("priority"),
+          options: supportPriorities.map((value) => ({ value, label: priorityLabel(value) })),
+        },
+        {
+          key: "category",
+          label: t("category"),
+          options: supportCategories.map((value) => ({ value, label: t(`categories.${value}`) })),
+        },
+      ]}
+    />
+  );
   return (
     <>
-      <PageHeader title={tn("supportDesk")} />
+      {header}
       {tabs}
-      <TableToolbar
-        searchable={false}
-        filters={[
-          {
-            key: "status",
-            label: tc("status"),
-            options: ["open", "in_progress", "waiting_on_customer", "resolved", "closed"].map((s) => ({
-              value: s,
-              label: t(`statuses.${s}` as "statuses.open"),
-            })),
-          },
-        ]}
-      />
-      <Card>
-        <ul className="divide-y divide-border">
-          {(tickets ?? []).length === 0 ? (
-            <li className="px-5 py-10 text-center text-sm text-muted">{tc("noData")}</li>
-          ) : null}
-          {(tickets ?? []).map((tk) => (
-            <li key={tk.id} className="flex items-center gap-3 px-5 py-3">
-              <div className="min-w-0 flex-1">
-                <Link href={`/admin/support?ticket=${tk.id}`} className="text-sm font-medium hover:underline">
-                  {tk.subject}
+      {ticketError ? (
+        <Card>
+          {toolbar}
+          {error(path + buildQueryString(sp, {}))}
+        </Card>
+      ) : (
+        <OptimusTable
+          id="support-tickets"
+          labels={{ columns: ui.columns, reset: ui.reset, empty: filtered ? copy.noMatches : copy.noTickets }}
+          columns={[
+            { key: "subject", label: ui.subject, required: true },
+            { key: "organization", label: ui.organization },
+            { key: "category", label: t("category") },
+            { key: "priority", label: tc("priority") },
+            { key: "status", label: tc("status") },
+            {
+              key: "updated",
+              label: ui.updated,
+              heading: (
+                <Link
+                  href={
+                    path +
+                    buildQueryString(sp, {
+                      sort: "updated_at",
+                      dir: list.sort === "updated_at" && list.direction === "desc" ? "asc" : "desc",
+                      page: "1",
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center gap-1 hover:underline"
+                  title={list.sort === "updated_at" && list.direction === "desc" ? ui.leastRecent : ui.recent}
+                >
+                  {ui.updated}
+                  {list.sort === "updated_at" ? <span aria-hidden>{list.direction === "asc" ? "↑" : "↓"}</span> : null}
                 </Link>
-                <p className="text-xs text-muted">
-                  {tk.ticket_number} · {(tk.organizations as unknown as { name: string } | null)?.name ?? "—"} ·{" "}
-                  {t(`categories.${tk.category}` as "categories.general")} · {tk.priority} ·{" "}
-                  {formatDateTime(tk.updated_at, locale)}
-                </p>
+              ),
+            },
+            { key: "actions", label: ui.action, required: true },
+          ]}
+          rows={(tickets ?? []).map((ticket) => {
+            const href = path + buildQueryString(sp, { ticket: ticket.id, messages: null });
+            return {
+              key: ticket.id,
+              cells: {
+                subject: (
+                  <div className="max-w-sm whitespace-normal">
+                    <Link href={href} className="font-medium break-words hover:underline">
+                      {ticket.subject}
+                    </Link>
+                    <p className="mt-1 text-xs text-muted">{ticket.ticket_number}</p>
+                  </div>
+                ),
+                organization: <span className="whitespace-normal">{orgName(ticket.organizations)}</span>,
+                category: t(`categories.${ticket.category}` as "categories.general"),
+                priority: priorityLabel(ticket.priority),
+                status: (
+                  <StatusBadge
+                    status={
+                      ticket.status === "resolved" || ticket.status === "closed"
+                        ? "completed"
+                        : ticket.status === "waiting_on_customer"
+                          ? "pending"
+                          : "active"
+                    }
+                    label={statusLabel(ticket.status)}
+                  />
+                ),
+                updated: formatDateTime(ticket.updated_at, locale),
+                actions: <AdminRowAction href={href} label={ui.open} iconOnly />,
+              },
+            };
+          })}
+          toolbar={toolbar}
+          footer={
+            (count ?? 0) > 0 ? (
+              <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} />
+            ) : (
+              <div className="p-3">
+                {filtered || list.page > 1 ? goBack(path, copy.clear) : goBack(path + "?status=all", copy.all)}
               </div>
-              <StatusBadge
-                status={
-                  tk.status === "resolved" || tk.status === "closed"
-                    ? "completed"
-                    : tk.status === "waiting_on_customer"
-                      ? "pending"
-                      : "active"
-                }
-                label={t(`statuses.${tk.status}` as "statuses.open")}
-              />
-            </li>
-          ))}
-        </ul>
-      </Card>
+            )
+          }
+        />
+      )}
     </>
   );
 }

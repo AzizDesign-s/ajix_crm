@@ -1,0 +1,108 @@
+.screen {
+  --surface: #fff;
+  --surface-muted: #f4f7fb;
+  --surface-elevated: #fff;
+  --foreground: #101a2b;
+  --muted: #52617a;
+  --border: #dce4ed;
+  --border-strong: #8d9caf;
+  --primary: #765409;
+  --primary-hover: #493300;
+  --primary-foreground: #fff;
+  --primary-soft: #fff1ce;
+  --primary-soft-foreground: #765409;
+  --ring: #8c650a;
+  --commercial-tint: #ad7b1814;
+  --commercial-accent: #b18326;
+  --commercial-header: linear-gradient(110deg, #fffaf0, #f6f8fb 56%, #e8f0fd);
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  color: var(--foreground);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+:global(.dark) .screen {
+  --surface: #050d24;
+  --surface-muted: #0b1733;
+  --surface-elevated: #0d1b39;
+  --foreground: #f4f7fb;
+  --muted: #a3b9d5;
+  --border: #1c2a48;
+  --border-strong: #527099;
+  --primary: #f1c735;
+  --primary-hover: #ffe381;
+  --primary-foreground: #0b1220;
+  --primary-soft: #342914;
+  --primary-soft-foreground: #f7d46a;
+  --ring: #f1c735;
+  --commercial-tint: #ffc34417;
+  --commercial-accent: #f5c23e;
+  --commercial-header: linear-gradient(110deg, #191829, #071228 55%, #142754);
+}
+
+:global(html[lang="ar"]) .screen {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+}
+
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1rem, 2.3vw, 1.65rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--commercial-header);
+  box-shadow: 0 14px 32px #020d2414;
+}
+
+.header::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-start: 1.35rem;
+  width: min(18rem, 42%);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--commercial-accent), transparent);
+  content: "";
+}
+
+.headerIcon {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--commercial-tint);
+  color: var(--primary);
+}
+
+.headerIcon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.detailGrid {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 75rem) {
+  .detailGrid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+
+.screen :is(button, a):focus-visible {
+  outline-color: var(--ring);
+}
+
+.screen [data-commercial-tools] > div {
+  padding: 0;
+  border: 0;
+}

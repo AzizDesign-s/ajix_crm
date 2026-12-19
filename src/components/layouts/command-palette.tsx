@@ -30,7 +30,15 @@ const GO_SHORTCUTS: Record<string, string> = {
   a: "/app/activities",
 };
 
-export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCreate: QuickCreateItem[] }) {
+export function CommandPalette({
+  nav,
+  quickCreate,
+  navigationOnly = false,
+}: {
+  nav: NavGroup[];
+  quickCreate: QuickCreateItem[];
+  navigationOnly?: boolean;
+}) {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -40,6 +48,11 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
+  const searchLabel = navigationOnly
+    ? locale === "ar"
+      ? "ابحث في صفحات المنصة"
+      : "Search platform pages"
+    : t("searchPlaceholder");
   const lastKey = useRef<{ key: string; at: number } | null>(null);
 
   useEffect(() => {
@@ -53,7 +66,7 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const now = Date.now();
-      if (lastKey.current?.key === "g" && now - lastKey.current.at < 800 && GO_SHORTCUTS[e.key]) {
+      if (!navigationOnly && lastKey.current?.key === "g" && now - lastKey.current.at < 800 && GO_SHORTCUTS[e.key]) {
         e.preventDefault();
         router.push(`/${locale}${GO_SHORTCUTS[e.key]}`);
         lastKey.current = null;
@@ -67,10 +80,10 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [locale, router, setOpen]);
+  }, [locale, navigationOnly, router, setOpen]);
 
   useEffect(() => {
-    if (query.trim().length < 2) return;
+    if (navigationOnly || query.trim().length < 2) return;
     const handle = setTimeout(async () => {
       setLoading(true);
       try {
@@ -80,7 +93,7 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
       }
     }, 250);
     return () => clearTimeout(handle);
-  }, [query]);
+  }, [navigationOnly, query]);
 
   const go = (href: string) => {
     setOpen(false);
@@ -93,13 +106,13 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
         <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up">
-          <Dialog.Title className="sr-only">{t("searchPlaceholder")}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("searchPlaceholder")}</Dialog.Description>
-          <Command shouldFilter={false} label={t("searchPlaceholder")} className="flex flex-col">
+          <Dialog.Title className="sr-only">{searchLabel}</Dialog.Title>
+          <Dialog.Description className="sr-only">{searchLabel}</Dialog.Description>
+          <Command shouldFilter={navigationOnly} label={searchLabel} className="flex flex-col">
             <Command.Input
               value={query}
               onValueChange={setQuery}
-              placeholder={t("searchPlaceholder")}
+              placeholder={searchLabel}
               className="h-12 border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-subtle"
             />
             <Command.List className="max-h-[60vh] overflow-y-auto p-2">
@@ -108,7 +121,10 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
                   <p className="px-3 py-2 text-xs text-muted">{tc("loading")}</p>
                 </Command.Loading>
               ) : null}
-              {results && query.trim().length >= 2 ? (
+              {navigationOnly ? (
+                <Command.Empty className="px-3 py-6 text-center text-sm text-muted">{tc("noResults")}</Command.Empty>
+              ) : null}
+              {!navigationOnly && results && query.trim().length >= 2 ? (
                 <>
                   {(Object.keys(ENTITY_META) as (keyof typeof ENTITY_META)[]).map((key) =>
                     results[key]?.length ? (
@@ -170,7 +186,7 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
                       {group.items.map((item) => (
                         <Command.Item
                           key={item.key}
-                          value={`nav-${item.key}`}
+                          value={navigationOnly ? `${t(item.labelKey)} ${item.href}` : `nav-${item.key}`}
                           onSelect={() => go(item.href)}
                           className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground data-[selected=true]:bg-surface-muted"
                         >
@@ -183,20 +199,22 @@ export function CommandPalette({ nav, quickCreate }: { nav: NavGroup[]; quickCre
                 </>
               )}
             </Command.List>
-            <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-2xs text-muted">
-              <span>
-                <kbd className="rounded border border-border px-1">↑↓</kbd> navigate
-              </span>
-              <span>
-                <kbd className="rounded border border-border px-1">↵</kbd> open
-              </span>
-              <span>
-                <kbd className="rounded border border-border px-1">g</kbd> then{" "}
-                <kbd className="rounded border border-border px-1">l</kbd>/
-                <kbd className="rounded border border-border px-1">o</kbd>/
-                <kbd className="rounded border border-border px-1">q</kbd> go to leads/deals/quotes
-              </span>
-            </div>
+            {!navigationOnly ? (
+              <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-2xs text-muted">
+                <span>
+                  <kbd className="rounded border border-border px-1">↑↓</kbd> navigate
+                </span>
+                <span>
+                  <kbd className="rounded border border-border px-1">↵</kbd> open
+                </span>
+                <span>
+                  <kbd className="rounded border border-border px-1">g</kbd> then{" "}
+                  <kbd className="rounded border border-border px-1">l</kbd>/
+                  <kbd className="rounded border border-border px-1">o</kbd>/
+                  <kbd className="rounded border border-border px-1">q</kbd> go to leads/deals/quotes
+                </span>
+              </div>
+            ) : null}
           </Command>
         </Dialog.Content>
       </Dialog.Portal>

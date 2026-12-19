@@ -18,8 +18,9 @@ import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, ChartCard, StatCard } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
+import { dashboardPreviewCopy } from "@/features/platform/dashboard-preview-release-copy";
 import { Link } from "@/i18n/navigation";
 import { getAccessSummary } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/auth/workspace";
@@ -88,18 +89,24 @@ export default async function DashboardPage({
   const ta = await getTranslations("activities.types");
   const { from, to } = rangeFromParams(await searchParams, 90);
   const supabase = await createClient();
-  const { data } = await supabase.rpc("crm_dashboard", {
-    p_org: ctx.organization.id,
-    p_from: from.toISOString(),
-    p_to: to.toISOString(),
-  });
+  const [{ data }, preview] = await Promise.all([
+    supabase.rpc("crm_dashboard", { p_org: ctx.organization.id, p_from: from.toISOString(), p_to: to.toISOString() }),
+    supabase.rpc("workspace_dashboard_preview_enabled", { p_org: ctx.organization.id }),
+  ]);
+  const previewNotice =
+    !preview.error && preview.data === true ? <Alert>{dashboardPreviewCopy(locale).preview}</Alert> : null;
   const d = data as Dashboard | null;
   const cur = ctx.organization.currency;
   const tz = ctx.organization.timezone;
   const firstName = (summary?.full_name ?? "").split(" ")[0] || "";
 
   if (!d) {
-    return <EmptyState title={t("title")} body={t("scopeNote")} />;
+    return (
+      <>
+        {previewNotice}
+        <EmptyState title={t("title")} body={t("scopeNote")} />
+      </>
+    );
   }
 
   const conversion =
@@ -139,6 +146,7 @@ export default async function DashboardPage({
         meta={<span className="text-xs text-muted">{t("scopeNote")}</span>}
       />
 
+      {previewNotice}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("title")}>
         {showLeads ? (
           <>

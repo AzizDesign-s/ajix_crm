@@ -3,10 +3,12 @@
 import { z } from "zod";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { requirePlatformAction } from "@/lib/auth/platform";
-import { getAccessSummary } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { supportAccessRequestSchema, supportTicketSchema } from "@/lib/validation/schemas";
+import { replySchema, supportTicketPatchSchema, ticketStatusFields, type SupportStatus } from "./desk-model";
+
+const uuid = z.string().uuid();
 
 export async function createTicket(input: Record<string, unknown>) {
   return runAction(async () => {
@@ -28,59 +30,74 @@ export async function createTicket(input: Record<string, unknown>) {
 }
 
 export async function replyToTicket(ticketId: string, body: string, internal = false) {
-  return runAction(async () => {
-    const summary = await getAccessSummary();
-    if (!summary) throw new ActionError("Your session has expired.", "unauthenticated");
-    const supabase = await createClient();
-    const text = z.string().trim().min(1, "Write a message").max(10000).parse(body);
-    unwrap(
-      await supabase.from("support_messages").insert({
-        ticket_id: z.string().uuid().parse(ticketId),
-        author_id: summary.user_id,
-        body: text,
-        is_internal: internal,
-      }),
-      "replyTicket",
-    );
-    if (summary.platform && !internal) {
-      await supabase
-        .from("support_tickets")
-        .update({ status: "waiting_on_customer" })
-        .eq("id", ticketId)
-        .in("status", ["open", "in_progress"]);
-    }
-    return undefined;
-  }, "Reply sent");
+  return runAction(
+    async () => {
+      const input = parseInput(replySchema, { ticketId, body, internal });
+      if (internal) await requirePlatformAction("support.manage");
+      const supabase = await createClient();
+      unwrap(
+        await supabase.rpc("reply_support_ticket", {
+          p_ticket: input.ticketId,
+          p_body: input.body,
+          p_internal: input.internal,
+        }),
+        "replyTicket",
+      );
+    },
+    internal ? "Internal note saved" : "Reply sent",
+  );
 }
-
-/* ------------------------------ Platform side ----------------------------- */
 
 export async function updateTicket(
   ticketId: string,
-  patch: { status?: string; assigned_to?: string | null; priority?: string; resolution?: string },
+  patch: { status?: string; assigned_to?: string | null; priority?: string; resolution?: string | null },
 ) {
   return runAction(async () => {
     await requirePlatformAction("support.manage");
-    const data = z
-      .object({
-        status: z.enum(["open", "in_progress", "waiting_on_customer", "resolved", "closed"]).optional(),
-        assigned_to: z.string().uuid().nullable().optional(),
-        priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
-        resolution: z.string().max(2000).optional(),
-      })
-      .parse(patch);
+    const id = uuid.parse(ticketId);
+    const data = parseInput(supportTicketPatchSchema, patch);
     const supabase = await createClient();
-    const row = { ...data, ...(data.status === "resolved" ? { resolved_at: new Date().toISOString() } : {}) };
-    unwrap(
+    const current = unwrap(
       await supabase
         .from("support_tickets")
-        .update(row)
-        .eq("id", z.string().uuid().parse(ticketId))
-        .select("id")
+        .select("status, resolved_at, assigned_to, updated_at")
+        .eq("id", id)
         .single(),
+      "readTicket",
+    );
+    if (data.assigned_to && data.assigned_to !== current.assigned_to) {
+      const assignee = unwrap(
+        await supabase
+          .from("platform_users")
+          .select("user_id")
+          .eq("status", "active")
+          .eq("user_id", data.assigned_to)
+          .maybeSingle(),
+        "checkTicketAssignee",
+      );
+      if (!assignee) throw new ActionError("Assign the ticket to an active staff member.", "invalid_input");
+    }
+    const resolution = data.resolution === undefined ? {} : { resolution: data.resolution || null };
+    const updated = unwrap(
+      await supabase
+        .from("support_tickets")
+        .update({
+          ...data,
+          ...resolution,
+          ...ticketStatusFields(
+            data.status,
+            current.status as SupportStatus,
+            current.resolved_at,
+            new Date().toISOString(),
+          ),
+        })
+        .eq("id", id)
+        .eq("updated_at", current.updated_at)
+        .select("id")
+        .maybeSingle(),
       "updateTicket",
     );
-    return undefined;
+    if (!updated) throw new ActionError("This ticket changed. Refresh it before saving again.", "conflict");
   }, "Ticket updated");
 }
 
@@ -94,22 +111,17 @@ export async function requestCustomerAccess(input: Record<string, unknown>) {
         p_org: data.organization_id,
         p_ticket: data.ticket_id ?? null,
         p_reason: data.reason,
-        p_modules: data.modules,
+        p_modules: [...new Set(data.modules)],
         p_hours: data.duration_hours,
       }),
       "requestAccess",
     );
-    return undefined;
   }, "Access requested — the customer administrator must approve it");
 }
 
 export async function revokeAccessGrant(grantId: string) {
   return runAction(async () => {
     const supabase = await createClient();
-    unwrap(
-      await supabase.rpc("revoke_support_access", { p_grant_id: z.string().uuid().parse(grantId) }),
-      "revokeGrant",
-    );
-    return undefined;
+    unwrap(await supabase.rpc("revoke_support_access", { p_grant_id: uuid.parse(grantId) }), "revokeGrant");
   }, "Access revoked");
 }

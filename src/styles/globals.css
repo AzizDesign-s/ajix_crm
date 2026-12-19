@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./crm-theme.css";
 @import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/inter";
 @import "@fontsource/ibm-plex-sans-arabic/400.css";
 @import "@fontsource/ibm-plex-sans-arabic/500.css";
 @import "@fontsource/ibm-plex-sans-arabic/600.css";
@@ -12,7 +13,6 @@
  * AJIX design tokens. Components use semantic tokens only (bg-surface,
  * text-muted, border-subtle, …) — never raw palette values.
  */
-
 
 @theme inline {
   --color-background: var(--background);
@@ -216,4 +216,8 @@
       grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
     }
   }
+}
+
+:root {
+  --font-inter: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 }

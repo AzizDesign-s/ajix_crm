@@ -1,34 +1,41 @@
 import { getTranslations } from "next-intl/server";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
-import { MarkAllReadButton } from "@/features/shell/notification-actions";
+import { notificationPreferencesCopy } from "@/features/platform/notification-preferences-copy";
+import { MarkPlatformInboxReadButton } from "@/features/platform/notification-preferences-form";
+import { getPlatformInbox } from "@/features/platform/notification-preferences-read";
+import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export default async function PlatformNotificationsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const access = await requirePlatform();
+  await requirePlatform();
   const t = await getTranslations("notifications");
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("notifications")
-    .select("id, title, body, read_at, created_at")
-    .eq("user_id", access.userId)
-    .is("organization_id", null)
-    .order("created_at", { ascending: false })
-    .limit(100);
-  const rows = data ?? [];
+  const c = notificationPreferencesCopy(locale);
+  const { rows, failed } = await getPlatformInbox(100);
   const unread = rows.filter((n) => !n.read_at).length;
   return (
     <>
       <PageHeader
         title={t("title")}
-        description={t("unread", { count: unread })}
-        actions={<MarkAllReadButton disabled={unread === 0} />}
+        description={failed ? undefined : t("unread", { count: unread })}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/settings?tab=notifications" className={buttonClass("outline")}>
+              {c.settings}
+            </Link>
+            <MarkPlatformInboxReadButton disabled={failed || unread === 0} />
+          </div>
+        }
       />
-      {rows.length === 0 ? (
+      {failed ? (
+        <Card>
+          <ErrorState title={c.inboxError} />
+        </Card>
+      ) : rows.length === 0 ? (
         <EmptyState title={t("empty")} />
       ) : (
         <Card>

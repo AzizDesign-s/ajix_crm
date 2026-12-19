@@ -1,0 +1,199 @@
+.frame {
+  min-width: 0;
+  overflow: clip;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 10px 32px rgb(3 9 24 / 0.13);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.toolbarContent {
+  flex: 1;
+  min-width: 0;
+}
+.tools {
+  flex-shrink: 0;
+  border-radius: 9px;
+}
+.viewport {
+  overflow: auto;
+  max-inline-size: 100%;
+}
+.table {
+  width: 100%;
+  min-width: 31.25rem;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 0.875rem;
+}
+.table th,
+.table td {
+  padding: 0.75rem 0.9rem;
+  text-align: start;
+  vertical-align: middle;
+}
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 0.725rem;
+  font-weight: 600;
+}
+.table thead th {
+  border-bottom: 1px solid var(--border);
+}
+.table tbody tr + tr > * {
+  border-top: 1px solid var(--border);
+}
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-muted), transparent 24%);
+}
+.rowHeading {
+  font-weight: 600;
+}
+.table .empty {
+  padding: 3.25rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+.scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.28rem 0.8rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.scrollTrack {
+  position: relative;
+  flex: 1;
+  height: 0.25rem;
+  border-radius: 100px;
+  background: var(--border);
+}
+.scrollTrack > span {
+  position: absolute;
+  width: 16%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+.footer {
+  background: var(--surface);
+}
+.popover {
+  width: min(20rem, calc(100vw - 1.5rem));
+  border-color: var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 0.45rem;
+}
+.popoverHeading,
+.columnList li,
+.columnList label,
+.reorder {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.popoverHeading {
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem;
+  color: var(--foreground);
+}
+.popoverHeading > span {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.columnList {
+  max-height: 15rem;
+  overflow: auto;
+  padding: 0.35rem 0;
+}
+.columnList li {
+  justify-content: space-between;
+  padding-inline: 0.35rem;
+}
+.columnList label {
+  min-width: 0;
+  font-size: 0.82rem;
+}
+.columnList input {
+  accent-color: var(--primary);
+}
+.reorder {
+  gap: 0.12rem;
+}
+.reset {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.columnList label {
+  flex: 1;
+}
+.drag {
+  display: inline-flex;
+  color: var(--muted);
+  cursor: grab;
+}
+.drag:active {
+  cursor: grabbing;
+}
+.reorder button[aria-pressed="true"] {
+  color: var(--primary);
+  background: var(--surface-muted);
+}
+.table .pinned {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface);
+}
+.table thead .pinned,
+.table tbody tr:hover .pinned {
+  background: var(--surface-muted);
+}
+
+.reorderHelp {
+  margin: 0.6rem 0.55rem 0.25rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.drag {
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.65rem;
+  height: 1.9rem;
+  border-radius: 0.4rem;
+  touch-action: none;
+  cursor: grab;
+}
+.drag:hover,
+.drag:focus-visible {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.dragSource {
+  background: var(--surface-muted);
+  opacity: 0.65;
+}
+.dropTarget {
+  box-shadow: inset 0 2px 0 var(--primary);
+  background: var(--surface-muted);
+}

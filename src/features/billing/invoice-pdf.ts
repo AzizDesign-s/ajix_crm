@@ -1,5 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
+import { commercialCopy } from "@/features/platform/commercial-copy";
 import { renderPdf } from "@/lib/pdf/document";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -13,9 +14,14 @@ import { formatCurrency, formatDate } from "@/lib/utils";
  */
 export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
   const supabase = await createClient();
-  const { data: inv } = await supabase.from("billing_invoices").select("*").eq("id", invoiceId).maybeSingle();
+  const { data: inv, error: invoiceError } = await supabase
+    .from("billing_invoices")
+    .select("*")
+    .eq("id", invoiceId)
+    .maybeSingle();
+  if (invoiceError) throw new Error("Unable to load invoice");
   if (!inv) return null;
-  const [{ data: items }, { data: org }] = await Promise.all([
+  const [{ data: items, error: itemsError }, { data: org, error: orgError }] = await Promise.all([
     supabase.from("billing_invoice_items").select("*").eq("invoice_id", inv.id).order("sort_order"),
     supabase
       .from("organizations")
@@ -23,6 +29,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
       .eq("id", inv.organization_id)
       .maybeSingle(),
   ]);
+  if (itemsError || orgError || !items?.length || !org) throw new Error("Incomplete invoice data");
   const { data: identity } = await createAdminClient()
     .from("platform_settings")
     .select("value")
@@ -38,6 +45,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
   const t = await getTranslations({ locale, namespace: "admin" });
   const tq = await getTranslations({ locale, namespace: "quotations" });
   const tc = await getTranslations({ locale, namespace: "common" });
+  const ui = commercialCopy(locale);
   const money = (v: number | string) => formatCurrency(v, inv.currency, locale);
   const buffer = await renderPdf({
     locale,
@@ -69,7 +77,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
       item: tq("item"),
       qty: tq("quantity"),
       unitPrice: tq("unitPrice"),
-      discount: tq("discount"),
+      discount: ui.discountAmount,
       tax: tq("tax"),
       total: tq("lineTotal"),
     },
@@ -88,7 +96,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
       { label: tq("taxTotal"), value: money(inv.tax_total) },
       { label: tq("grandTotal"), value: money(inv.total), strong: true },
       ...(Number(inv.amount_paid) ? [{ label: t("collected"), value: `− ${money(inv.amount_paid)}` }] : []),
-      ...(Number(inv.credit_total) ? [{ label: t("addCredit"), value: `− ${money(inv.credit_total)}` }] : []),
+      ...(Number(inv.credit_total) ? [{ label: ui.creditsApplied, value: `− ${money(inv.credit_total)}` }] : []),
       { label: t("balanceDue"), value: money(inv.balance_due), strong: true },
     ],
     sections: inv.notes ? [{ title: tc("notes"), body: inv.notes }] : [],

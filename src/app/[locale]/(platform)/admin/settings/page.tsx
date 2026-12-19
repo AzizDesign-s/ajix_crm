@@ -1,57 +1,118 @@
+import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Alert } from "@/components/ui/feedback";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
-import { FeatureFlagToggle, NewFeatureFlagForm, PlatformSettingEditor } from "@/features/platform/components";
+import SettingsAccessRoles from "@/features/platform/settings-access-roles";
+import SettingsAccessUsers from "@/features/platform/settings-access-users";
+import SettingsBranding from "@/features/platform/settings-branding";
+import { SettingsConfigView } from "@/features/platform/settings-config-view";
+import { settingsHubCopy } from "@/features/platform/settings-hub-copy";
+import SettingsNotifications from "@/features/platform/settings-notifications";
+import { SettingsAppearance, SettingsProfile } from "@/features/platform/settings-personal";
+import { SettingsWorkspaceOverview } from "@/features/platform/settings-workspace";
+import {
+  settingsWorkspaceCopy,
+  type SettingsWorkspaceGroup,
+  type SettingsWorkspaceId,
+  type SettingsWorkspaceLink,
+} from "@/features/platform/settings-workspace-model";
+import { SettingsWorkspaceSearch } from "@/features/platform/settings-workspace-search";
+import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { createClient } from "@/lib/supabase/server";
+import { first, type SearchParams } from "@/lib/list-params";
+import { canPlatform } from "@/lib/permissions";
 
+const base = "/admin/settings";
 export async function generateMetadata() {
   const t = await getTranslations("nav");
   return { title: t("platformSettings") };
 }
+export default async function PlatformSettingsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const access = await requirePlatform();
+  const { locale } = await params;
+  const c = settingsHubCopy(locale);
+  const display = settingsWorkspaceCopy(locale);
+  const manager = canPlatform(access, "settings.manage");
+  const staffManager = canPlatform(access, "platform_users.manage");
+  const entry = (key: SettingsWorkspaceId): SettingsWorkspaceLink => ({
+    key,
+    label: key === "overview" ? display.overview : c[key],
+    href: key === "overview" ? base : base + "?tab=" + key,
+    keywords: display.keywords[key],
+  });
+  const groups: SettingsWorkspaceGroup[] = [
+    {
+      key: "personal",
+      label: display.personalTitle,
+      links: (["profile", "appearance", "notifications"] as const).map(entry),
+    },
+    {
+      key: "platform",
+      label: display.platformTitle,
+      links: manager ? (["general", "branding", "regional", "business", "advanced"] as const).map(entry) : [],
+    },
+    {
+      key: "people",
+      label: display.peopleTitle,
+      links: (staffManager ? (["users", "roles", "security"] as const) : (["roles", "security"] as const)).map(entry),
+    },
+  ];
+  const visibleGroups = groups.filter(({ links }) => links.length);
+  const home = entry("overview");
+  const links = [home, ...visibleGroups.flatMap((g) => g.links)];
+  const current = first((await searchParams).tab) ?? "overview";
+  const tab = links.find((item) => item.key === current);
 
-export default async function PlatformSettingsPage() {
-  await requirePlatform("settings.manage");
-  const t = await getTranslations("admin");
-  const tn = await getTranslations("nav");
-  const supabase = await createClient();
-  const [{ data: settings }, { data: flags }] = await Promise.all([
-    supabase.from("platform_settings").select("key, value").order("key"),
-    supabase.from("feature_flags").select("key, description, is_enabled").order("key"),
-  ]);
   return (
     <>
-      <PageHeader title={tn("platformSettings")} />
-      <Alert className="mb-4">{t("settingsNote")}</Alert>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div className="space-y-4">
-          <h2 className="text-sm font-semibold">{t("settingsGroups")}</h2>
-          {(settings ?? []).map((s) => (
-            <Card key={s.key}>
-              <CardHeader title={s.key} />
-              <CardBody>
-                <PlatformSettingEditor settingKey={s.key} value={s.value} />
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-        <Card className="self-start">
-          <CardHeader title={t("featureFlags")} />
-          <ul className="divide-y divide-border">
-            {(flags ?? []).map((f) => (
-              <li key={f.key} className="flex items-center gap-3 px-5 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-xs">{f.key}</p>
-                  <p className="text-xs text-muted">{f.description}</p>
-                </div>
-                <FeatureFlagToggle flagKey={f.key} enabled={f.is_enabled} />
-              </li>
-            ))}
-          </ul>
-          <NewFeatureFlagForm />
-        </Card>
-      </div>
+      {current !== "overview" ? (
+        <Link
+          href={base}
+          className="mb-3 inline-flex items-center gap-2 rounded-md text-sm font-medium text-primary hover:underline"
+        >
+          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+          {display.back}
+        </Link>
+      ) : null}
+      <PageHeader
+        title={current === "overview" ? c.title : (tab?.label ?? c.title)}
+        description={current === "overview" ? c.intro : tab ? display.explain[tab.key] : undefined}
+        actions={<SettingsWorkspaceSearch locale={locale} links={links} />}
+      />
+      <section className="min-w-0" aria-label={tab?.label ?? c.title}>
+        {!tab ? (
+          <Card>
+            <EmptyState title={c.noAccess} body={c.noAccessBody} />
+          </Card>
+        ) : current === "overview" ? (
+          <SettingsWorkspaceOverview locale={locale} groups={visibleGroups} />
+        ) : current === "users" ? (
+          <SettingsAccessUsers locale={locale} />
+        ) : current === "roles" ? (
+          <SettingsAccessRoles locale={locale} />
+        ) : current === "branding" ? (
+          <SettingsBranding locale={locale} />
+        ) : current === "profile" ? (
+          <SettingsProfile locale={locale} />
+        ) : current === "appearance" ? (
+          <SettingsAppearance locale={locale} />
+        ) : current === "notifications" ? (
+          <SettingsNotifications locale={locale} />
+        ) : current === "general" ||
+          current === "regional" ||
+          current === "business" ||
+          current === "advanced" ||
+          current === "security" ? (
+          <SettingsConfigView locale={locale} section={current} access={access} />
+        ) : null}
+      </section>
     </>
   );
 }

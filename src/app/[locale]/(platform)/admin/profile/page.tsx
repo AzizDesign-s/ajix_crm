@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ProfileView } from "@/features/profile/profile-view";
+import { go } from "@/lib/auth/redirect";
 
 export async function generateMetadata() {
   const t = await getTranslations("profile");
@@ -7,5 +7,5 @@ export async function generateMetadata() {
 }
 
 export default function PlatformProfilePage() {
-  return <ProfileView mfaNext="/admin/profile" />;
+  return go("/admin/settings?tab=profile");
 }

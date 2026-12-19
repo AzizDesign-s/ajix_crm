@@ -1,10 +1,18 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { Building2, Check, Contact, Globe2, Layers3, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import {
+  OptimusCreateFrame,
+  OptimusCreateSection,
+  OptimusField,
+  OptimusFieldsetHelp,
+  optimusCreateButtonStyle,
+} from "@/components/platform/optimus-create-form";
+import { OptimusWizardPanel } from "@/components/platform/optimus-wizard-panel";
+import { organizationOptimusCopy } from "@/features/platform/organization-optimus-copy";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Switch } from "@/components/ui/controls";
@@ -17,28 +25,18 @@ import { useAction } from "@/hooks/use-action";
 import { useLocalePath } from "@/hooks/use-locale-path";
 import { useRouter } from "@/i18n/navigation";
 import { requestCustomerAccess } from "@/features/support/actions";
-import { computeInvoice } from "@/lib/money";
-import { isoDatePlusDays } from "@/lib/utils";
 import {
-  addCredit,
-  changeSubscription,
   createFeatureFlag,
   deleteAnnouncement,
   invitePlatformUser,
   provisionOrganization,
   purgeOrganization,
-  recordPayment,
   resendOwnerInvite,
-  retryJob,
   savePlatformSetting,
-  saveInvoice,
-  savePackageVersion,
   setAnnouncementPublished,
   setEntitlement,
   setFeatureFlag,
-  setInvoiceStatus,
   setOrganizationStatus,
-  updateModuleRegistry,
   updatePlatformUser,
 } from "./actions";
 
@@ -81,12 +79,24 @@ export function ProvisionWizard({
   versions,
   timezones,
   currencies,
+  regionalDefaults,
+  pageTitle,
+  pageDescription,
+  breadcrumbs,
+  pageActions,
 }: {
   versions: VersionOption[];
   timezones: string[];
   currencies: string[];
+  regionalDefaults?: { default_currency: string; default_timezone: string; default_locale: string };
+  pageTitle: string;
+  pageDescription?: string;
+  breadcrumbs?: ReactNode;
+  pageActions?: ReactNode;
 }) {
   const t = useTranslations("admin.orgWizard");
+  const locale = useLocale();
+  const ui = organizationOptimusCopy(locale);
   const tc = useTranslations("common");
   const lp = useLocalePath();
   const router = useRouter();
@@ -102,12 +112,12 @@ export function ProvisionWizard({
     contact_phone: "",
     city: "",
     country: "AE",
-    timezone: "Asia/Dubai",
-    currency: "AED",
-    default_locale: "en",
+    timezone: regionalDefaults?.default_timezone ?? "Asia/Dubai",
+    currency: regionalDefaults?.default_currency ?? "AED",
+    default_locale: regionalDefaults?.default_locale ?? "en",
     package_version_id: versions[0]?.id ?? "",
     mode: "trial",
-    billing_cycle: "monthly",
+    billing_cycle: versions[0]?.monthly === null && versions[0]?.annual != null ? "annual" : "monthly",
     price: "",
     extra_modules: [],
     owner_email: "",
@@ -115,124 +125,198 @@ export function ProvisionWizard({
   });
   const set = (k: string, val: string | string[]) => setV((s) => ({ ...s, [k]: val }));
   const version = versions.find((x) => x.id === v.package_version_id);
-  const steps = [t("step1"), t("step2"), t("step3"), t("step4")];
+  const steps = [
+    { title: t("step1"), description: ui.section1 },
+    { title: t("step2"), description: ui.section2 },
+    { title: t("step3"), description: ui.section3 },
+    { title: t("step4"), description: ui.section4 },
+  ];
+  const allowedCycle = v.billing_cycle === "annual" ? version?.annual != null : version?.monthly != null;
   const canNext = [
     String(v.name).trim().length >= 2 && /^[a-z0-9][a-z0-9-]{1,62}$/.test(String(v.slug)),
-    Boolean(v.package_version_id),
+    Boolean(v.package_version_id) && allowedCycle,
     /^\S+@\S+\.\S+$/.test(String(v.owner_email)),
     true,
   ][step];
 
   if (invite)
     return (
-      <Card>
-        <CardBody className="space-y-4">
+      <OptimusCreateFrame
+        title={pageTitle}
+        description={pageDescription}
+        breadcrumbs={breadcrumbs}
+        actions={pageActions}
+      >
+        <OptimusCreateSection title={t("provisioned")} icon={<ShieldCheck />}>
           <Alert tone="success">{t("provisioned")}</Alert>
           <InviteLinkNotice link={invite.link} emailed={invite.emailed} />
-          <Button onClick={() => router.push(lp(`/admin/organizations/${invite.id}`))}>{tc("continue")}</Button>
-        </CardBody>
-      </Card>
+          <Button
+            variant="gradient"
+            size="lg"
+            className={optimusCreateButtonStyle}
+            onClick={() => router.push(lp(`/admin/organizations/${invite.id}`))}
+          >
+            {tc("continue")}
+          </Button>
+        </OptimusCreateSection>
+      </OptimusCreateFrame>
     );
 
+  const footer = (
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
+      <Button
+        variant="outline"
+        size="lg"
+        className={optimusCreateButtonStyle}
+        disabled={step === 0}
+        onClick={() => setStep((s) => s - 1)}
+      >
+        {tc("back")}
+      </Button>
+      {step < 3 ? (
+        <Button
+          variant="gradient"
+          size="lg"
+          className={optimusCreateButtonStyle}
+          disabled={!canNext}
+          onClick={() => setStep((s) => s + 1)}
+        >
+          {tc("next")}
+        </Button>
+      ) : (
+        <Button
+          variant="gradient"
+          size="lg"
+          className={optimusCreateButtonStyle}
+          disabled={!allowedCycle}
+          loading={pending}
+          onClick={() =>
+            void run(() => provisionOrganization({ ...v, price: v.price === "" ? undefined : v.price }), {
+              refresh: false,
+              onSuccess: (d) => setInvite({ id: d.id, link: d.inviteLink, emailed: d.emailed }),
+            })
+          }
+        >
+          {tc("create")}
+        </Button>
+      )}
+    </div>
+  );
+
   return (
-    <Card>
-      <ol className="flex border-b border-border text-xs" aria-label="Steps">
-        {steps.map((s, i) => (
-          <li
-            key={s}
-            aria-current={i === step ? "step" : undefined}
-            className={`flex-1 px-4 py-3 text-center ${i === step ? "border-b-2 border-primary font-semibold text-primary" : "text-muted"}`}
-          >
-            {i + 1}. {s}
-          </li>
-        ))}
-      </ol>
-      <CardBody className="space-y-4">
-        {step === 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={tc("name")} required>
-              <Input
-                value={String(v.name)}
-                onChange={(e) => {
-                  set("name", e.target.value);
-                  if (!v.slug || String(v.slug) === slug(String(v.name))) set("slug", slug(e.target.value));
-                }}
-              />
-            </FormField>
-            <FormField label={t("slug")} required hint="a-z, 0-9, -">
-              <Input dir="ltr" value={String(v.slug)} onChange={(e) => set("slug", e.target.value.toLowerCase())} />
-            </FormField>
-            <FormField label={t("industry")}>
-              <Input value={String(v.industry)} onChange={(e) => set("industry", e.target.value)} />
-            </FormField>
-            <FormField label={tc("city")}>
-              <Input value={String(v.city)} onChange={(e) => set("city", e.target.value)} />
-            </FormField>
-            <FormField label={tc("name")}>
-              <Input
-                value={String(v.contact_name)}
-                onChange={(e) => set("contact_name", e.target.value)}
-                placeholder={t("contactPerson")}
-              />
-            </FormField>
-            <FormField label={tc("email")}>
-              <Input
-                type="email"
-                value={String(v.contact_email)}
-                onChange={(e) => set("contact_email", e.target.value)}
-              />
-            </FormField>
-            <FormField label={tc("phone")}>
-              <Input
-                type="tel"
-                value={String(v.contact_phone)}
-                onChange={(e) => set("contact_phone", e.target.value)}
-              />
-            </FormField>
-            <FormField label={t("timezone")}>
-              <Select
-                value={String(v.timezone)}
-                onChange={(e) => set("timezone", e.target.value)}
-                options={timezones.map((z) => ({ value: z, label: z }))}
-              />
-            </FormField>
-            <FormField label={tc("currency")}>
-              <Select
-                value={String(v.currency)}
-                onChange={(e) => set("currency", e.target.value)}
-                options={currencies.map((c) => ({ value: c, label: c }))}
-              />
-            </FormField>
-            <FormField label={t("language")}>
-              <Select
-                value={String(v.default_locale)}
-                onChange={(e) => set("default_locale", e.target.value)}
-                options={[
-                  { value: "en", label: "English" },
-                  { value: "ar", label: "العربية" },
-                ]}
-              />
-            </FormField>
-          </div>
-        ) : null}
-        {step === 1 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+    <OptimusWizardPanel
+      steps={steps}
+      current={step}
+      label={ui.progress}
+      title={pageTitle}
+      description={pageDescription}
+      breadcrumbs={breadcrumbs}
+      actions={pageActions}
+      footer={footer}
+    >
+      {step === 0 ? (
+        <>
+          <OptimusCreateSection title={ui.workspaceSection} icon={<Building2 />}>
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <OptimusField label={ui.workspaceName} help={ui.helpName} required>
+                <Input
+                  value={String(v.name)}
+                  onChange={(e) => {
+                    set("name", e.target.value);
+                    if (!v.slug || String(v.slug) === slug(String(v.name))) set("slug", slug(e.target.value));
+                  }}
+                />
+              </OptimusField>
+              <OptimusField label={t("slug")} help={ui.helpSlug} required hint="a-z, 0-9, -">
+                <Input dir="ltr" value={String(v.slug)} onChange={(e) => set("slug", e.target.value.toLowerCase())} />
+              </OptimusField>
+              <OptimusField label={t("industry")} help={ui.helpIndustry}>
+                <Input value={String(v.industry)} onChange={(e) => set("industry", e.target.value)} />
+              </OptimusField>
+              <OptimusField label={tc("city")} help={ui.helpCity}>
+                <Input value={String(v.city)} onChange={(e) => set("city", e.target.value)} />
+              </OptimusField>
+            </div>
+          </OptimusCreateSection>
+          <OptimusCreateSection title={ui.contactSection} icon={<Contact />}>
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <OptimusField label={ui.contactName} help={ui.helpContact}>
+                <Input
+                  value={String(v.contact_name)}
+                  onChange={(e) => set("contact_name", e.target.value)}
+                  placeholder={t("contactPerson")}
+                />
+              </OptimusField>
+              <OptimusField label={tc("email")} help={ui.helpContactEmail}>
+                <Input
+                  type="email"
+                  value={String(v.contact_email)}
+                  onChange={(e) => set("contact_email", e.target.value)}
+                />
+              </OptimusField>
+              <OptimusField label={tc("phone")} help={ui.helpPhone}>
+                <Input
+                  type="tel"
+                  value={String(v.contact_phone)}
+                  onChange={(e) => set("contact_phone", e.target.value)}
+                />
+              </OptimusField>
+            </div>
+          </OptimusCreateSection>
+          <OptimusCreateSection title={ui.regionSection} icon={<Globe2 />}>
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <OptimusField label={t("timezone")} help={ui.helpTimezone}>
+                <Select
+                  value={String(v.timezone)}
+                  onChange={(e) => set("timezone", e.target.value)}
+                  options={timezones.map((z) => ({ value: z, label: z }))}
+                />
+              </OptimusField>
+              <OptimusField label={tc("currency")} help={ui.helpCurrency}>
+                <Select
+                  value={String(v.currency)}
+                  onChange={(e) => set("currency", e.target.value)}
+                  options={currencies.map((c) => ({ value: c, label: c }))}
+                />
+              </OptimusField>
+              <OptimusField label={t("language")} help={ui.helpLanguage}>
+                <Select
+                  value={String(v.default_locale)}
+                  onChange={(e) => set("default_locale", e.target.value)}
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "ar", label: "العربية" },
+                  ]}
+                />
+              </OptimusField>
+            </div>
+          </OptimusCreateSection>
+        </>
+      ) : null}
+      {step === 1 ? (
+        <OptimusCreateSection title={t("step2")} description={ui.section2} icon={<Layers3 />}>
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             {versions.length === 0 ? (
               <Alert tone="warning" className="sm:col-span-2">
                 {t("noVersions")}
               </Alert>
             ) : null}
-            <FormField label={t("package")} required className="sm:col-span-2">
+            <OptimusField label={t("package")} help={ui.helpPackage} required className="sm:col-span-2">
               <Select
                 value={String(v.package_version_id)}
                 onChange={(e) => {
+                  const selected = versions.find((item) => item.id === e.target.value);
                   set("package_version_id", e.target.value);
                   set("extra_modules", []);
+                  if (v.billing_cycle === "annual" && selected?.annual == null && selected?.monthly != null)
+                    set("billing_cycle", "monthly");
+                  if (v.billing_cycle === "monthly" && selected?.monthly == null && selected?.annual != null)
+                    set("billing_cycle", "annual");
                 }}
                 options={versions.map((x) => ({ value: x.id, label: x.label }))}
               />
-            </FormField>
-            <FormField label={t("mode")}>
+            </OptimusField>
+            <OptimusField label={t("mode")} help={ui.helpMode}>
               <Select
                 value={String(v.mode)}
                 onChange={(e) => set("mode", e.target.value)}
@@ -241,19 +325,25 @@ export function ProvisionWizard({
                   { value: "active", label: t("modeActive") },
                 ]}
               />
-            </FormField>
-            <FormField label={t("billingCycle")}>
+            </OptimusField>
+            <OptimusField label={t("billingCycle")} help={ui.helpCycle}>
               <Select
                 value={String(v.billing_cycle)}
                 onChange={(e) => set("billing_cycle", e.target.value)}
                 options={[
-                  { value: "monthly", label: t("monthly") },
-                  { value: "annual", label: t("annual") },
+                  ...(version?.monthly != null ? [{ value: "monthly", label: t("monthly") }] : []),
+                  ...(version?.annual != null ? [{ value: "annual", label: t("annual") }] : []),
                 ]}
               />
-            </FormField>
-            <FormField
+            </OptimusField>
+            {!allowedCycle ? (
+              <Alert tone="warning" className="sm:col-span-2">
+                {ui.availableCycle}
+              </Alert>
+            ) : null}
+            <OptimusField
               label={t("customPrice")}
+              help={ui.helpPrice}
               className="sm:col-span-2"
               hint={
                 version
@@ -268,49 +358,62 @@ export function ProvisionWizard({
                 value={String(v.price)}
                 onChange={(e) => set("price", e.target.value)}
               />
-            </FormField>
+            </OptimusField>
             {version?.optional.length ? (
               <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-sm font-medium">{t("optionalModules")}</legend>
+                <legend className="mb-2 inline-flex items-center gap-1 text-sm font-medium">
+                  {t("optionalModules")}
+                  <OptimusFieldsetHelp label={t("optionalModules")} help={ui.helpModules} />
+                </legend>
                 <div className="flex flex-wrap gap-4">
                   {version.optional.map((m) => (
-                    <Checkbox
-                      key={m.key}
-                      label={m.name}
-                      checked={(v.extra_modules as string[]).includes(m.key)}
-                      onCheckedChange={(c: boolean | "indeterminate") =>
-                        set(
-                          "extra_modules",
-                          c === true
-                            ? [...(v.extra_modules as string[]), m.key]
-                            : (v.extra_modules as string[]).filter((k) => k !== m.key),
-                        )
-                      }
-                    />
+                    <div key={m.key} className="flex items-center gap-1 rounded-md border border-border px-2 py-1">
+                      <Checkbox
+                        label={m.name}
+                        checked={(v.extra_modules as string[]).includes(m.key)}
+                        onCheckedChange={(c: boolean | "indeterminate") =>
+                          set(
+                            "extra_modules",
+                            c === true
+                              ? [...(v.extra_modules as string[]), m.key]
+                              : (v.extra_modules as string[]).filter((k) => k !== m.key),
+                          )
+                        }
+                      />
+                      <OptimusFieldsetHelp label={m.name} help={ui.helpModuleChoice} />
+                    </div>
                   ))}
                 </div>
               </fieldset>
             ) : null}
           </div>
-        ) : null}
-        {step === 2 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={t("adminEmail")} required>
+        </OptimusCreateSection>
+      ) : null}
+      {step === 2 ? (
+        <OptimusCreateSection title={t("step3")} description={ui.section3} icon={<ShieldCheck />}>
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+            <OptimusField label={t("adminEmail")} help={ui.helpOwnerEmail} required>
               <Input type="email" value={String(v.owner_email)} onChange={(e) => set("owner_email", e.target.value)} />
-            </FormField>
-            <FormField label={t("adminName")}>
+            </OptimusField>
+            <OptimusField label={t("adminName")} help={ui.helpOwnerName}>
               <Input value={String(v.owner_name)} onChange={(e) => set("owner_name", e.target.value)} />
-            </FormField>
+            </OptimusField>
           </div>
-        ) : null}
-        {step === 3 ? (
+        </OptimusCreateSection>
+      ) : null}
+      {step === 3 ? (
+        <OptimusCreateSection title={t("step4")} description={ui.section4} icon={<Check />}>
+          <Alert tone="info">{ui.ownerInviteNotice}</Alert>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             {[
               [tc("name"), v.name],
               [t("slug"), v.slug],
               [t("package"), version?.label],
               [t("mode"), v.mode === "trial" ? t("modeTrial") : t("modeActive")],
-              [t("billingCycle"), v.billing_cycle],
+              [t("billingCycle"), v.billing_cycle === "annual" ? t("annual") : t("monthly")],
+              [t("timezone"), v.timezone],
+              [tc("currency"), v.currency],
+              [t("language"), v.default_locale === "ar" ? "العربية" : "English"],
               [t("customPrice"), v.price || "—"],
               [t("optionalModules"), (v.extra_modules as string[]).join(", ") || "—"],
               [t("adminEmail"), v.owner_email],
@@ -321,31 +424,9 @@ export function ProvisionWizard({
               </div>
             ))}
           </dl>
-        ) : null}
-        <div className="flex justify-between">
-          <Button variant="outline" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
-            {tc("back")}
-          </Button>
-          {step < 3 ? (
-            <Button disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
-              {tc("next")}
-            </Button>
-          ) : (
-            <Button
-              loading={pending}
-              onClick={() =>
-                void run(() => provisionOrganization({ ...v, price: v.price === "" ? undefined : v.price }), {
-                  refresh: false,
-                  onSuccess: (d) => setInvite({ id: d.id, link: d.inviteLink, emailed: d.emailed }),
-                })
-              }
-            >
-              {tc("create")}
-            </Button>
-          )}
-        </div>
-      </CardBody>
-    </Card>
+        </OptimusCreateSection>
+      ) : null}
+    </OptimusWizardPanel>
   );
 }
 
@@ -466,191 +547,6 @@ export function OrgStatusControls({
   );
 }
 
-export function SubscriptionActions({
-  orgId,
-  status,
-  versions,
-  scheduled,
-}: {
-  orgId: string;
-  status: string | null;
-  versions: Option[];
-  scheduled: boolean;
-}) {
-  const t = useTranslations("admin");
-  const tc = useTranslations("common");
-  const { run, pending } = useAction();
-  const [open, setOpen] = useState<string | null>(null);
-  const [f, setF] = useState<Record<string, string>>({
-    months: "1",
-    billing_cycle: "monthly",
-    price: "",
-    days: "14",
-    package_version_id: versions[0]?.value ?? "",
-    effective: "now",
-    user_limit: "",
-    storage_limit_mb: "",
-    grace_period_days: "",
-    reason: "",
-  });
-  const set = (k: string, v: string) => setF((s) => ({ ...s, [k]: v }));
-  const acts: { key: string; label: string; show: boolean }[] = [
-    { key: "new_subscription", label: t("startTrial"), show: status === null },
-    {
-      key: "activate",
-      label: t("activate"),
-      show: ["trialing", "grace", "expired", "suspended"].includes(status ?? ""),
-    },
-    { key: "start_trial", label: t("startTrial"), show: ["expired", "cancelled", "trialing"].includes(status ?? "") },
-    { key: "renew", label: t("renew"), show: ["active", "grace", "expired"].includes(status ?? "") },
-    { key: "change_package", label: t("changePackage"), show: status !== null && status !== "cancelled" },
-    { key: "update_limits", label: t("limits"), show: status !== null },
-    { key: "suspend", label: t("suspend"), show: ["trialing", "active", "grace"].includes(status ?? "") },
-    { key: "reactivate", label: t("reactivate"), show: status === "suspended" },
-    { key: "expire", label: t("expire"), show: ["trialing", "active", "grace"].includes(status ?? "") },
-    { key: "cancel", label: t("cancelSubscription"), show: status !== null && status !== "cancelled" },
-    { key: "cancel_scheduled_change", label: `${tc("cancel")} · ${t("scheduledChange")}`, show: scheduled },
-  ];
-  const payloadFor = (a: string): Record<string, unknown> => {
-    switch (a) {
-      case "activate":
-        return { months: f.months, billing_cycle: f.billing_cycle, price: f.price };
-      case "renew":
-        return { months: f.months, price: f.price };
-      case "start_trial":
-        return { days: f.days };
-      case "new_subscription":
-        return { package_version_id: f.package_version_id, days: f.days };
-      case "change_package":
-        return { package_version_id: f.package_version_id, effective: f.effective, price: f.price };
-      case "update_limits":
-        return {
-          user_limit: f.user_limit,
-          storage_limit_mb: f.storage_limit_mb,
-          grace_period_days: f.grace_period_days,
-        };
-      case "cancel":
-      case "suspend":
-      case "expire":
-        return { reason: f.reason };
-      default:
-        return {};
-    }
-  };
-  return (
-    <div className="flex flex-wrap gap-2">
-      {acts
-        .filter((a) => a.show)
-        .map((a) => (
-          <Button key={a.key} size="sm" variant="outline" onClick={() => setOpen(a.key)}>
-            {a.label}
-          </Button>
-        ))}
-      <Modal
-        open={open !== null}
-        onOpenChange={(o) => !o && setOpen(null)}
-        title={acts.find((a) => a.key === open)?.label ?? ""}
-        size="sm"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setOpen(null)}>
-              {tc("cancel")}
-            </Button>
-            <Button
-              loading={pending}
-              onClick={() =>
-                void run(() => changeSubscription(orgId, open!, payloadFor(open!)), { onSuccess: () => setOpen(null) })
-              }
-            >
-              {tc("confirm")}
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-3">
-          {open === "activate" || open === "renew" ? (
-            <FormField label={t("months")}>
-              <Input type="number" min="1" max="36" value={f.months} onChange={(e) => set("months", e.target.value)} />
-            </FormField>
-          ) : null}
-          {open === "activate" ? (
-            <FormField label={t("orgWizard.billingCycle")}>
-              <Select
-                value={f.billing_cycle}
-                onChange={(e) => set("billing_cycle", e.target.value)}
-                options={[
-                  { value: "monthly", label: t("orgWizard.monthly") },
-                  { value: "annual", label: t("orgWizard.annual") },
-                ]}
-              />
-            </FormField>
-          ) : null}
-          {open === "activate" || open === "renew" || open === "change_package" ? (
-            <FormField label={t("orgWizard.customPrice")}>
-              <Input type="number" min="0" step="0.01" value={f.price} onChange={(e) => set("price", e.target.value)} />
-            </FormField>
-          ) : null}
-          {open === "start_trial" || open === "new_subscription" ? (
-            <FormField label={t("trialDays")}>
-              <Input type="number" min="1" max="365" value={f.days} onChange={(e) => set("days", e.target.value)} />
-            </FormField>
-          ) : null}
-          {open === "change_package" || open === "new_subscription" ? (
-            <FormField label={t("orgWizard.package")}>
-              <Select
-                value={f.package_version_id}
-                onChange={(e) => set("package_version_id", e.target.value)}
-                options={versions}
-              />
-            </FormField>
-          ) : null}
-          {open === "change_package" ? (
-            <FormField label={t("effective")}>
-              <Select
-                value={f.effective}
-                onChange={(e) => set("effective", e.target.value)}
-                options={[
-                  { value: "now", label: t("effectiveNow") },
-                  { value: "period_end", label: t("effectivePeriodEnd") },
-                ]}
-              />
-            </FormField>
-          ) : null}
-          {open === "update_limits" ? (
-            <>
-              <FormField label={t("userLimit")}>
-                <Input type="number" min="1" value={f.user_limit} onChange={(e) => set("user_limit", e.target.value)} />
-              </FormField>
-              <FormField label={t("storageLimit")}>
-                <Input
-                  type="number"
-                  min="1"
-                  value={f.storage_limit_mb}
-                  onChange={(e) => set("storage_limit_mb", e.target.value)}
-                />
-              </FormField>
-              <FormField label={t("gracePeriod")}>
-                <Input
-                  type="number"
-                  min="0"
-                  max="90"
-                  value={f.grace_period_days}
-                  onChange={(e) => set("grace_period_days", e.target.value)}
-                />
-              </FormField>
-            </>
-          ) : null}
-          {open === "cancel" || open === "suspend" || open === "expire" ? (
-            <FormField label={tc("reason")} required={open === "cancel"}>
-              <Textarea rows={3} value={f.reason} onChange={(e) => set("reason", e.target.value)} />
-            </FormField>
-          ) : null}
-        </div>
-      </Modal>
-    </div>
-  );
-}
-
 export function EntitlementSelect({
   orgId,
   moduleKey,
@@ -715,440 +611,6 @@ export function ResendOwnerInvite({ orgId, defaultEmail }: { orgId: string; defa
 
 /* ------------------------------- Packages --------------------------------- */
 
-export function PackageVersionEditor({
-  packageId,
-  draft,
-  modules,
-  currencies,
-}: {
-  packageId: string;
-  draft: {
-    id: string;
-    currency: string;
-    monthly_price: number | null;
-    annual_price: number | null;
-    user_limit: number | null;
-    storage_limit_mb: number | null;
-    trial_days: number;
-    notes: string | null;
-    modules: Record<string, string>;
-  } | null;
-  modules: { key: string; name: string; category: string }[];
-  currencies: string[];
-}) {
-  const t = useTranslations("admin");
-  const tc = useTranslations("common");
-  const { run, pending } = useAction();
-  const [mods, setMods] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      modules.map((m) => [m.key, draft?.modules[m.key] ?? (m.category === "system" ? "included" : "none")]),
-    ),
-  );
-  const submit = (form: HTMLFormElement, publish: boolean) => {
-    const f = new FormData(form);
-    void run(() =>
-      savePackageVersion(
-        packageId,
-        {
-          currency: f.get("currency"),
-          monthly_price: f.get("monthly_price"),
-          annual_price: f.get("annual_price"),
-          user_limit: f.get("user_limit"),
-          storage_limit_mb: f.get("storage_limit_mb"),
-          trial_days: f.get("trial_days"),
-          notes: f.get("notes"),
-          modules: mods,
-          publish,
-        },
-        draft?.id,
-      ),
-    );
-  };
-  return (
-    <Card>
-      <CardHeader title={draft ? `${t("draftVersion")}` : t("newVersion")} description={t("versionImmutable")} />
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(e.currentTarget, false);
-        }}
-      >
-        <CardBody className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <FormField label={tc("currency")}>
-              <Select
-                name="currency"
-                defaultValue={draft?.currency ?? "AED"}
-                options={currencies.map((c) => ({ value: c, label: c }))}
-              />
-            </FormField>
-            <FormField label={t("monthlyPrice")}>
-              <Input name="monthly_price" type="number" step="0.01" min="0" defaultValue={draft?.monthly_price ?? ""} />
-            </FormField>
-            <FormField label={t("annualPrice")}>
-              <Input name="annual_price" type="number" step="0.01" min="0" defaultValue={draft?.annual_price ?? ""} />
-            </FormField>
-            <FormField label={t("userLimit")}>
-              <Input name="user_limit" type="number" min="1" defaultValue={draft?.user_limit ?? ""} />
-            </FormField>
-            <FormField label={t("storageLimit")}>
-              <Input name="storage_limit_mb" type="number" min="1" defaultValue={draft?.storage_limit_mb ?? ""} />
-            </FormField>
-            <FormField label={t("trialDays")}>
-              <Input name="trial_days" type="number" min="0" max="365" defaultValue={draft?.trial_days ?? 14} />
-            </FormField>
-            <FormField label={tc("notes")} className="sm:col-span-3">
-              <Textarea name="notes" rows={2} defaultValue={draft?.notes ?? ""} />
-            </FormField>
-          </div>
-          <div className="divide-y divide-border rounded-lg border border-border">
-            {modules.map((m) => (
-              <div key={m.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                <span>
-                  {m.name} <Badge>{m.category}</Badge>
-                </span>
-                <Select
-                  className="w-40"
-                  disabled={m.category === "system"}
-                  value={mods[m.key]}
-                  onChange={(e) => setMods((s) => ({ ...s, [m.key]: e.target.value }))}
-                  aria-label={m.name}
-                  options={[
-                    { value: "included", label: t("included") },
-                    { value: "optional", label: t("optionalModule") },
-                    { value: "none", label: t("notIncluded") },
-                  ]}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="submit" variant="outline" loading={pending}>
-              {tc("save")}
-            </Button>
-            <Button
-              type="button"
-              loading={pending}
-              onClick={(e) => window.confirm(t("versionImmutable")) && submit(e.currentTarget.form!, true)}
-            >
-              {t("publish")}
-            </Button>
-          </div>
-        </CardBody>
-      </form>
-    </Card>
-  );
-}
-
-export function ModuleAvailabilityToggle({
-  moduleKey,
-  available,
-  disabled,
-}: {
-  moduleKey: string;
-  available: boolean;
-  disabled: boolean;
-}) {
-  const { run, pending } = useAction();
-  return (
-    <Switch
-      checked={available}
-      disabled={disabled || pending}
-      onCheckedChange={(v) => void run(() => updateModuleRegistry(moduleKey, { is_available: v }))}
-      aria-label={moduleKey}
-    />
-  );
-}
-
-/* -------------------------------- Billing --------------------------------- */
-
-type Line = { description: string; quantity: string; unit_price: string; discount_amount: string; tax_rate: string };
-
-export function InvoiceBuilder({
-  organizations,
-  defaultOrg,
-}: {
-  organizations: (Option & { currency: string })[];
-  defaultOrg?: string;
-}) {
-  const t = useTranslations("admin");
-  const tc = useTranslations("common");
-  const tq = useTranslations("quotations");
-  const router = useRouter();
-  const lp = useLocalePath();
-  const { run, pending } = useAction();
-  const [org, setOrg] = useState(defaultOrg ?? organizations[0]?.value ?? "");
-  const currency = organizations.find((o) => o.value === org)?.currency ?? "AED";
-  const [dates, setDates] = useState(() => ({
-    issue_date: isoDatePlusDays(0),
-    due_date: isoDatePlusDays(14),
-    notes: "",
-  }));
-  const [lines, setLines] = useState<Line[]>([
-    { description: "", quantity: "1", unit_price: "0", discount_amount: "0", tax_rate: "5" },
-  ]);
-  const totals = useMemo(() => {
-    try {
-      return computeInvoice(
-        lines.map((l) => ({
-          quantity: l.quantity || "0",
-          unitPrice: l.unit_price || "0",
-          discountAmount: l.discount_amount || "0",
-          taxRate: l.tax_rate || "0",
-        })),
-      );
-    } catch {
-      return null;
-    }
-  }, [lines]);
-  const setLine = (i: number, k: keyof Line, v: string) =>
-    setLines((s) => s.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
-  const submit = (issue: boolean) =>
-    void run(() => saveInvoice({ organization_id: org, currency, ...dates, issue, items: lines }), {
-      onSuccess: (d) => router.push(lp(`/admin/billing/${d.id}`)),
-    });
-  return (
-    <Card>
-      <CardBody className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <FormField label={t("organization")} required>
-            <Select value={org} onChange={(e) => setOrg(e.target.value)} options={organizations} />
-          </FormField>
-          <FormField label={tq("issueDate")}>
-            <Input
-              type="date"
-              value={dates.issue_date}
-              onChange={(e) => setDates((d) => ({ ...d, issue_date: e.target.value }))}
-            />
-          </FormField>
-          <FormField label={t("dueDate")}>
-            <Input
-              type="date"
-              value={dates.due_date}
-              onChange={(e) => setDates((d) => ({ ...d, due_date: e.target.value }))}
-            />
-          </FormField>
-        </div>
-        <div className="space-y-2">
-          {lines.map((l, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_80px_120px_110px_80px_auto]">
-              <Input
-                placeholder={tc("description")}
-                value={l.description}
-                onChange={(e) => setLine(i, "description", e.target.value)}
-                aria-label={tc("description")}
-              />
-              <Input
-                type="number"
-                min="0"
-                step="any"
-                value={l.quantity}
-                onChange={(e) => setLine(i, "quantity", e.target.value)}
-                aria-label={tq("quantity")}
-              />
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={l.unit_price}
-                onChange={(e) => setLine(i, "unit_price", e.target.value)}
-                aria-label={tq("unitPrice")}
-              />
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={l.discount_amount}
-                onChange={(e) => setLine(i, "discount_amount", e.target.value)}
-                aria-label={tq("discount")}
-              />
-              <Input
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={l.tax_rate}
-                onChange={(e) => setLine(i, "tax_rate", e.target.value)}
-                aria-label={tq("tax")}
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={lines.length === 1}
-                aria-label={tc("remove")}
-                onClick={() => setLines((s) => s.filter((_, j) => j !== i))}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setLines((s) => [
-                ...s,
-                { description: "", quantity: "1", unit_price: "0", discount_amount: "0", tax_rate: "5" },
-              ])
-            }
-          >
-            <Plus />
-            {tq("addItem")}
-          </Button>
-        </div>
-        <FormField label={tc("notes")}>
-          <Textarea rows={2} value={dates.notes} onChange={(e) => setDates((d) => ({ ...d, notes: e.target.value }))} />
-        </FormField>
-        {totals ? (
-          <dl className="ms-auto w-full max-w-xs space-y-1 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted">{tq("subtotal")}</dt>
-              <dd className="tabular">
-                {currency} {totals.subtotal}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">{tq("tax")}</dt>
-              <dd className="tabular">
-                {currency} {totals.tax}
-              </dd>
-            </div>
-            <div className="flex justify-between font-semibold">
-              <dt>{tc("total")}</dt>
-              <dd className="tabular">
-                {currency} {totals.total}
-              </dd>
-            </div>
-          </dl>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" loading={pending} disabled={!org} onClick={() => submit(false)}>
-            {tc("save")}
-          </Button>
-          <Button loading={pending} disabled={!org} onClick={() => submit(true)}>
-            {t("issue")}
-          </Button>
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
-
-export function InvoiceActions({
-  invoiceId,
-  status,
-  balance,
-  currency,
-}: {
-  invoiceId: string;
-  status: string;
-  balance: number;
-  currency: string;
-}) {
-  const t = useTranslations("admin");
-  const tc = useTranslations("common");
-  const { run, pending } = useAction();
-  const [open, setOpen] = useState<"pay" | "credit" | "void" | null>(null);
-  const [f, setF] = useState({
-    amount: String(balance),
-    method: "bank_transfer",
-    reference: "",
-    paid_on: new Date().toISOString().slice(0, 10),
-    notes: "",
-    reason: "",
-  });
-  const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }));
-  const open_ = ["issued", "partially_paid", "overdue"].includes(status);
-  return (
-    <div className="flex flex-wrap gap-2">
-      {status === "draft" ? (
-        <Button size="sm" loading={pending} onClick={() => void run(() => setInvoiceStatus(invoiceId, "issue"))}>
-          {t("issue")}
-        </Button>
-      ) : null}
-      {open_ ? (
-        <Button size="sm" onClick={() => setOpen("pay")}>
-          {t("recordPayment")}
-        </Button>
-      ) : null}
-      {open_ ? (
-        <Button size="sm" variant="outline" onClick={() => setOpen("credit")}>
-          {t("addCredit")}
-        </Button>
-      ) : null}
-      {status !== "void" && status !== "paid" ? (
-        <Button size="sm" variant="danger-outline" onClick={() => setOpen("void")}>
-          {t("void")}
-        </Button>
-      ) : null}
-      <Modal
-        open={open !== null}
-        onOpenChange={(o) => !o && setOpen(null)}
-        size="sm"
-        title={open === "pay" ? t("recordPayment") : open === "credit" ? t("addCredit") : t("void")}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setOpen(null)}>
-              {tc("cancel")}
-            </Button>
-            <Button
-              loading={pending}
-              variant={open === "void" ? "danger" : "primary"}
-              onClick={() => {
-                const done = { onSuccess: () => setOpen(null) };
-                if (open === "pay") void run(() => recordPayment(invoiceId, f), done);
-                else if (open === "credit") void run(() => addCredit(invoiceId, Number(f.amount), f.reason), done);
-                else void run(() => setInvoiceStatus(invoiceId, "void", f.reason), done);
-              }}
-            >
-              {tc("confirm")}
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-3">
-          {open !== "void" ? (
-            <FormField label={`${tc("amount")} (${currency}) · ${t("balanceDue")} ${balance.toFixed(2)}`}>
-              <Input
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={balance}
-                value={f.amount}
-                onChange={(e) => set("amount", e.target.value)}
-              />
-            </FormField>
-          ) : null}
-          {open === "pay" ? (
-            <>
-              <FormField label={t("paymentMethod")}>
-                <Select
-                  value={f.method}
-                  onChange={(e) => set("method", e.target.value)}
-                  options={["bank_transfer", "card", "cash", "cheque", "other"].map((m) => ({
-                    value: m,
-                    label: m.replace("_", " "),
-                  }))}
-                />
-              </FormField>
-              <FormField label={t("reference")}>
-                <Input value={f.reference} onChange={(e) => set("reference", e.target.value)} />
-              </FormField>
-              <FormField label={t("paidOn")}>
-                <Input type="date" value={f.paid_on} onChange={(e) => set("paid_on", e.target.value)} />
-              </FormField>
-            </>
-          ) : (
-            <FormField label={tc("reason")} required>
-              <Textarea rows={3} value={f.reason} onChange={(e) => set("reason", e.target.value)} />
-            </FormField>
-          )}
-        </div>
-      </Modal>
-    </div>
-  );
-}
-
 /* ------------------------------ Staff & ops ------------------------------- */
 
 export function PlatformUserControls({
@@ -1200,16 +662,6 @@ export function PlatformUserControls({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-export function RetryJobButton({ jobId }: { jobId: string }) {
-  const t = useTranslations("admin");
-  const { run, pending } = useAction();
-  return (
-    <Button size="xs" variant="outline" loading={pending} onClick={() => void run(() => retryJob(jobId))}>
-      {t("retry")}
-    </Button>
   );
 }
 

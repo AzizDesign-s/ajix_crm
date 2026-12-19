@@ -1,0 +1,50 @@
+/* Only the platform wrapper and its local preview opt into the configurable chrome. */
+.platform-brand-scope[data-platform-primary="custom"] {
+  --platform-primary-visible: var(--platform-primary-light);
+  --platform-hover-mix: #000;
+  --primary: var(--platform-primary-visible);
+  --primary-hover: color-mix(in srgb, var(--platform-primary-visible) 86%, var(--platform-hover-mix));
+  --ring: var(--platform-primary-visible);
+  --sidebar-active-foreground: var(--platform-primary-visible);
+}
+.platform-brand-scope[data-platform-accent="custom"] {
+  --platform-accent-visible: var(--platform-accent-light);
+  --accent-500: var(--platform-accent-visible);
+}
+.dark .platform-brand-scope[data-platform-primary="custom"] {
+  --platform-primary-visible: var(--platform-primary-dark);
+  --platform-hover-mix: #fff;
+}
+.dark .platform-brand-scope[data-platform-accent="custom"] {
+  --platform-accent-visible: var(--platform-accent-dark);
+}
+.platform-brand-scope:is([data-platform-primary="custom"], [data-platform-accent="custom"]) {
+  --brand-mark-gradient: linear-gradient(
+    145deg,
+    var(--platform-primary-visible, var(--brand-600)),
+    color-mix(in srgb, var(--platform-accent-visible, var(--feature-panel-deep)) 31%, var(--feature-panel-deep))
+  );
+}
+
+/* Unlike admin chrome, the nested preview must not inherit saved custom colors after clearing a field. */
+.platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"]) {
+  --platform-primary-visible: initial;
+  --primary: #2451bb;
+  --primary-hover: #1a3e99;
+}
+.dark .platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"]) {
+  --primary: #92baff;
+  --primary-hover: #b5d2ff;
+}
+.platform-brand-scope[data-brand-preview]:not([data-platform-accent="custom"]) {
+  --platform-accent-visible: initial;
+  --accent-500: #0ea5e9;
+}
+.platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"], [data-platform-accent="custom"]) {
+  --brand-mark-gradient: linear-gradient(145deg, var(--brand-600), var(--feature-panel-deep));
+}
+
+/* The brand accent remains visible in the chrome even when a custom logo replaces the mark. */
+.platform-brand-scope[data-platform-accent="custom"] nav[aria-label="Main"] a[aria-current="page"] {
+  border-inline-start: 2px solid var(--platform-accent-visible);
+}

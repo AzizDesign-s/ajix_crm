@@ -12,7 +12,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!(await getAccessSummary())) return jsonError(401, "unauthorized", "Sign in required", requestId);
   const locale = new URL(request.url).searchParams.get("locale") === "ar" ? "ar" : "en";
   // Access is enforced by RLS inside buildInvoicePdf (billing staff, or customer admins for issued invoices).
-  const pdf = await buildInvoicePdf(id, locale);
+  const pdf = await buildInvoicePdf(id, locale).catch(() => undefined);
+  if (pdf === undefined)
+    return jsonError(503, "invoice_unavailable", "Could not load the complete invoice. Please try again.", requestId);
   if (!pdf) return jsonError(404, "not_found", "Invoice not found", requestId);
   return new NextResponse(new Uint8Array(pdf.buffer), {
     headers: {
