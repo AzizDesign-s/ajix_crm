@@ -74,6 +74,13 @@
   --chart-5: #f59e0b;
   --chart-6: #ef4444;
   --brand-gradient: linear-gradient(135deg, var(--brand-800), var(--brand-600) 55%, var(--accent-500));
+  --ajix-toggle-gradient-bright: linear-gradient(
+    209.295deg,
+    #22d3ee 4.4632%,
+    var(--brand-600) 54.554%,
+    #4f46e5 95.537%
+  );
+  --ajix-toggle-gradient-dark: linear-gradient(-28.61deg, #01040e 0%, #031032 100%);
   --brand-mark-gradient: linear-gradient(145deg, var(--brand-600), var(--feature-panel-deep));
   --auth-panel-gradient:
     radial-gradient(ellipse at 84% 5%, var(--feature-panel), transparent 62%), var(--feature-panel-deep);

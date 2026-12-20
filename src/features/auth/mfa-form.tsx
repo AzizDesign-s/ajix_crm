@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { getBrowserClient } from "@/lib/supabase/browser";
+import s from "./login-form.module.css";
 
 type Mode =
   | { kind: "loading" }
@@ -90,10 +92,12 @@ export function MfaForm({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <p className={s.eyebrow}>{t("signInPanel.portal")}</p>
+      <h1 className={s.title}>
         {mode.kind === "setup" || mode.kind === "ready" ? t("mfaSetupTitle") : t("mfaVerifyTitle")}
+        <span aria-hidden="true">.</span>
       </h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className={s.subtitle}>
         {mode.kind === "ready"
           ? t("mfaStartSubtitle")
           : mode.kind === "setup"
@@ -106,8 +110,9 @@ export function MfaForm({
         {mode.kind === "ready" ? (
           <>
             {error ? <Alert tone="danger">{error}</Alert> : null}
-            <Button type="button" className="w-full" size="lg" loading={pending} onClick={enroll}>
-              {t("mfaStart")}
+            <Button type="button" className={s.signIn} size="lg" loading={pending} onClick={enroll}>
+              <span>{t("mfaStart")}</span>
+              {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
             </Button>
           </>
         ) : null}
@@ -130,20 +135,23 @@ export function MfaForm({
             }}
           >
             {error ? <Alert tone="danger">{error}</Alert> : null}
-            <FormField label={t("mfaCode")} required>
-              <Input
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                className="text-center font-mono text-lg tracking-[0.5em]"
-                dir="ltr"
-                autoFocus
-              />
-            </FormField>
-            <Button type="submit" className="w-full" size="lg" loading={pending} disabled={code.length !== 6}>
-              {t("verify")}
+            <div className={s.field}>
+              <FormField label={t("mfaCode")} required>
+                <Input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="\d{6}"
+                  className={`${s.control} ${s.mfaCode}`}
+                  dir="ltr"
+                  autoFocus
+                />
+              </FormField>
+            </div>
+            <Button type="submit" className={s.signIn} size="lg" loading={pending} disabled={code.length !== 6}>
+              <span>{t("verify")}</span>
+              {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
             </Button>
           </form>
         ) : null}

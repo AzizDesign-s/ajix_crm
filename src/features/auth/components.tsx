@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import s from "./login-form.module.css";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -24,15 +24,34 @@ export function LoginForm({ next, admin }: { next?: string; admin?: boolean }) {
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
-  const { error, setError, pending, start } = useFormState();
+  const { error, setError, fieldErrors, setFieldErrors, pending, start } = useFormState();
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setError(null);
+    setFieldErrors({});
     start(async () => {
       const result = await signInAction({ email: form.get("email"), password: form.get("password"), next });
-      if (!result.ok) return setError(result.error);
+      if (!result.ok) {
+        if (result.code === "validation" && result.fieldErrors) {
+          setFieldErrors({
+            ...(result.fieldErrors.email ? { email: t("signInPanel.emailHelp") } : {}),
+            ...(result.fieldErrors.password ? { password: t("signInPanel.passwordHelp") } : {}),
+          });
+          return;
+        }
+        setError(
+          result.code === "invalid_credentials"
+            ? t("invalidCredentials")
+            : result.code === "rate_limited"
+              ? t("tooManyAttempts")
+              : result.code === "unconfirmed"
+                ? t("signInPanel.verifyEmailHelp")
+                : t("signInPanel.genericError"),
+        );
+        return;
+      }
       router.push(`/${locale}${result.data.redirect}`);
       router.refresh();
     });
@@ -40,36 +59,57 @@ export function LoginForm({ next, admin }: { next?: string; admin?: boolean }) {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">{t("loginTitle")}</h1>
-      <p className="mt-1 text-sm text-muted">{admin ? t("adminLoginSubtitle") : t("loginSubtitle")}</p>
-      <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
+      <p className={s.eyebrow}>{t("signInPanel.portal")}</p>
+      <h1 className={s.title}>
+        {t("loginTitle")}
+        <span aria-hidden="true">.</span>
+      </h1>
+      <p className={s.subtitle}>{admin ? t("adminLoginSubtitle") : t("loginSubtitle")}</p>
+      <form onSubmit={onSubmit} className={s.form} noValidate>
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <div className={s.floating}>
-          <FormField label={tc("email")} required>
-            <Input className={s.control} name="email" type="email" autoComplete="email" dir="ltr" placeholder=" " />
+        <div className={s.field}>
+          <FormField label={tc("email")} error={fieldErrors.email} required>
+            <Input
+              className={s.control}
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="name@company.com"
+            />
           </FormField>
           <span className={s.fieldIcon} aria-hidden="true">
             <Mail size={17} />
           </span>
         </div>
-        <div className={s.floating}>
-          <FormField label={t("password")} required>
-            <PasswordInput className={s.control} name="password" autoComplete="current-password" placeholder=" " />
+        <div className={s.field}>
+          <FormField label={t("password")} error={fieldErrors.password} required>
+            <PasswordInput
+              className={s.control}
+              name="password"
+              autoComplete="current-password"
+              placeholder={t("signInPanel.passwordPlaceholder")}
+            />
           </FormField>
           <span className={s.fieldIcon} aria-hidden="true">
             <LockKeyhole size={17} />
           </span>
         </div>
-        <div className="flex justify-end">
+        <div className={s.recovery}>
           <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
             {t("forgotPassword")}
           </Link>
         </div>
-        <Button type="submit" className={`h-11 w-full ${s.signIn}`} size="lg" loading={pending}>
-          {pending ? t("signingIn") : t("signIn")}
+        <Button type="submit" className={s.signIn} size="lg" loading={pending}>
+          <span>{pending ? t("signingIn") : t("signIn")}</span>
           {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
         </Button>
       </form>
+      <div className={s.securityDivider}>{t("signInPanel.footer")}</div>
+      <div className={s.securityNote}>
+        <ShieldCheck size={18} aria-hidden="true" />
+        <p>{t("signInPanel.accessNote")}</p>
+      </div>
     </>
   );
 }
@@ -81,15 +121,19 @@ export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">{t("forgotTitle")}</h1>
-      <p className="mt-1 text-sm text-muted">{t("forgotSubtitle")}</p>
+      <p className={s.eyebrow}>{t("signInPanel.portal")}</p>
+      <h1 className={s.title}>
+        {t("forgotTitle")}
+        <span aria-hidden="true">.</span>
+      </h1>
+      <p className={s.subtitle}>{t("forgotSubtitle")}</p>
       {sent ? (
         <Alert tone="success" className="mt-8">
           {t("resetSent")}
         </Alert>
       ) : (
         <form
-          className="mt-8 space-y-4"
+          className={s.form}
           onSubmit={(e) => {
             e.preventDefault();
             const email = new FormData(e.currentTarget).get("email");
@@ -101,15 +145,28 @@ export function ForgotPasswordForm() {
           }}
         >
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <FormField label={tc("email")} required>
-            <Input name="email" type="email" autoComplete="email" dir="ltr" />
-          </FormField>
-          <Button type="submit" className="h-11 w-full" size="lg" loading={pending}>
-            {t("sendResetLink")}
+          <div className={s.field}>
+            <FormField label={tc("email")} required>
+              <Input
+                className={s.control}
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="name@company.com"
+              />
+            </FormField>
+            <span className={s.fieldIcon} aria-hidden="true">
+              <Mail size={17} />
+            </span>
+          </div>
+          <Button type="submit" className={s.signIn} size="lg" loading={pending}>
+            <span>{t("sendResetLink")}</span>
+            {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
           </Button>
         </form>
       )}
-      <p className="mt-6 text-center text-sm">
+      <p className="mt-6 text-start text-sm">
         <Link href="/login" className="font-medium text-primary hover:underline">
           {t("backToLogin")}
         </Link>
@@ -169,7 +226,9 @@ export function AcceptInviteForm({
   token,
   invitation,
   signedInEmail,
+  useFragment = false,
 }: {
+  useFragment?: boolean;
   token: string;
   invitation: { email: string; full_name: string | null; organization_name: string | null; role_name: string };
   signedInEmail: string | null;
@@ -230,10 +289,16 @@ export function AcceptInviteForm({
             </Button>
             <p className="text-center text-xs text-muted">
               <Link
-                href={`/login?next=${encodeURIComponent(`/accept-invite?token=${token}`)}`}
+                href={useFragment ? "/login" : `/login?next=${encodeURIComponent(`/accept-invite?token=${token}`)}`}
+                target={useFragment ? "_blank" : undefined}
+                rel={useFragment ? "noopener noreferrer" : undefined}
                 className="text-primary hover:underline"
               >
-                {t("inviteSignInInstead")}
+                {useFragment
+                  ? locale === "ar"
+                    ? "هل لديك حساب؟ سجّل الدخول في علامة تبويب جديدة ثم حدّث هذه الصفحة."
+                    : "Already have an account? Sign in in a new tab, then refresh this page."
+                  : t("inviteSignInInstead")}
               </Link>
             </p>
           </form>

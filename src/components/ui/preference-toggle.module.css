@@ -1,0 +1,90 @@
+.toggle {
+  display: inline-grid;
+  flex: none;
+  min-block-size: 2.75rem;
+  min-inline-size: 4.125rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.track {
+  --art-scale: 1.25;
+  --art-anchor: 5.5px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: 4.125rem;
+  block-size: 2rem;
+  padding-inline: 0.55rem;
+  border-radius: 999px;
+  background: var(--ajix-toggle-gradient-dark);
+  color: #fff;
+}
+
+.toggle[data-position="end"] .track {
+  justify-content: flex-start;
+  background: var(--ajix-toggle-gradient-bright);
+}
+
+.state {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-inline-size: 1.15rem;
+  place-items: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+
+.thumb {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--art-anchor);
+  inline-size: 44px;
+  block-size: 24px;
+  pointer-events: none;
+  transform: translateY(-50%) scale(var(--art-scale));
+}
+
+.thumb img {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 2px;
+  display: block;
+  max-inline-size: none;
+}
+
+.toggle[data-position="end"] .thumb {
+  inset-inline-start: auto;
+  inset-inline-end: var(--art-anchor);
+}
+
+.toggle[data-position="end"] .thumb img {
+  inset-inline-start: 2px;
+  inset-inline-end: auto;
+}
+
+.toggle:dir(rtl) .thumb img {
+  transform: scaleX(-1);
+}
+
+@media (forced-colors: active) {
+  .track {
+    outline: 1px solid ButtonText;
+  }
+}
