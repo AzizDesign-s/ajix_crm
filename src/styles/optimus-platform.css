@@ -1,5 +1,6 @@
 /* Presentation only: scope the Optimus-style tokens to platform module content. */
 main[data-optimus-content="module"],
+main[data-optimus-signin],
 :root:has(main[data-optimus-content]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
   --opt-accent: #765507;
   --opt-accent-fill: #e6b62d;
@@ -33,6 +34,7 @@ main[data-optimus-content="module"],
 }
 
 .dark main[data-optimus-content="module"],
+.dark main[data-optimus-signin],
 .dark:has(main[data-optimus-content]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
   --opt-accent: #f2c93d;
   --opt-accent-fill: #ebb811;
@@ -221,20 +223,33 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
 }
 
 /* Optimus-style neutral field outlines, scoped away from the approved Dashboard and customer portal. */
-:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"]) {
+:is(
+  main[data-optimus-content="module"],
+  main[data-optimus-signin],
+  :root:has(main[data-optimus-content="module"]) [role="dialog"]
+) {
   --opt-field-edge: #c6cedb;
   --opt-field-hover: #9aa9bd;
   --opt-field-focus: #586d87;
   --opt-field-outline: rgb(74 94 122 / 0.18);
 }
-.dark :is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"]),
+.dark
+  :is(
+    main[data-optimus-content="module"],
+    main[data-optimus-signin],
+    :root:has(main[data-optimus-content="module"]) [role="dialog"]
+  ),
 .dark:has(main[data-optimus-content="module"]) [role="dialog"] {
   --opt-field-edge: #33405a;
   --opt-field-hover: #4c5c77;
   --opt-field-focus: #8392aa;
   --opt-field-outline: rgb(150 169 196 / 0.23);
 }
-:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+:is(
+    main[data-optimus-content="module"],
+    main[data-optimus-signin],
+    :root:has(main[data-optimus-content="module"]) [role="dialog"]
+  )
   :is(
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
     textarea,
@@ -244,7 +259,11 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
   border-color: var(--opt-field-edge);
   box-shadow: none;
 }
-:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+:is(
+    main[data-optimus-content="module"],
+    main[data-optimus-signin],
+    :root:has(main[data-optimus-content="module"]) [role="dialog"]
+  )
   :is(
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
     textarea,
@@ -253,7 +272,11 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
   ):hover:not(:disabled):not([aria-invalid="true"]) {
   border-color: var(--opt-field-hover);
 }
-:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+:is(
+    main[data-optimus-content="module"],
+    main[data-optimus-signin],
+    :root:has(main[data-optimus-content="module"]) [role="dialog"]
+  )
   :is(
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"]),
     textarea,
@@ -263,7 +286,11 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
   border-color: var(--opt-field-focus);
   box-shadow: 0 0 0 2px var(--opt-field-outline);
 }
-:is(main[data-optimus-content="module"], :root:has(main[data-optimus-content="module"]) [role="dialog"])
+:is(
+    main[data-optimus-content="module"],
+    main[data-optimus-signin],
+    :root:has(main[data-optimus-content="module"]) [role="dialog"]
+  )
   :is(input, textarea, select, button[role="combobox"])[aria-invalid="true"] {
   border-color: var(--danger);
 }

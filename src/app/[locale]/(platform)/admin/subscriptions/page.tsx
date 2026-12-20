@@ -9,10 +9,11 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
-  OptimusSortHeading,
 } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
+import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
+import { subscriptionDeadline, subscriptionDeadlineOptions } from "@/features/platform/subscription-deadlines";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -63,11 +64,31 @@ export default async function SubscriptionsPage({
   const lp = parseListParams(raw, {
     sortable: ["created_at", "current_period_end"],
     defaultSort: "current_period_end",
-    filters: ["status", "cycle"],
+    filters: ["status", "cycle", "deadline"],
   });
   const search = canViewOrg ? lp.q : "";
   const status = statuses.find((s) => s === lp.filters.status);
   const cycle = cycles.find((s) => s === lp.filters.cycle);
+  const deadline = subscriptionDeadline(lp.filters.deadline, new Date());
+  const deadlineCopy =
+    locale === "ar"
+      ? { label: "المواعيد", past: "مواعيد فاتت", "7": "خلال 7 أيام", "30": "خلال 30 يومًا", "90": "خلال 90 يومًا" }
+      : {
+          label: "Renewal, trial, or grace deadline",
+          past: "Deadline passed",
+          "7": "Next 7 days",
+          "30": "Next 30 days",
+          "90": "Next 90 days",
+        };
+  const savedQuery = buildQueryString(
+    {},
+    {
+      status,
+      cycle,
+      order: sort === "latest" || sort === "newest" ? sort : undefined,
+      deadline: deadline?.key,
+    },
+  );
   const db = await createClient();
   const relation = search ? "organizations!inner(name)" : "organizations(name)";
   let query = db
@@ -87,6 +108,7 @@ export default async function SubscriptionsPage({
   if (search) query = query.ilike("organizations.name", "%" + escapeSearch(search) + "%");
   if (status) query = query.eq("status", status);
   if (cycle) query = query.eq("billing_cycle", cycle);
+  if (deadline) query = query.or(deadline.filter);
   const { data, count, error } = await query;
   const rows = (data ?? []) as unknown as Row[];
   if (lp.page > 1 && (error?.code === "PGRST103" || (!error && (count ?? 0) > 0 && rows.length === 0))) {
@@ -97,7 +119,7 @@ export default async function SubscriptionsPage({
     }
     redirect("/" + locale + path + (next.size ? "?" + next.toString() : ""));
   }
-  const filtered = Boolean(search || status || cycle);
+  const filtered = Boolean(search || status || cycle || deadline);
   const orgs = (
     <Link href="/admin/organizations" className={buttonClass("outline")}>
       {c.viewOrganizations}
@@ -125,6 +147,11 @@ export default async function SubscriptionsPage({
         },
         { key: "cycle", label: c.billingCycle, options: cycles.map((value) => ({ value, label: cycleLabels[value] })) },
         {
+          key: "deadline",
+          label: deadlineCopy.label,
+          options: subscriptionDeadlineOptions.map((value) => ({ value, label: deadlineCopy[value] })),
+        },
+        {
           key: "order",
           label: c.sort,
           options: [
@@ -142,8 +169,16 @@ export default async function SubscriptionsPage({
         area="subscriptions"
         title={tn("subscriptions")}
         description={c.subscriptionsIntro}
-        actions={canViewOrg ? orgs : undefined}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {canViewOrg ? orgs : null}
+            <Link href="/admin/automation" className={buttonClass("outline")}>
+              {locale === "ar" ? "معاينة الأتمتة" : "Automation preview"}
+            </Link>
+          </div>
+        }
       />
+      <PlatformSavedViews area="subscriptions" query={savedQuery} scopeKey={access.userId} locale={locale} />
       <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>
         {!error && !rows.length ? <div className="p-4">{toolbar}</div> : null}
         {error ? (
@@ -174,6 +209,7 @@ export default async function SubscriptionsPage({
           <>
             <OptimusTable
               id="commercial-subscriptions"
+              sync={{ table: "subscriptions", account: access.userId }}
               toolbar={toolbar}
               columns={[
                 { key: "workspace", label: headers[0], required: true },
@@ -184,15 +220,11 @@ export default async function SubscriptionsPage({
                   key: "date",
                   label: headers[4],
                   className: "whitespace-nowrap",
-                  heading: (
-                    <OptimusSortHeading
-                      label={headers[4]}
-                      direction={sort === "latest" ? "desc" : sort === "newest" ? undefined : "asc"}
-                      href={
-                        path + buildQueryString(raw, { order: sort === "latest" ? "earliest" : "latest", page: null })
-                      }
-                    />
-                  ),
+                  sort: {
+                    direction: sort === "latest" ? "desc" : sort === "newest" ? undefined : "asc",
+                    href:
+                      path + buildQueryString(raw, { order: sort === "latest" ? "earliest" : "latest", page: null }),
+                  },
                 },
                 { key: "actions", label: headers[5], required: true },
               ]}

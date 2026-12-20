@@ -152,9 +152,14 @@ export default async function InvoiceDetail({
           {inv.void_reason}
         </Alert>
       ) : null}
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <Card>
-          <div className="overflow-x-auto">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="min-w-0">
+          <div
+            className="max-w-full overflow-x-auto focus-visible:outline"
+            role="region"
+            aria-label={tq("lineItems")}
+            tabIndex={0}
+          >
             <table className="w-full text-sm">
               <thead className="bg-surface-muted/60 text-xs text-muted">
                 <tr>
@@ -213,7 +218,7 @@ export default async function InvoiceDetail({
             </dl>
           </CardBody>
         </Card>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader title={tc("details")} />
             <CardBody className="space-y-4">

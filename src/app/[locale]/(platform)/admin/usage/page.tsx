@@ -1,3 +1,6 @@
+import { WorkspaceUsageHistory } from "@/features/platform/workspace-usage-history";
+import { usageWorkspaceId } from "@/features/platform/workspace-usage-history-model";
+import { UsageExport } from "@/features/platform/usage-export";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
@@ -95,6 +98,7 @@ export default async function UsagePage({
   ]);
   const c = platformUsageCopy(locale);
   const lp = usageListParams(sp);
+  const historyWorkspace = usageWorkspaceId.safeParse(sp.workspace);
   const client = await createClient();
   const [{ data, error }, historyResult] = await Promise.all([
     client.rpc("platform_usage_limits", {
@@ -158,7 +162,40 @@ export default async function UsagePage({
           id="usage-limits"
           columns={columns}
           labels={{ ...labels, empty: report.data.total ? c.outOfPage : c.empty }}
-          toolbar={toolbar}
+          toolbar={
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1">{toolbar}</div>
+              {report.data.rows.length > 0 ? (
+                <UsageExport
+                  label={locale === "ar" ? "تصدير الصفحة الحالية (CSV)" : "Export current page (CSV)"}
+                  rows={[
+                    [
+                      c.workspace,
+                      tc("status"),
+                      c.currentPlan,
+                      c.seats,
+                      locale === "ar" ? "حد المقاعد" : "Seat limit",
+                      locale === "ar" ? "التخزين المستخدم (بايت)" : "Storage used (bytes)",
+                      locale === "ar" ? "حد التخزين (بايت)" : "Storage limit (bytes)",
+                      c.quotaStatus,
+                      c.timing + " (UTC)",
+                    ],
+                    ...report.data.rows.map((row) => [
+                      row.name,
+                      ta("orgStatus." + row.workspace_status),
+                      row.subscription_status ? ta("subStatus." + row.subscription_status) : c.noPlan,
+                      row.active_seats,
+                      row.seat_limit,
+                      row.storage_used_bytes,
+                      row.storage_limit_bytes,
+                      c.states[row.usage_status],
+                      report.data.measured_at,
+                    ]),
+                  ]}
+                />
+              ) : null}
+            </div>
+          }
           rows={report.data.rows.map((row) => ({
             key: row.id,
             cells: {
@@ -166,6 +203,12 @@ export default async function UsagePage({
                 <>
                   <Link href={"/admin/organizations/" + row.id} className="font-semibold hover:underline">
                     {row.name}
+                  </Link>
+                  <Link
+                    href={path + buildQueryString(sp, { workspace: row.id }) + "#workspace-history"}
+                    className="block text-xs text-primary hover:underline"
+                  >
+                    {locale === "ar" ? "سجل مساحة العمل" : "Workspace history"}
                   </Link>
                   <div className="text-xs font-normal text-muted">
                     <bdi>{row.slug}</bdi> · {ta("orgStatus." + row.workspace_status)}
@@ -220,6 +263,7 @@ export default async function UsagePage({
           }
         />
       )}
+      {historyWorkspace.success ? <WorkspaceUsageHistory orgId={historyWorkspace.data} locale={locale} /> : null}
       <Card className="mt-4">
         <CardHeader title={c.historyTitle} description={c.historyScope} />
         {historyResult.error || !history.success ? (

@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  ArrowDown,
+  ArrowDownUp,
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Columns3,
@@ -11,14 +14,24 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useLocale } from "next-intl";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+import { Link } from "@/i18n/navigation";
 import { reorderOptimusColumns, resolveOptimusColumns } from "./optimus-table-model";
+import { syncOptimusTable } from "./optimus-table-sync-action";
+import { preferredTableLayout, type OptimusSyncTable } from "./optimus-table-sync-model";
 import styles from "./optimus-table.module.css";
 
-type Column = { key: string; label: string; className?: string; required?: boolean; heading?: ReactNode };
+type Column = {
+  key: string;
+  label: string;
+  className?: string;
+  required?: boolean;
+  heading?: ReactNode;
+  sort?: { href: string; direction?: "asc" | "desc" };
+};
 type Row = { key: string; cells: Record<string, ReactNode> };
 type Labels = { columns: string; reset: string; empty: string };
 type Preferences = { order: string[]; hidden: string[]; pinned?: string | null };
@@ -60,6 +73,8 @@ export function OptimusTable({
   labels,
   toolbar,
   footer,
+  emptyState,
+  sync,
 }: {
   id: string;
   columns: Column[];
@@ -67,15 +82,62 @@ export function OptimusTable({
   labels: Labels;
   toolbar?: ReactNode;
   footer?: ReactNode;
+  emptyState?: ReactNode;
+  sync?: { table: OptimusSyncTable; account: string };
 }) {
   const rtl = useLocale() === "ar";
-  const key = "ajix-table-columns:v1:" + id;
-  const raw = useSyncExternalStore(
+  const legacyKey = "ajix-table-columns:v1:" + id;
+  const key = sync ? "ajix-table-columns:v2:" + sync.table + ":" + sync.account : legacyKey;
+  const table = sync?.table;
+  const [syncResult, setSyncResult] = useState<{ key: string; result: Awaited<ReturnType<typeof syncOptimusTable>> }>();
+  const cloud = syncResult?.key === key ? syncResult.result : undefined;
+  const [syncNotice, setSyncNotice] = useState("");
+  const [syncPending, beginSync] = useTransition();
+  useEffect(() => {
+    if (!table) return;
+    let active = true;
+    void syncOptimusTable(table).then(
+      (result) => {
+        if (active) setSyncResult({ key, result });
+      },
+      () => {
+        if (active) setSyncResult({ key, result: { state: "error" } });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [table, key]);
+
+  const browser = useSyncExternalStore(
     subscribe,
     () => readPreferences(key),
     () => "",
   );
+  const legacy = useSyncExternalStore(
+    subscribe,
+    () => (sync ? readPreferences(legacyKey) : ""),
+    () => "",
+  );
+  const raw = preferredTableLayout(browser, legacy, cloud?.state === "ready" ? cloud.data : undefined);
   const { order, hidden, all, pinned } = resolveOptimusColumns(columns, raw);
+  const syncCopy = rtl
+    ? {
+        save: "مزامنة الأعمدة",
+        hint: "تبقى تغييرات الأعمدة في هذا المتصفح حتى تختار مزامنتها.",
+        local: "مزامنة الأعمدة غير مهيأة؛ التغييرات محلية.",
+        saved: "تمت مزامنة الأعمدة.",
+        error: "تعذّرت مزامنة الأعمدة؛ إعدادات هذا المتصفح محفوظة.",
+        conflict: "تغيّرت الأعمدة على جهاز آخر. راجع عرضك قبل المزامنة مجددًا.",
+      }
+    : {
+        save: "Sync columns across devices",
+        hint: "Column changes stay on this browser until you sync them.",
+        local: "Column sync is not configured; changes stay on this browser.",
+        saved: "Columns synced.",
+        error: "Couldn't sync columns; browser changes are unchanged.",
+        conflict: "Columns changed on another device. Review your layout before syncing again.",
+      };
   const displayed = pinned ? [pinned, ...order.filter((name) => name !== pinned)] : order;
   const visible = displayed.filter((name) => !hidden.has(name)).map((name) => all.get(name)!);
   const dragging = useRef<{ source: string; pointer: number; y: number } | null>(null);
@@ -273,6 +335,66 @@ export function OptimusTable({
             <RotateCcw aria-hidden />
             {labels.reset}
           </Button>
+          {table ? (
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-xs text-muted">
+                {cloud?.state === "unconfigured"
+                  ? syncCopy.local
+                  : cloud?.state === "error"
+                    ? syncCopy.error
+                    : syncCopy.hint}
+              </p>
+              {cloud?.state === "ready" ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={syncPending}
+                  disabled={syncPending}
+                  onClick={() => {
+                    setSyncNotice("");
+                    beginSync(async () => {
+                      try {
+                        const result = await syncOptimusTable(table, {
+                          revision: cloud.data.revision,
+                          layout: { order, hidden: [...hidden], pinned },
+                        });
+                        if (result.state === "conflict") {
+                          setSyncResult({ key, result: await syncOptimusTable(table) });
+                          setSyncNotice(syncCopy.conflict);
+                          return;
+                        }
+                        if (result.state !== "ready") {
+                          setSyncNotice(syncCopy.error);
+                          return;
+                        }
+                        setSyncResult({ key, result });
+                        if (readPreferences(key) === browser) {
+                          try {
+                            localStorage.removeItem(key);
+                            memory.delete(key);
+                            window.dispatchEvent(new Event(eventName));
+                          } catch {
+                            /* Keep this browser's view intact. */
+                          }
+                        }
+                        setSyncNotice(syncCopy.saved);
+                      } catch {
+                        setSyncNotice(syncCopy.error);
+                      }
+                    });
+                  }}
+                >
+                  {syncCopy.save}
+                </Button>
+              ) : null}
+              {syncNotice ? (
+                <p role="status" className="text-xs text-muted">
+                  {syncNotice}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </Popover>
       </div>
       <div
@@ -289,9 +411,32 @@ export function OptimusTable({
                 <th
                   key={column.key}
                   scope="col"
+                  aria-sort={
+                    column.sort?.direction === "asc"
+                      ? "ascending"
+                      : column.sort?.direction === "desc"
+                        ? "descending"
+                        : undefined
+                  }
                   className={cn(column.className, column.key === pinned && styles.pinned)}
                 >
-                  {column.heading ?? column.label}
+                  {column.sort ? (
+                    <Link
+                      href={column.sort.href}
+                      className="inline-flex items-center gap-1 rounded-md hover:text-primary"
+                    >
+                      {column.label}
+                      {column.sort.direction === "asc" ? (
+                        <ArrowUp aria-hidden className="size-3.5" />
+                      ) : column.sort.direction === "desc" ? (
+                        <ArrowDown aria-hidden className="size-3.5" />
+                      ) : (
+                        <ArrowDownUp aria-hidden className="size-3.5" />
+                      )}
+                    </Link>
+                  ) : (
+                    (column.heading ?? column.label)
+                  )}
                 </th>
               ))}
             </tr>
@@ -320,7 +465,7 @@ export function OptimusTable({
             ) : (
               <tr>
                 <td colSpan={Math.max(visible.length, 1)} className={styles.empty}>
-                  {labels.empty}
+                  {emptyState ?? labels.empty}
                 </td>
               </tr>
             )}

@@ -3,10 +3,17 @@ import { useState, useSyncExternalStore } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
+import { SavedViewSync } from "./saved-view-sync";
 
 type Preset = { name: string; query: string };
-const fields = new Set(["scope", "actor_type", "organization_id", "q", "from", "to"]);
-function readPresets(raw: string): Preset[] {
+const allowedFields = {
+  audit: new Set(["scope", "actor_type", "organization_id", "q", "from", "to"]),
+  organizations: new Set(["status", "sort", "dir"]),
+  billing: new Set(["status", "order", "aging"]),
+  subscriptions: new Set(["status", "cycle", "order", "deadline"]),
+};
+type ListArea = keyof typeof allowedFields;
+function readPresets(raw: string, fields: ReadonlySet<string>): Preset[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -36,8 +43,18 @@ const subscribe = (listener: () => void) => {
     window.removeEventListener("storage", listener);
   };
 };
-export function AuditSavedFilters({ query, scopeKey, locale }: { query: string; scopeKey: string; locale: string }) {
-  const key = "ajix.audit.presets." + scopeKey;
+export function PlatformSavedViews({
+  query,
+  scopeKey,
+  locale,
+  area,
+}: {
+  query: string;
+  scopeKey: string;
+  locale: string;
+  area: ListArea;
+}) {
+  const key = "ajix." + area + ".presets." + scopeKey;
   const raw = useSyncExternalStore(
     subscribe,
     () => {
@@ -49,7 +66,7 @@ export function AuditSavedFilters({ query, scopeKey, locale }: { query: string; 
     },
     () => "[]",
   );
-  const saved = readPresets(raw);
+  const saved = readPresets(raw, allowedFields[area]);
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
   const ar = locale === "ar";
@@ -97,7 +114,7 @@ export function AuditSavedFilters({ query, scopeKey, locale }: { query: string; 
       <ul className="flex flex-wrap gap-2">
         {saved.map((item) => (
           <li key={item.name} className="flex items-center gap-1">
-            <Link href={"/admin/audit" + item.query} className={buttonClass("outline", "sm")}>
+            <Link href={"/admin/" + area + item.query} className={buttonClass("outline", "sm")}>
               {item.name}
             </Link>
             <Button
@@ -128,6 +145,7 @@ export function AuditSavedFilters({ query, scopeKey, locale }: { query: string; 
       <p role="status" className="text-xs text-muted">
         {notice}
       </p>
+      <SavedViewSync key={key} area={area} query={query} locale={locale} />
     </section>
   );
 }

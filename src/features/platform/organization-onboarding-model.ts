@@ -15,7 +15,9 @@ export function subscriptionReadiness(subscription: Subscription | undefined, no
   if (!subscription) return "empty";
   if (subscription.status === "active") return "ready";
   if (subscription.status !== "trialing") return "blocked";
-  if (subscription.trial_ends_at && Date.parse(subscription.trial_ends_at) <= now) return "trialEnded";
+  const trialEnd = Date.parse(subscription.trial_ends_at ?? "");
+  if (!Number.isFinite(trialEnd)) return "blocked";
+  if (trialEnd <= now) return "trialEnded";
   return "ready";
 }
 
@@ -25,4 +27,28 @@ export function inviteReadiness(invites: OrganizationOnboardingSnapshot["invites
   if (invites.accepted > 0) return "accepted";
   if (invites.expired > 0 || invites.revoked > 0) return "inactive";
   return "empty";
+}
+
+type HandoverTask =
+  "reviewWorkspace" | "reviewPlan" | "reviewModulesTask" | "awaitOwner" | "reviewOwner" | "verifySignals";
+
+export function onboardingHandover(
+  status: string,
+  subscription: Subscription | null | undefined,
+  snapshot?: OrganizationOnboardingSnapshot,
+  now = Date.now(),
+) {
+  if (status !== "active") return { state: "outsideActive", tasks: ["reviewWorkspace"] } as const;
+  const tasks: HandoverTask[] = [];
+  if (subscription !== undefined && subscriptionReadiness(subscription ?? undefined, now) !== "ready") {
+    tasks.push("reviewPlan");
+  }
+  const modules = snapshot?.modules;
+  if (modules && modules.system + modules.additional === 0) tasks.push("reviewModulesTask");
+  const owners = snapshot?.activeOwners;
+  if (owners === 0) tasks.push(snapshot?.invites?.pending ? "awaitOwner" : "reviewOwner");
+  const unknown = subscription === undefined || !modules || owners == null;
+  const state = tasks.length ? "actionNeeded" : unknown ? "handoverUnknown" : "handoverReady";
+  if (unknown) tasks.push("verifySignals");
+  return { state, tasks } as const;
 }

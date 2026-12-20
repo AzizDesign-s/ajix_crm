@@ -1,6 +1,18 @@
 export function organizationOnboardingCopy(locale: string) {
   return locale === "ar"
     ? {
+        handover: "مراجعة تسليم مساحة العمل",
+        handoverNote: "مؤشرات آلية للمراجعة فقط؛ لا تعني اكتمال التسليم أو تعيين مهام.",
+        handoverReady: "المؤشرات الأساسية متاحة",
+        handoverUnknown: "يتعذر التحقق من بعض المؤشرات",
+        actionNeeded: "تحتاج إلى مراجعة",
+        outsideActive: "مساحة العمل غير نشطة",
+        reviewWorkspace: "راجع حالة مساحة العمل قبل متابعة التسليم.",
+        reviewPlan: "راجع الاشتراك الحالي وصلاحيته.",
+        reviewModulesTask: "راجع الوحدات الفعّالة؛ لا توجد وحدات فعّالة حالياً.",
+        awaitOwner: "تابع الدعوة المعلقة وتحقق من وجود مالك نشط بعد قبولها.",
+        reviewOwner: "تحقق من تعيين مالك نشط؛ قبول الدعوة وحده لا يكفي.",
+        verifySignals: "تحقق من المؤشرات غير المتاحة مع مسؤول لديه الصلاحيات اللازمة.",
         title: "قائمة إعداد مساحة العمل",
         description: "راجع حالة الإعداد الحالية. قبول الدعوة لا يؤكد وجود مالك نشط.",
         workspace: "حالة مساحة العمل",
@@ -26,6 +38,18 @@ export function organizationOnboardingCopy(locale: string) {
         reviewModules: "عرض الوحدات",
       }
     : {
+        handover: "Workspace handover review",
+        handoverNote: "These checks suggest next steps. They do not assign tasks or confirm a completed handover.",
+        handoverReady: "Basic checks passed",
+        handoverUnknown: "Some checks are unavailable",
+        actionNeeded: "Needs review",
+        outsideActive: "Workspace is not active",
+        reviewWorkspace: "Review the workspace status before continuing handover.",
+        reviewPlan: "Review the current subscription and its validity.",
+        reviewModulesTask: "Review module setup. No modules are currently effective.",
+        awaitOwner: "Follow up on the pending invitation and confirm an active owner after acceptance.",
+        reviewOwner: "Check that an active owner is assigned. Invitation acceptance alone is not enough.",
+        verifySignals: "Ask an authorized platform admin to verify the unavailable checks.",
         title: "Workspace onboarding checklist",
         description: "Review the current setup. An accepted invitation does not confirm an active owner.",
         workspace: "Workspace status",

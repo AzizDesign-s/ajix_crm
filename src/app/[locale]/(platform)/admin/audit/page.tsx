@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
-import { AuditSavedFilters } from "@/features/platform/audit-saved-filters";
+import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { auditActorTypes, auditQuery, auditResultSchema, auditScopes } from "@/features/platform/audit-view-model";
 import { Link } from "@/i18n/navigation";
@@ -43,7 +43,7 @@ export default async function AuditPage({
   const clearOrganization = path + buildQueryString(sp, { organization_id: null, page: null });
   const capped = query.list.from > 100000;
   const response =
-    query.invalidDate || invalidOrganization || capped
+    query.invalidFilters || query.invalidDate || invalidOrganization || capped
       ? null
       : await (await createClient()).rpc("platform_audit_read", { p: query.rpcParameters });
   const decoded = response && !response.error ? auditResultSchema.safeParse(response.data) : null;
@@ -51,6 +51,7 @@ export default async function AuditPage({
   const failed = !!response && !result;
   const platformLabel = (s: "platform" | "organization") => (s === "platform" ? c.platform : c.organizationScope);
   const resetPage = path + buildQueryString(sp, { page: null });
+  const clearInvalidFilters = path + buildQueryString({}, { organization_id: org });
   const filterQuery = buildQueryString(
     {},
     {
@@ -81,6 +82,9 @@ export default async function AuditPage({
         description={c.intro}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link href="/admin/security" className={buttonClass("outline")}>
+              {locale === "ar" ? "مركز الأمان" : "Security Center"}
+            </Link>
             <Link href="/admin/settings?tab=security" className={buttonClass("outline")}>
               {c.security}
             </Link>
@@ -115,10 +119,21 @@ export default async function AuditPage({
             {!result || (!result.rows.length && query.list.page > 1) ? (
               <div className="border-b border-border p-4">{filters}</div>
             ) : null}
-            {!query.invalidDate ? (
-              <AuditSavedFilters query={filterQuery} scopeKey={access.userId} locale={locale} />
+            {!query.invalidDate && !query.invalidFilters ? (
+              <PlatformSavedViews area="audit" query={filterQuery} scopeKey={access.userId} locale={locale} />
             ) : null}
-            {query.invalidDate ? <ErrorState title={c.invalidDate} /> : null}
+            {query.invalidFilters ? (
+              <ErrorState
+                title={locale === "ar" ? "عوامل تصفية سجل التدقيق غير صالحة" : "Invalid audit filters"}
+                action={
+                  <Link href={clearInvalidFilters} className={buttonClass("outline")}>
+                    {locale === "ar" ? "إعادة ضبط عوامل التصفية" : "Reset filters"}
+                  </Link>
+                }
+              />
+            ) : query.invalidDate ? (
+              <ErrorState title={c.invalidDate} />
+            ) : null}
             {failed ? (
               <ErrorState
                 title={c.error}
@@ -129,7 +144,9 @@ export default async function AuditPage({
                 }
               />
             ) : null}
-            {capped || (result && !result.rows.length && query.list.page > 1) ? (
+            {!query.invalidFilters &&
+            !query.invalidDate &&
+            (capped || (result && !result.rows.length && query.list.page > 1)) ? (
               <EmptyState
                 title={query.filtered || capped ? c.noResults : c.empty}
                 action={
@@ -144,7 +161,9 @@ export default async function AuditPage({
             {result && (result.rows.length || query.list.page === 1) ? (
               <OptimusTable
                 id="audit"
+                sync={{ table: "audit", account: access.userId }}
                 toolbar={filters}
+                emptyState={<EmptyState title={query.filtered || org ? c.noResults : c.empty} className="py-4" />}
                 columns={[
                   { key: "time", label: c.time, className: "whitespace-nowrap" },
                   { key: "scope", label: c.scope },

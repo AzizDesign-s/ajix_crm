@@ -1,11 +1,16 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { OptimusPackageForm } from "@/features/platform/optimus-package-form";
+import { OptimusTable } from "@/components/platform/optimus-table";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
+import {
+  OptimusCommercialHeader as PageHeader,
+  commercialTableLabels,
+} from "@/features/platform/optimus-commercial-ui";
+import { comparePackageVersions, packageComparisonFields } from "@/features/platform/package-comparison";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { PackageVersionEditor, type VersionSeed } from "@/features/platform/package-version-editor";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +28,8 @@ export default async function PackageDetail({
 }) {
   const { locale, id } = await params;
   await requirePlatform("packages.manage");
-  const view = first((await searchParams).view);
+  const query = await searchParams;
+  const view = first(query.view);
   const c = commercialCopy(locale);
   const t = await getTranslations("admin");
   const tn = await getTranslations("nav");
@@ -67,14 +73,73 @@ export default async function PackageDetail({
   const list = versions ?? [];
   const draft = list.find((v) => !v.is_published);
   const live = list.find((v) => v.id === pkg.current_version_id && v.is_published);
-  const source = draft ?? live;
+  const requestedSeed = view === "pricing" ? first(query.copyFrom) : undefined;
+  const historical =
+    requestedSeed && !draft ? list.find((version) => version.id === requestedSeed && version.is_published) : undefined;
+  const source = draft ?? historical ?? live;
   const namedModules = (modules ?? []).map((m) => ({ ...m, name: locale === "ar" ? m.name_ar || m.name : m.name }));
   const moduleLabels = new Map(namedModules.map((m) => [m.key, m.name]));
-  const seed: VersionSeed | null = source
-    ? { ...source, modules: Object.fromEntries(source.package_version_modules.map((m) => [m.module_key, m.inclusion])) }
-    : null;
+  const toSeed = (version: NonNullable<typeof source>): VersionSeed => ({
+    ...version,
+    modules: Object.fromEntries(version.package_version_modules.map((m) => [m.module_key, m.inclusion])),
+  });
+  const seed = source ? toSeed(source) : null;
+  const comparison = live && draft ? comparePackageVersions(toSeed(live), toSeed(draft)) : null;
+  const comparisonCopy =
+    locale === "ar"
+      ? {
+          title: "مقارنة المسودة بالإصدار الحالي",
+          field: "الحقل أو الوحدة",
+          noChanges: "لا توجد فروق في الإعدادات المحفوظة.",
+          currency: "العملة",
+          notes: "الملاحظات",
+        }
+      : {
+          title: "Compare draft with live version",
+          field: "Field or module",
+          noChanges: "No differences in the saved settings.",
+          currency: "Currency",
+          notes: "Notes",
+        };
+  const versionCopy =
+    locale === "ar"
+      ? {
+          use: "استخدام كنقطة بداية",
+          selected: "تم تعبئة النموذج من الإصدار المنشور",
+          notSaved: "لن يتم إنشاء مسودة حتى تحفظ التغييرات.",
+        }
+      : {
+          use: "Use as starting point",
+          selected: "Form prefilled from published version",
+          notSaved: "No draft is created until you save.",
+        };
   const price = (value: number | null, currency: string) =>
     value === null ? c.noPrice : formatCurrency(value, currency, locale);
+
+  const fieldLabels = {
+    currency: comparisonCopy.currency,
+    monthly_price: c.monthly,
+    annual_price: c.annual,
+    user_limit: t("userLimit"),
+    storage_limit_mb: t("storageLimit"),
+    trial_days: t("trialDays"),
+    notes: comparisonCopy.notes,
+  };
+  const display = (
+    v: Pick<VersionSeed, (typeof packageComparisonFields)[number]>,
+    key: (typeof packageComparisonFields)[number],
+  ) => {
+    if (key === "monthly_price" || key === "annual_price") return price(v[key], v.currency);
+    return v[key] ?? "-";
+  };
+  const moduleValue = (value: string) =>
+    value === "included"
+      ? t("included")
+      : value === "optional"
+        ? t("optionalModule")
+        : value === "none"
+          ? t("notIncluded")
+          : value;
 
   return (
     <>
@@ -103,10 +168,39 @@ export default async function PackageDetail({
           </div>
         }
       />
+      {comparison && live && draft ? (
+        <Card>
+          <CardHeader title={comparisonCopy.title} />
+          <OptimusTable
+            id="package-version-comparison"
+            columns={[
+              { key: "field", label: comparisonCopy.field, required: true },
+              { key: "before", label: c.publishedSummary + " · v" + live.version, required: true },
+              { key: "after", label: c.draft + " · v" + draft.version, required: true },
+            ]}
+            labels={commercialTableLabels(locale, comparisonCopy.noChanges)}
+            rows={[
+              ...comparison.values.map((key) => ({
+                key: "field:" + key,
+                cells: { field: fieldLabels[key], before: display(live, key), after: display(draft, key) },
+              })),
+              ...comparison.modules.map(({ key, before, after }) => ({
+                key: "module:" + key,
+                cells: { field: moduleLabels.get(key) ?? key, before: moduleValue(before), after: moduleValue(after) },
+              })),
+            ]}
+          />
+        </Card>
+      ) : null}
       {view === "details" ? (
         <OptimusPackageForm initial={pkg} />
       ) : view === "pricing" ? (
-        <div className="max-w-4xl">
+        <div className="max-w-4xl space-y-4">
+          {historical ? (
+            <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted">
+              {versionCopy.selected} v{historical.version}. {versionCopy.notSaved}
+            </p>
+          ) : null}
           <PackageVersionEditor
             key={source?.id ?? "new"}
             packageId={pkg.id}
@@ -126,6 +220,14 @@ export default async function PackageDetail({
                   v{v.version}
                   <Badge tone={v.is_published ? "green" : "slate"}>{v.is_published ? t("published") : c.draft}</Badge>
                   {live?.id === v.id ? <Badge tone="indigo">{c.publishedSummary}</Badge> : null}
+                  {!draft && v.is_published ? (
+                    <Link
+                      href={path + "?view=pricing&copyFrom=" + encodeURIComponent(v.id)}
+                      className={buttonClass("outline", "sm")}
+                    >
+                      {versionCopy.use}
+                    </Link>
+                  ) : null}
                 </div>
                 <p className="text-sm text-muted">
                   {c.monthly}: {price(v.monthly_price, v.currency)} · {c.annual}: {price(v.annual_price, v.currency)} ·{" "}

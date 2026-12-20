@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { organizationOnboardingCopy } from "./organization-onboarding-copy";
 import {
   inviteReadiness,
+  onboardingHandover,
   type OrganizationOnboardingSnapshot,
   subscriptionReadiness,
 } from "./organization-onboarding-model";
@@ -29,6 +30,7 @@ export function OrganizationOnboarding({
   canReadModules: boolean;
 }) {
   const c = organizationOnboardingCopy(locale);
+  const handover = onboardingHandover(status, subscription, snapshot);
   const format = new Intl.NumberFormat(locale);
   const modules = snapshot?.modules;
   const invites = snapshot?.invites ?? null;
@@ -112,6 +114,20 @@ export function OrganizationOnboarding({
     <Card className="xl:col-span-2">
       <CardHeader title={c.title} description={c.description} />
       <CardBody>
+        <section className="mb-3 space-y-2 border-b border-border pb-4" aria-label={c.handover}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold">{c.handover}</h3>
+            <Badge tone={handover.state === "handoverReady" ? "green" : "slate"}>{c[handover.state]}</Badge>
+          </div>
+          <p className="text-sm text-muted">{c.handoverNote}</p>
+          {handover.tasks.length ? (
+            <ul className="list-disc space-y-1 ps-5 text-sm">
+              {handover.tasks.map((task) => (
+                <li key={task}>{c[task]}</li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
         <dl className="divide-y divide-border">
           {rows.map(({ label, value, detail, link }) => (
             <div

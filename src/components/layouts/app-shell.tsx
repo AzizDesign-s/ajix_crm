@@ -42,6 +42,7 @@ import { cn, formatRelative } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
 import { CommandPalette, type QuickCreateItem } from "./command-palette";
 import { NavIcon } from "./nav-icon";
+import { PoweredByBrand } from "./powered-by-brand";
 import { BrandMark as ProductMark } from "./brand-lockup";
 import dashboardShell from "./dashboard-shell.module.css";
 
@@ -121,7 +122,7 @@ function NavList({
   return (
     <nav
       aria-label="Main"
-      className={cn("flex-1 scrollbar-thin space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
+      className={cn("scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
     >
       {nav.map((group) => (
         <div key={group.key}>
@@ -521,12 +522,10 @@ export function AppShell({
       />
       {optimus ? (
         <div className={dashboardShell.profileFooter}>
-          <div className={cn(dashboardShell.poweredBy, isCollapsed && !mobile && dashboardShell.poweredByCompact)}>
-            <Image src="/ajix-technologies-icon.svg" width={20} height={20} alt="" unoptimized />
-            <span className={isCollapsed && !mobile ? "sr-only" : undefined}>
-              {locale === "ar" ? "بدعم من" : "Powered by"} <strong dir="ltr">AJIX Technologies</strong>
-            </span>
-          </div>
+          <PoweredByBrand
+            compact={isCollapsed && !mobile}
+            className={cn(dashboardShell.poweredBy, isCollapsed && !mobile && dashboardShell.poweredByCompact)}
+          />
           <Link
             href={profileHref}
             onClick={mobile ? () => setMobileOpen(false) : undefined}

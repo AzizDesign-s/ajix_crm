@@ -490,24 +490,7 @@
 }
 
 .poweredBy {
-  display: flex;
-  min-height: 1.7rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
   margin-block-end: 0.55rem;
-  color: var(--chrome-muted);
-  font-size: 0.635rem;
-  line-height: 1.25;
-}
-.poweredBy img {
-  width: 1.15rem;
-  height: auto;
-  flex-shrink: 0;
-}
-.poweredBy strong {
-  color: var(--chrome-ink);
-  font-weight: 600;
 }
 .poweredByCompact {
   margin-block-end: 0.25rem;

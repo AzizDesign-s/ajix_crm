@@ -12,6 +12,13 @@ test.describe("public pages", () => {
     await page.goto("/ar/login");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    const toggle = page.getByRole("button", { name: "إظهار كلمة المرور", exact: true });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "إخفاء كلمة المرور", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   test("auth preferences preserve the destination and switch theme", async ({ page }) => {

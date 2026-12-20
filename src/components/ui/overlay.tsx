@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Accordion as RAccordion,
   ContextMenu as RContextMenu,
@@ -35,6 +36,7 @@ export function Modal({
   trigger?: ReactNode;
   size?: "sm" | "md" | "lg" | "xl";
 }) {
+  const t = useTranslations("common");
   const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -58,7 +60,7 @@ export function Modal({
             </div>
             <RDialog.Close
               className="rounded-md p-1 text-muted hover:bg-surface-muted hover:text-foreground"
-              aria-label="Close"
+              aria-label={t("close")}
             >
               <X className="size-4" />
             </RDialog.Close>
@@ -94,6 +96,7 @@ export function Sheet({
   side?: "start" | "end" | "bottom";
   trigger?: ReactNode;
 }) {
+  const t = useTranslations("common");
   const position = {
     end: "inset-y-0 end-0 h-full w-full max-w-md border-s",
     start: "inset-y-0 start-0 h-full w-full max-w-xs border-e",
@@ -117,7 +120,7 @@ export function Sheet({
                 {description ?? (typeof title === "string" ? title : "")}
               </RDialog.Description>
             </div>
-            <RDialog.Close className="rounded-md p-1 text-muted hover:bg-surface-muted" aria-label="Close">
+            <RDialog.Close className="rounded-md p-1 text-muted hover:bg-surface-muted" aria-label={t("close")}>
               <X className="size-4" />
             </RDialog.Close>
           </div>

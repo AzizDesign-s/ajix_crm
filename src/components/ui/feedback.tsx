@@ -17,9 +17,9 @@ export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-export function PageSkeleton() {
+export function PageSkeleton({ label = "Loading" }: { label?: string } = {}) {
   return (
-    <div className="space-y-6" role="status" aria-label="Loading">
+    <div className="space-y-6" role="status" aria-label={label}>
       <div className="space-y-2">
         <Skeleton className="h-7 w-56" />
         <Skeleton className="h-4 w-80" />

@@ -1,5 +1,7 @@
 "use server";
 
+import { getAccessSummary } from "@/lib/auth/session";
+
 import { z } from "zod";
 import { publicEnv } from "@/config/env";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
@@ -425,8 +427,9 @@ export async function updatePlatformUser(
 ) {
   return runAction(async () => {
     const access = await requirePlatformAction("platform_users.manage");
-    if (userId === access.userId && patch.status === "deactivated")
-      throw new ActionError("You cannot deactivate your own account.", "rule");
+    if (userId === access.userId) throw new ActionError("You cannot change your own platform access.", "rule");
+    if ((await getAccessSummary())?.aal !== "aal2")
+      throw new ActionError("Verify two-factor authentication first.", "mfa_required");
     const data = z
       .object({
         role_id: id.optional(),
@@ -436,19 +439,12 @@ export async function updatePlatformUser(
       .parse(patch);
     const supabase = await createClient();
     unwrap(
-      await supabase
-        .from("platform_users")
-        .update({
-          ...data,
-          ...(data.status === "deactivated"
-            ? { deactivated_at: new Date().toISOString() }
-            : data.status === "active"
-              ? { deactivated_at: null }
-              : {}),
-        })
-        .eq("user_id", id.parse(userId))
-        .select("user_id")
-        .single(),
+      await supabase.rpc("update_platform_staff_access", {
+        p_user: id.parse(userId),
+        p_role: data.role_id ?? null,
+        p_status: data.status ?? null,
+        p_mfa: data.mfa_required ?? null,
+      }),
       "updatePlatformUser",
     );
     return undefined;

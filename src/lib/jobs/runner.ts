@@ -56,7 +56,7 @@ async function sendTemplateEmail(admin: Admin, job: Job) {
   const vars = { name, organization: org?.name ?? "" };
   const subject = renderTemplate(tpl.subject, vars).text;
   const body = renderTemplate(tpl.body, vars);
-  const result = await sendEmail({ to, subject, text: body.text, html: body.html });
+  const result = await sendEmail({ to, subject, text: body.text, html: body.html }, "ajix-job/" + job.id);
   await admin.from("email_logs").insert({
     organization_id: p.organization_id,
     to_email: to,
@@ -105,8 +105,18 @@ async function runWorkerBatch(admin: Admin, worker: string) {
   const summary: Record<string, unknown> = {};
   const maintenance = await admin.rpc("run_maintenance");
   summary.maintenance = maintenance.error ? { error: maintenance.error.message } : maintenance.data;
+  const supportEscalation = await admin.rpc("mark_support_response_escalations", { p_limit: 100 });
+  summary.supportEscalation = supportEscalation.error
+    ? { error: "Support escalation unavailable" }
+    : { marked: supportEscalation.data };
   const automation = await admin.rpc("process_automation", { p_limit: 100 });
   summary.automation = automation.error ? { error: automation.error.message } : automation.data;
+  const evaluation = await admin.rpc("evaluate_platform_automation_schedule");
+  summary.platformAutomation = evaluation.error ? { error: "Evaluation unavailable" } : evaluation.data;
+  const reportRefresh = await admin.rpc("run_platform_analytics_refresh");
+  summary.reportRefresh = reportRefresh.error
+    ? { error: "Report refresh unavailable" }
+    : { refreshed: reportRefresh.data };
   const { data: jobs, error } = await admin.rpc("claim_jobs", { p_worker: worker, p_limit: 25 });
   if (error) {
     summary.jobs = { error: error.message };
@@ -135,6 +145,14 @@ async function runWorkerBatch(admin: Admin, worker: string) {
   return {
     summary,
     outcome:
-      maintenance.error || automation.error || failed || unrecorded ? ("degraded" as const) : ("succeeded" as const),
+      maintenance.error ||
+      supportEscalation.error ||
+      automation.error ||
+      evaluation.error ||
+      reportRefresh.error ||
+      failed ||
+      unrecorded
+        ? ("degraded" as const)
+        : ("succeeded" as const),
   };
 }

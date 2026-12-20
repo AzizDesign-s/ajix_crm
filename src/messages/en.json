@@ -22,6 +22,8 @@
     "next": "Next",
     "previous": "Previous",
     "close": "Close",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "confirm": "Confirm",
     "continue": "Continue",
     "loading": "Loading…",
@@ -130,6 +132,8 @@
     "urgent": "Urgent"
   },
   "nav": {
+    "platformRecordSearch": "Record Search",
+    "helpCenter": "Help Center",
     "dashboard": "Dashboard",
     "leads": "Leads",
     "contacts": "Contacts",
@@ -189,7 +193,56 @@
     "goToAdmin": "Open Super Admin"
   },
   "auth": {
+    "recoveryPanel": {
+      "portalBadge": "Password reset",
+      "heroEyebrow": "Account recovery",
+      "heroTitle": "Get back into",
+      "heroAccent": "your workspace.",
+      "description": "Use the email associated with your AJIX CRM account to request a secure password reset link.",
+      "first": {
+        "title": "Account email",
+        "description": "Use the email you normally sign in with."
+      },
+      "second": {
+        "title": "Secure reset link",
+        "description": "Open the reset link from your inbox."
+      },
+      "third": {
+        "title": "New password",
+        "description": "Choose a new password, then sign in again."
+      }
+    },
+    "mfaPanel": {
+      "portalBadge": "Account security",
+      "heroEyebrow": "Two-factor authentication",
+      "heroTitle": "An extra layer of",
+      "heroAccent": "protection.",
+      "description": "Use your authenticator app to confirm it’s you before entering your AJIX CRM workspace.",
+      "first": {
+        "title": "Authenticator app",
+        "description": "Open the app linked to your AJIX CRM account."
+      },
+      "second": {
+        "title": "Six-digit code",
+        "description": "Use the current code shown in the app."
+      },
+      "third": {
+        "title": "Private verification",
+        "description": "Keep your authenticator code to yourself."
+      }
+    },
     "signInPanel": {
+      "portal": "Secure workspace portal",
+      "portalBadge": "CRM portal",
+      "heroEyebrow": "A workspace that works with you",
+      "heroTitle": "Built for better",
+      "heroAccent": "relationships.",
+      "accessNote": "Sign in with your authorized account. Access depends on your workspace and role.",
+      "passwordPlaceholder": "Enter your password",
+      "emailHelp": "Enter a valid email address.",
+      "passwordHelp": "Enter your password (up to 200 characters).",
+      "verifyEmailHelp": "Verify your email address before signing in.",
+      "genericError": "Unable to sign in right now. Please try again.",
       "title": "Your sales workspace.",
       "description": "Manage customer relationships, track deals, and create quotations in one workspace.",
       "version": "Release {version}",

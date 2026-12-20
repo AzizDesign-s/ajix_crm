@@ -1,13 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
 import { Select } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
+import { getEntitlementPreview } from "./entitlement-preview-action";
+import { EntitlementPreviewPanel } from "./entitlement-preview-panel";
+import type { EntitlementPreview } from "./entitlement-preview-model";
 import { setEntitlement } from "./actions";
 import { organizationAdminCopy } from "./organization-admin-copy";
 
@@ -31,6 +34,8 @@ export function OrganizationEntitlementControl({
   const locale = useLocale();
   const copy = organizationAdminCopy(locale);
   const [choice, setChoice] = useState<Variant | null>(null);
+  const previewVersion = useRef(0);
+  const [preview, setPreview] = useState<EntitlementPreview | null>();
   const [reason, setReason] = useState("");
   const { run, pending } = useAction();
   const labels = { grant: t("grant"), revoke: t("revoke"), clear: t("clearOverride") };
@@ -50,6 +55,16 @@ export function OrganizationEntitlementControl({
           const target = event.target.value as Variant;
           if (target === (value ?? "clear") || (target === "grant" && !available)) return;
           setChoice(target);
+          setPreview(undefined);
+          const version = ++previewVersion.current;
+          void getEntitlementPreview(id, moduleKey, target).then(
+            (value) => {
+              if (previewVersion.current === version) setPreview(value);
+            },
+            () => {
+              if (previewVersion.current === version) setPreview(null);
+            },
+          );
           setReason("");
         }}
       />
@@ -85,6 +100,7 @@ export function OrganizationEntitlementControl({
           </>
         }
       >
+        {choice ? <EntitlementPreviewPanel value={preview} locale={locale} /> : null}
         <FormField label={tc("reason")}>
           <Textarea
             rows={3}
