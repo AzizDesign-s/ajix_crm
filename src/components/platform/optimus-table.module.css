@@ -35,7 +35,7 @@
 }
 .table th,
 .table td {
-  padding: 0.75rem 0.9rem;
+  padding: 0.75rem 1rem;
   text-align: start;
   vertical-align: middle;
 }
@@ -45,17 +45,36 @@
   z-index: 1;
   background: var(--surface-muted);
   color: var(--muted);
-  font-size: 0.725rem;
+  font-size: 0.6875rem;
   font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:global([dir="rtl"]) .table thead {
+  letter-spacing: normal;
+  text-transform: none;
 }
 .table thead th {
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 }
 .table tbody tr + tr > * {
   border-top: 1px solid var(--border);
 }
-.table tbody tr:hover {
+.table tbody tr {
+  transition: background-color 150ms ease;
+}
+.table tbody tr:is(:hover, :focus-within) {
   background: color-mix(in srgb, var(--surface-muted), transparent 24%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .table tbody tr {
+    transition: none;
+  }
 }
 .rowHeading {
   font-weight: 600;

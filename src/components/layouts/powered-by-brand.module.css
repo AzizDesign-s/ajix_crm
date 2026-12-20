@@ -1,0 +1,21 @@
+.brand {
+  display: flex;
+  min-block-size: 1.7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--chrome-muted, var(--muted));
+  font-size: 0.635rem;
+  line-height: 1.25;
+}
+
+.brand img {
+  inline-size: 1.15rem;
+  block-size: auto;
+  flex-shrink: 0;
+}
+
+.brand strong {
+  color: var(--chrome-ink, var(--foreground));
+  font-weight: 600;
+}

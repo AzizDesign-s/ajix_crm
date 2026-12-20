@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowDownUp, ArrowUp, CreditCard, Layers3, Receipt, Tags } from "lucide-react";
+import { CreditCard, Layers3, Receipt, Tags } from "lucide-react";
 import { Breadcrumb, type Crumb } from "@/components/ui/page-header";
-import { Link } from "@/i18n/navigation";
+
 import skin from "./optimus-commercial.module.css";
 
 const icons = { subscriptions: CreditCard, packages: Tags, modules: Layers3, billing: Receipt };
@@ -56,26 +56,4 @@ export function commercialTableLabels(locale: string, empty: string) {
     reset: locale === "ar" ? "\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0636\u0628\u0637" : "Reset",
     empty,
   };
-}
-
-export function OptimusSortHeading({
-  label,
-  href,
-  direction,
-}: {
-  label: string;
-  href: string;
-  direction?: "asc" | "desc";
-}) {
-  const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowDownUp;
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-1 rounded-md hover:text-primary"
-      aria-current={direction ? "true" : undefined}
-    >
-      {label}
-      <Icon aria-hidden className="size-3.5" />
-    </Link>
-  );
 }

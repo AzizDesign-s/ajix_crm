@@ -9,7 +9,6 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
-  OptimusSortHeading,
 } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -144,27 +143,20 @@ export default async function PackagesPage({
                 key: "name",
                 label: headers[0],
                 required: true,
-                heading: (
-                  <OptimusSortHeading
-                    label={headers[0]}
-                    direction={order === "descending" ? "desc" : order === "tier" ? undefined : "asc"}
-                    href={
-                      path +
-                      buildQueryString(search, { order: order === "descending" ? null : "descending", page: null })
-                    }
-                  />
-                ),
+                sort: {
+                  direction: order === "descending" ? "desc" : order === "tier" ? undefined : "asc",
+                  href:
+                    path +
+                    buildQueryString(search, { order: order === "descending" ? null : "descending", page: null }),
+                },
               },
               {
                 key: "tier",
                 label: headers[1],
-                heading: (
-                  <OptimusSortHeading
-                    label={headers[1]}
-                    direction={order === "tier" ? "asc" : undefined}
-                    href={path + buildQueryString(search, { order: "tier", page: null })}
-                  />
-                ),
+                sort: {
+                  direction: order === "tier" ? "asc" : undefined,
+                  href: path + buildQueryString(search, { order: "tier", page: null }),
+                },
               },
               { key: "status", label: headers[2], required: false },
               { key: "version", label: headers[3], required: false },

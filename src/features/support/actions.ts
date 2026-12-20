@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { supportAccessRequestSchema, supportTicketSchema } from "@/lib/validation/schemas";
 import { replySchema, supportTicketPatchSchema, ticketStatusFields, type SupportStatus } from "./desk-model";
 
+import { parseResponseTarget } from "./response-policy";
+
 const uuid = z.string().uuid();
 
 export async function createTicket(input: Record<string, unknown>) {
@@ -124,4 +126,15 @@ export async function revokeAccessGrant(grantId: string) {
     const supabase = await createClient();
     unwrap(await supabase.rpc("revoke_support_access", { p_grant_id: uuid.parse(grantId) }), "revokeGrant");
   }, "Access revoked");
+}
+
+export async function setSupportResponseTarget(input: string) {
+  return runAction(async () => {
+    await requirePlatformAction("support.read");
+    await requirePlatformAction("support.manage");
+    const target = parseResponseTarget(z.string().max(12).parse(input));
+    if (target === undefined) throw new ActionError("Invalid response target.", "invalid");
+    const supabase = await createClient();
+    unwrap(await supabase.rpc("support_response_policy_set", { p_minutes: target }), "supportResponsePolicy");
+  }, "Support response target saved");
 }

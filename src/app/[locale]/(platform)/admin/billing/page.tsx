@@ -1,5 +1,5 @@
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
@@ -11,21 +11,25 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
-  OptimusSortHeading,
 } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
+import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
+import {
+  billingRegisterFilters,
+  billingRegisterQuery,
+  invoiceStatuses as statuses,
+} from "@/features/platform/billing-register";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { operationsCopy } from "@/features/platform/operations-copy";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { buildQueryString, escapeSearch, first, parseListParams, type SearchParams } from "@/lib/list-params";
+import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const path = "/admin/billing";
-const statuses = ["draft", "issued", "partially_paid", "paid", "overdue", "void"] as const;
 type InvoiceRow = {
   id: string;
   invoice_number: string;
@@ -58,29 +62,36 @@ export default async function BillingPage({
   const c = operationsCopy(locale),
     ui = commercialCopy(locale);
   const raw = await searchParams;
-  const sort = first(raw.order);
   const canSearchOrg = canPlatform(access, "organizations.read");
-  const byOrg = canSearchOrg && first(raw.field) === "organization";
-  const lp = parseListParams(raw, {
-    sortable: ["issue_date", "due_date", "balance_due"],
-    defaultSort: "issue_date",
-    filters: ["status"],
-  });
-  const status = statuses.find((s) => s === lp.filters.status);
-  const filtered = Boolean(lp.q || status);
+  const filters = billingRegisterFilters(raw, canSearchOrg, new Date());
+  const { aging, byOrg, list: lp, order: sort, status } = filters;
+  const agingLabels =
+    locale === "ar"
+      ? {
+          label: "عمر الرصيد المستحق (بتوقيت الإمارات)",
+          current: "غير متأخر",
+          "1-30": "متأخر 1–30 يومًا",
+          "31-60": "متأخر 31–60 يومًا",
+          "61+": "متأخر 61 يومًا فأكثر",
+        }
+      : {
+          label: "Outstanding balance age (UAE time)",
+          current: "Not past due",
+          "1-30": "1–30 days past due",
+          "31-60": "31–60 days past due",
+          "61+": "61+ days past due",
+        };
+  const filtered = Boolean(lp.q || status || aging);
+  const savedQuery = buildQueryString(
+    {},
+    {
+      status,
+      order: sort === "due" || sort === "balance" ? sort : undefined,
+      aging: aging?.key,
+    },
+  );
   const db = await createClient();
-  const relation = byOrg && lp.q ? "organizations!inner(name)" : "organizations(name)";
-  let query = db
-    .from("billing_invoices")
-    .select("id,invoice_number,status,total,balance_due,currency,issue_date,due_date," + relation, { count: "exact" })
-    .order(sort === "due" ? "due_date" : sort === "balance" ? "balance_due" : "issue_date", {
-      ascending: sort === "due",
-    })
-    .order("id")
-    .range(lp.from, lp.to);
-  if (status) query = query.eq("status", status);
-  if (lp.q) query = query.ilike(byOrg ? "organizations.name" : "invoice_number", "%" + escapeSearch(lp.q) + "%");
-  const { data, count, error } = await query;
+  const { data, count, error } = await billingRegisterQuery(db, filters, true).range(lp.from, lp.to);
   const rows = (data ?? []) as unknown as InvoiceRow[];
   if (lp.page > 1 && (error?.code === "PGRST103" || (!error && (count ?? 0) > 0 && rows.length === 0))) {
     const queryString = new URLSearchParams();
@@ -128,6 +139,14 @@ export default async function BillingPage({
           options: statuses.map((value) => ({ value, label: t("invoiceStatus." + value) })),
         },
         {
+          key: "aging",
+          label: agingLabels.label,
+          options: (["current", "1-30", "31-60", "61+"] as const).map((value) => ({
+            value,
+            label: agingLabels[value],
+          })),
+        },
+        {
           key: "order",
           label: ui.sort,
           options: [
@@ -141,7 +160,34 @@ export default async function BillingPage({
   );
   return (
     <>
-      <PageHeader area="billing" title={tn("billing")} description={t("manualBilling")} actions={newInvoice} />
+      <PageHeader
+        area="billing"
+        title={tn("billing")}
+        description={t("manualBilling")}
+        actions={
+          <>
+            {canPlatform(access, "billing.manage") && !error && (count ?? 0) > 0 ? (
+              <a
+                href={
+                  "/api/admin/billing.csv" +
+                  buildQueryString(
+                    {},
+                    { q: lp.q, status, aging: aging?.key, order: sort, field: byOrg ? "organization" : null },
+                  )
+                }
+                className={buttonClass("outline")}
+              >
+                <Download aria-hidden /> {locale === "ar" ? "\u062a\u0635\u062f\u064a\u0631 CSV" : "Export CSV"}
+              </a>
+            ) : null}
+            <Link href="/admin/billing/payments" className={buttonClass("outline")}>
+              {locale === "ar" ? "سجل الدفعات" : "Payment register"}
+            </Link>
+            {newInvoice}
+          </>
+        }
+      />
+      <PlatformSavedViews area="billing" query={savedQuery} scopeKey={access.userId} locale={locale} />
       <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>
         {!error && !rows.length ? <div className="p-4">{toolbar}</div> : null}
         {error ? (
@@ -172,36 +218,39 @@ export default async function BillingPage({
           <>
             <OptimusTable
               id="commercial-billing"
+              sync={{ table: "billing", account: access.userId }}
               toolbar={toolbar}
               columns={[
                 { key: "invoice", label: headers[0], required: true },
                 { key: "workspace", label: headers[1], required: false },
                 { key: "status", label: headers[2], required: false },
                 { key: "total", label: headers[3], required: false, className: "whitespace-nowrap" },
-                { key: "balance", label: headers[4], required: false, className: "whitespace-nowrap" },
+                {
+                  key: "balance",
+                  label: headers[4],
+                  className: "whitespace-nowrap",
+                  sort: {
+                    direction: sort === "balance" ? "desc" : undefined,
+                    href: path + buildQueryString(raw, { order: "balance", page: null }),
+                  },
+                },
                 {
                   key: "issue",
                   label: headers[5],
                   className: "whitespace-nowrap",
-                  heading: (
-                    <OptimusSortHeading
-                      label={headers[5]}
-                      direction={sort === "due" || sort === "balance" ? undefined : "desc"}
-                      href={path + buildQueryString(raw, { order: "issued", page: null })}
-                    />
-                  ),
+                  sort: {
+                    direction: sort === "due" || sort === "balance" ? undefined : "desc",
+                    href: path + buildQueryString(raw, { order: "issued", page: null }),
+                  },
                 },
                 {
                   key: "due",
                   label: headers[6],
                   className: "whitespace-nowrap",
-                  heading: (
-                    <OptimusSortHeading
-                      label={headers[6]}
-                      direction={sort === "due" ? "asc" : undefined}
-                      href={path + buildQueryString(raw, { order: "due", page: null })}
-                    />
-                  ),
+                  sort: {
+                    direction: sort === "due" ? "asc" : undefined,
+                    href: path + buildQueryString(raw, { order: "due", page: null }),
+                  },
                 },
                 { key: "actions", label: headers[7], required: true },
               ]}

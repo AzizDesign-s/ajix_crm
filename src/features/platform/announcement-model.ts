@@ -7,3 +7,8 @@ export function announcementStatus(a: Dates, now = Date.now()): State {
   if (a.ends_at && Date.parse(a.ends_at) <= now) return "ended";
   return Date.parse(a.starts_at) > now ? "scheduled" : "live";
 }
+
+export function announcementPublicationTiming(a: Omit<Dates, "is_published">, now = Date.now()) {
+  const planned = announcementStatus({ ...a, is_published: true }, now);
+  return planned === "scheduled" ? "later" : planned === "live" ? "now" : null;
+}

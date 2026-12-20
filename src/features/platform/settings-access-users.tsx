@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
+import { getAccessSummary } from "@/lib/auth/session";
 import { requirePlatform } from "@/lib/auth/platform";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
@@ -12,6 +13,7 @@ import { accessRoleText, settingsAccessCopy } from "./settings-access-copy";
 
 export default async function SettingsAccessUsers({ locale }: { locale: string }) {
   const access = await requirePlatform("platform_users.manage");
+  const mfaConfirmed = (await getAccessSummary())?.aal === "aal2";
   const tn = await getTranslations("nav");
   const copy = settingsAccessCopy(locale);
   const supabase = await createClient();
@@ -52,7 +54,14 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <Card>
-          <CardHeader title={tn("platformUsers")} />
+          <CardHeader
+            title={tn("platformUsers")}
+            description={
+              locale === "ar"
+                ? "تغييرات الوصول تتطلب مصادقة ثنائية. إيقاف الحساب يمنع الوصول إلى المنصة، لكنه لا يلغي جلسات مزود الهوية."
+                : "Access changes require MFA. Deactivation blocks platform access; it does not revoke identity-provider sessions."
+            }
+          />
           {users.error || roles.error || profiles.error ? (
             <ErrorState title={copy.error} action={retry} />
           ) : !(users.data ?? []).length ? (
@@ -65,7 +74,10 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
                 const isSelf = user.user_id === access.userId;
                 const superAdmin = role?.key === "super_admin";
                 const locked =
-                  isSelf || (superAdmin && (!fullAccess || (user.status === "active" && activeSuperAdmins <= 1)));
+                  !mfaConfirmed ||
+                  user.status === "invited" ||
+                  isSelf ||
+                  (superAdmin && (!fullAccess || (user.status === "active" && activeSuperAdmins <= 1)));
                 return (
                   <li key={user.user_id} className="flex flex-wrap items-start gap-3 px-5 py-4">
                     <div className="min-w-0 flex-1 space-y-1">
@@ -90,6 +102,7 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
                         roleId={user.role_id}
                         status={user.status}
                         mfaRequired={user.mfa_required}
+                        canChangeMfa={fullAccess && !superAdmin}
                         roles={roleOptions}
                         isSelf={false}
                       />

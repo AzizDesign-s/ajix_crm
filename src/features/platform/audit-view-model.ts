@@ -7,7 +7,20 @@ const utcDate = z.iso.date();
 function isDate(value: string): boolean {
   return !value.startsWith("0000-") && utcDate.safeParse(value).success;
 }
-export function auditQuery(params: SearchParams) {
+const auditFilterKeys = ["scope", "actor_type", "from", "to", "q", "organization_id"] as const;
+const auditQueryKeys = [...auditFilterKeys, "page", "size", "sort", "dir"] as const;
+
+export function auditQuery(input: SearchParams | URLSearchParams) {
+  const params: SearchParams =
+    input instanceof URLSearchParams
+      ? Object.fromEntries(
+          auditQueryKeys.flatMap((key) => {
+            const values = input.getAll(key);
+            if (!values.length) return [];
+            return [[key, values.length === 1 ? values[0] : values]];
+          }),
+        )
+      : input;
   const list = parseListParams(params, {
     sortable: ["created_at"],
     defaultSort: "created_at",
@@ -21,11 +34,15 @@ export function auditQuery(params: SearchParams) {
     "organization_id" in params && (!organizationId.success || Array.isArray(params.organization_id));
   const scope = auditScopes.find((x) => x === list.filters.scope) ?? null;
   const actor = auditActorTypes.find((x) => x === list.filters.actor_type) ?? null;
+  const invalidFilters =
+    auditFilterKeys.some((key) => key !== "organization_id" && Array.isArray(params[key])) ||
+    Boolean((first(params.scope) && !scope) || (first(params.actor_type) && !actor));
   const invalidDate = Boolean((start && !isDate(start)) || (end && !isDate(end)) || (start && end && start > end));
   return {
     list,
     invalidDate,
     invalidOrganization,
+    invalidFilters,
     start: start.slice(0, 10),
     end: end.slice(0, 10),
     filtered: Boolean(scope || actor || start || end || list.q),
@@ -63,3 +80,19 @@ export const auditResultSchema = z.object({
   ),
 });
 export type AuditEvent = z.infer<typeof auditResultSchema>["rows"][number];
+
+/** Public-to-the-authorized-operator export projection; intentionally not every UI event field. */
+export const auditCsvColumns = [
+  "id",
+  "created_at",
+  "scope",
+  "action",
+  "entity_type",
+  "actor_type",
+  "organization_name",
+  "field_count",
+] as const;
+
+export function auditCsvRows(events: readonly AuditEvent[]) {
+  return events.map((entry) => Object.fromEntries(auditCsvColumns.map((column) => [column, entry[column]])));
+}

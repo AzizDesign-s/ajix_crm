@@ -18,19 +18,22 @@ export type EmailInput = {
 let client: Resend | null = null;
 
 /** Sends a transactional email through Resend when configured; otherwise reports not_configured (never fakes delivery). */
-export async function sendEmail(input: EmailInput): Promise<SendResult> {
+export async function sendEmail(input: EmailInput, idempotencyKey?: string): Promise<SendResult> {
   if (!integrations.email) return { status: "not_configured" };
   client ??= new Resend(serverEnv.RESEND_API_KEY);
   try {
-    const { data, error } = await client.emails.send({
-      from: serverEnv.EMAIL_FROM!,
-      to: [input.to],
-      subject: input.subject,
-      text: input.text,
-      html: input.html,
-      replyTo: input.replyTo,
-      attachments: input.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
-    });
+    const { data, error } = await client.emails.send(
+      {
+        from: serverEnv.EMAIL_FROM!,
+        to: [input.to],
+        subject: input.subject,
+        text: input.text,
+        html: input.html,
+        replyTo: input.replyTo,
+        attachments: input.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
+      },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    );
     if (error || !data) {
       logger.warn("resend error", { error: error?.message });
       return { status: "failed", error: error?.message ?? "Unknown error" };

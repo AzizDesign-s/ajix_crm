@@ -10,12 +10,15 @@ import { ConfirmDialog } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { replyToTicket, revokeAccessGrant, updateTicket } from "./actions";
+import { appendSupportReply, supportReplyTemplates } from "./reply-templates";
 import { deskCopy } from "./desk-copy";
 import { supportPriorities, supportTicketStates, type SupportPriority, type SupportStatus } from "./desk-model";
 
 export function TicketReplyForm({ ticketId, allowInternal = false }: { ticketId: string; allowInternal?: boolean }) {
   const t = useTranslations("support");
-  const copy = deskCopy(useLocale());
+  const locale = useLocale();
+  const copy = deskCopy(locale);
+  const templates = supportReplyTemplates(locale);
   const { run, pending } = useAction();
   const [internal, setInternal] = useState(false);
   const [drafts, setDrafts] = useState({ public: "", private: "" });
@@ -53,6 +56,33 @@ export function TicketReplyForm({ ticketId, allowInternal = false }: { ticketId:
             <Lock className="size-4" /> {t("internalNote")}
           </Button>
         </div>
+      ) : null}
+      {allowInternal && !internal ? (
+        <FormField label={templates.label} hint={templates.hint}>
+          <select
+            aria-label={templates.label}
+            value=""
+            disabled={pending}
+            className="h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm"
+            onChange={(event) => {
+              const body = templates.items.find((item) => item.id === event.target.value)?.body;
+              if (body) setDrafts((previous) => ({ ...previous, public: appendSupportReply(previous.public, body) }));
+            }}
+          >
+            <option value="" disabled>
+              {templates.label}
+            </option>
+            {templates.items.map((item) => (
+              <option
+                key={item.id}
+                value={item.id}
+                disabled={appendSupportReply(drafts.public, item.body) === drafts.public}
+              >
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </FormField>
       ) : null}
       <FormField
         label={internal ? t("internalNote") : t("reply")}

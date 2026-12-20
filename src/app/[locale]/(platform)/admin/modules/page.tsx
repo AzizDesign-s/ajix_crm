@@ -11,7 +11,6 @@ import { OptimusTable } from "@/components/platform/optimus-table";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
-  OptimusSortHeading,
 } from "@/features/platform/optimus-commercial-ui";
 
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -208,19 +207,17 @@ export default async function ModulesPage({
             ) : (
               <OptimusTable
                 id="commercial-modules"
+                sync={{ table: "modules", account: access.userId }}
                 toolbar={toolbar}
                 columns={[
                   {
                     key: "module",
                     label: tc("name"),
                     required: true,
-                    heading: (
-                      <OptimusSortHeading
-                        label={tc("name")}
-                        direction={order === "name" ? "asc" : undefined}
-                        href={path + buildQueryString(search, { order: order === "name" ? null : "name", page: null })}
-                      />
-                    ),
+                    sort: {
+                      direction: order === "name" ? "asc" : undefined,
+                      href: path + buildQueryString(search, { order: order === "name" ? null : "name", page: null }),
+                    },
                   },
                   { key: "category", label: c.category },
                   { key: "status", label: tc("status") },

@@ -618,6 +618,7 @@ export function PlatformUserControls({
   roleId,
   status,
   mfaRequired,
+  canChangeMfa,
   roles,
   isSelf,
 }: {
@@ -625,6 +626,7 @@ export function PlatformUserControls({
   roleId: string;
   status: string;
   mfaRequired: boolean;
+  canChangeMfa: boolean;
   roles: Option[];
   isSelf: boolean;
 }) {
@@ -641,14 +643,16 @@ export function PlatformUserControls({
         options={roles}
         aria-label={t("platformRole")}
       />
-      <label className="flex items-center gap-2 text-xs">
-        {t("mfaRequired")}
-        <Switch
-          checked={mfaRequired}
-          disabled={pending}
-          onCheckedChange={(v) => void run(() => updatePlatformUser(userId, { mfa_required: v }))}
-        />
-      </label>
+      {canChangeMfa ? (
+        <label className="flex items-center gap-2 text-xs">
+          {t("mfaRequired")}
+          <Switch
+            checked={mfaRequired}
+            disabled={pending}
+            onCheckedChange={(v) => void run(() => updatePlatformUser(userId, { mfa_required: v }))}
+          />
+        </label>
+      ) : null}
       {!isSelf ? (
         <Button
           size="xs"

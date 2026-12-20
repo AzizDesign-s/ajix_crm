@@ -36,7 +36,9 @@ export default async function DataGovernancePage({
   const sp = await searchParams;
   const lp = parseListParams(sp, { sortable: [], defaultSort: "data_retention_until" });
   const filter = governanceFilter(sp.retention);
-  const today = governanceToday(new Date());
+  const now = new Date();
+  const today = governanceToday(now);
+  const soonThrough = governanceToday(now, 30);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   const db = await createClient();
   let query = db
@@ -47,7 +49,8 @@ export default async function DataGovernancePage({
     .order("id")
     .range(lp.from, lp.to);
   if (filter === "due") query = query.lte("data_retention_until", today);
-  if (filter === "scheduled") query = query.gt("data_retention_until", today);
+  if (filter === "soon") query = query.gt("data_retention_until", today).lte("data_retention_until", soonThrough);
+  if (filter === "scheduled") query = query.gt("data_retention_until", soonThrough);
   if (filter === "missing") query = query.is("data_retention_until", null);
 
   const { data, count, error } = await query;
@@ -123,7 +126,7 @@ export default async function DataGovernancePage({
                 count > 0 ? <AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count} /> : undefined
               }
               rows={rows.map((row) => {
-                const state = retentionState(row.data_retention_until, today);
+                const state = retentionState(row.data_retention_until, today, soonThrough);
                 return {
                   key: row.id,
                   cells: {

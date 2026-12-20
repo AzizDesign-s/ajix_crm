@@ -21,7 +21,17 @@ import {
   type SupportPriority,
   type SupportStatus,
 } from "@/features/support/desk-model";
+import {
+  responseEscalationCopy,
+  responsePolicyCopy,
+  responseQueueBoundary,
+  responseQueueFilter,
+  supportResponseTargetState,
+  type ResponseEscalation,
+} from "@/features/support/response-policy";
+import { SupportResponsePolicyForm } from "@/features/support/response-policy-form";
 import { supportLayoutCopy } from "@/features/support/support-layout-copy";
+import { ticketAgeLabel } from "@/features/support/ticket-age";
 import { TicketThread } from "@/features/support/ticket-thread";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -57,6 +67,16 @@ export default async function SupportDeskPage({
   ]);
   const copy = deskCopy(locale);
   const ui = supportLayoutCopy(locale);
+  const targetCopy = responsePolicyCopy(locale);
+  const escalationCopy = responseEscalationCopy(locale);
+  // This authenticated server route takes one timestamp for the whole response.
+  // eslint-disable-next-line react-hooks/purity
+  const snapshot = Date.now();
+  const ageLabel = locale === "ar" ? "العمر منذ الإنشاء" : "Age since creation";
+  const ageHelp =
+    locale === "ar"
+      ? "يُحسب العمر منذ إنشاء التذكرة عند تحميل الصفحة، ولا يقيس زمن الاستجابة أو الالتزام باتفاقية مستوى الخدمة."
+      : "Age is measured from ticket creation when the page loads. It does not indicate response time or an SLA breach.";
   const sp = await searchParams;
   const ticketId = first(sp.ticket);
   const tab = first(sp.tab) === "access" ? "access" : "tickets";
@@ -88,7 +108,7 @@ export default async function SupportDeskPage({
     const { data: ticket, error: ticketError } = await supabase
       .from("support_tickets")
       .select(
-        "id, ticket_number, organization_id, status, priority, assigned_to, resolution, updated_at, subject, organizations(name)",
+        "id, ticket_number, organization_id, status, priority, assigned_to, resolution, created_at, updated_at, subject, organizations(name)",
       )
       .eq("id", ticketId)
       .maybeSingle();
@@ -175,6 +195,42 @@ export default async function SupportDeskPage({
           ) : null}
         </div>
       ) : undefined;
+    const timing = await supabase
+      .from("support_tickets")
+      .select("response_tracking_started_at, first_staff_public_reply_at")
+      .eq("id", ticket.id)
+      .maybeSingle();
+    const firstReply = timing.data?.first_staff_public_reply_at;
+    const responseValue =
+      timing.error || !timing.data
+        ? locale === "ar"
+          ? "غير متاح"
+          : "Unavailable"
+        : !timing.data.response_tracking_started_at
+          ? locale === "ar"
+            ? "غير متابع لهذه التذكرة"
+            : "Not tracked for this ticket"
+          : firstReply
+            ? ticketAgeLabel(ticket.created_at, Date.parse(firstReply), locale)
+            : locale === "ar"
+              ? "لم يُسجّل رد عام من فريق الدعم بعد"
+              : "No public staff reply recorded yet";
+    const dueResult = await supabase
+      .from("support_tickets")
+      .select("first_response_due_at")
+      .eq("id", ticket.id)
+      .maybeSingle();
+    const due = dueResult.data?.first_response_due_at ?? null;
+    const targetState = supportResponseTargetState(
+      due,
+      firstReply ?? null,
+      snapshot,
+      ticket.status === "closed" || ticket.status === "resolved",
+    );
+    const { data: escalationRows } = await supabase.rpc("platform_support_response_escalations", {
+      p_tickets: [ticket.id],
+    });
+    const escalation = (escalationRows as ResponseEscalation[] | null)?.[0];
     const messageLimit = Math.min(250, Math.max(50, Number.parseInt(first(sp.messages) ?? "50", 10) || 50));
     return (
       <>
@@ -189,6 +245,28 @@ export default async function SupportDeskPage({
             </div>
           }
         />
+        <p className="mb-3 text-sm text-muted" title={ageHelp}>
+          {ageLabel}: {ticketAgeLabel(ticket.created_at, snapshot, locale)}
+        </p>
+        <p className="mb-3 text-sm text-muted">
+          {locale === "ar" ? "الوقت حتى أول رد عام من فريق الدعم" : "Time to first public staff reply"}: {responseValue}
+          {firstReply ? <> · {formatDateTime(firstReply, locale)}</> : null}
+        </p>
+        <p className="mb-3 text-sm text-muted">
+          {targetCopy.title}: {dueResult.error || timing.error ? targetCopy.unavailable : targetCopy[targetState]}
+          {due ? (
+            <>
+              {" "}
+              · {targetCopy.due}: {formatDateTime(due, locale)}
+            </>
+          ) : null}
+        </p>
+        {escalation ? (
+          <p className="mb-3 text-sm text-muted">
+            {escalation.active ? escalationCopy.active : escalationCopy.historical} ·{" "}
+            {formatDateTime(escalation.marked_at, locale)}
+          </p>
+        ) : null}
         <TicketThread
           ticketId={ticketId}
           locale={locale}
@@ -335,9 +413,12 @@ export default async function SupportDeskPage({
     );
   }
 
+  const policy = canManage ? await supabase.rpc("support_response_policy_read") : null;
+  const responseFilter = responseQueueFilter(first(sp.response));
+  const targetMinutes = policy?.data?.target_minutes as number | null | undefined;
   let query = supabase
     .from("support_tickets")
-    .select("id, ticket_number, subject, category, priority, status, updated_at, organizations(name)", {
+    .select("id, ticket_number, subject, category, priority, status, created_at, updated_at, organizations(name)", {
       count: "exact",
     })
     .order(list.sort, { ascending: list.direction === "asc" })
@@ -347,17 +428,43 @@ export default async function SupportDeskPage({
   else if (list.status !== "all") query = query.eq("status", list.status);
   if (list.priority) query = query.eq("priority", list.priority);
   if (list.category) query = query.eq("category", list.category);
+  if (responseFilter) {
+    query = query.not("first_response_due_at", "is", null);
+    if (responseFilter === "answered") query = query.not("first_staff_public_reply_at", "is", null);
+    else {
+      const asOf = responseQueueBoundary(snapshot);
+      query = query.is("first_staff_public_reply_at", null).in("status", activeSupportStates);
+      query =
+        responseFilter === "due" ? query.gte("first_response_due_at", asOf) : query.lt("first_response_due_at", asOf);
+    }
+  }
   if (list.q) {
     const term = escapeSearch(list.q);
     query = query.or("ticket_number.ilike.%" + term + "%,subject.ilike.%" + term + "%");
   }
   const { data: tickets, count, error: ticketError } = await query;
-  const filtered = list.status !== "active" || Boolean(list.priority || list.category || list.q);
+  const escalationRows = tickets?.length
+    ? (await supabase.rpc("platform_support_response_escalations", { p_tickets: tickets.map((ticket) => ticket.id) }))
+        .data
+    : [];
+  const escalated = new Set(
+    (escalationRows as ResponseEscalation[] | null)?.filter((entry) => entry.active).map((entry) => entry.ticket_id),
+  );
+  const filtered = list.status !== "active" || Boolean(list.priority || list.category || list.q || responseFilter);
   const toolbar = (
     <AdminListToolbar
       searchPlaceholder={copy.search}
       key={tab}
       filters={[
+        {
+          key: "response",
+          label: locale === "ar" ? "هدف الرد الأول" : "First-response target",
+          options: [
+            { value: "due", label: locale === "ar" ? "بانتظار الرد ضمن المهلة" : "Awaiting reply, within target" },
+            { value: "overdue", label: locale === "ar" ? "بانتظار الرد بعد المهلة" : "Awaiting reply, overdue" },
+            { value: "answered", label: locale === "ar" ? "تم الرد (مع هدف)" : "Answered (with target)" },
+          ],
+        },
         {
           key: "status",
           label: tc("status"),
@@ -384,6 +491,13 @@ export default async function SupportDeskPage({
     <>
       {header}
       {tabs}
+      {canManage ? (
+        targetMinutes !== undefined && !policy?.error ? (
+          <SupportResponsePolicyForm key={String(targetMinutes)} minutes={targetMinutes} />
+        ) : (
+          <Alert tone="warning">{targetCopy.unavailable}</Alert>
+        )
+      ) : null}
       {ticketError ? (
         <Card>
           {toolbar}
@@ -399,6 +513,27 @@ export default async function SupportDeskPage({
             { key: "category", label: t("category") },
             { key: "priority", label: tc("priority") },
             { key: "status", label: tc("status") },
+            {
+              key: "age",
+              label: ageLabel,
+              heading: (
+                <Link
+                  href={
+                    path +
+                    buildQueryString(sp, {
+                      sort: "created_at",
+                      dir: list.sort === "created_at" && list.direction === "asc" ? "desc" : "asc",
+                      page: 1,
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center gap-1 hover:underline"
+                  title={ageHelp}
+                >
+                  {ageLabel}
+                  {list.sort === "created_at" ? <span aria-hidden>{list.direction === "asc" ? "↓" : "↑"}</span> : null}
+                </Link>
+              ),
+            },
             {
               key: "updated",
               label: ui.updated,
@@ -433,6 +568,9 @@ export default async function SupportDeskPage({
                       {ticket.subject}
                     </Link>
                     <p className="mt-1 text-xs text-muted">{ticket.ticket_number}</p>
+                    {escalated.has(ticket.id) ? (
+                      <p className="mt-1 text-xs text-warning">{escalationCopy.active}</p>
+                    ) : null}
                   </div>
                 ),
                 organization: <span className="whitespace-normal">{orgName(ticket.organizations)}</span>,
@@ -450,6 +588,7 @@ export default async function SupportDeskPage({
                     label={statusLabel(ticket.status)}
                   />
                 ),
+                age: ticketAgeLabel(ticket.created_at, snapshot, locale),
                 updated: formatDateTime(ticket.updated_at, locale),
                 actions: <AdminRowAction href={href} label={ui.open} iconOnly />,
               },

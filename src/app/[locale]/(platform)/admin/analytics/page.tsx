@@ -11,6 +11,7 @@ import {
   requestedAnalyticsCurrency,
   scopeAnalyticsMonthly,
 } from "@/features/platform/analytics-currency";
+import { AnalyticsMonthComparison } from "@/features/platform/analytics-month-comparison-view";
 import { AnalyticsDrilldownView } from "@/features/platform/analytics-drilldown";
 import { analyticsDrilldownCopy } from "@/features/platform/analytics-drilldown-copy";
 import { analyticsDrilldownResult } from "@/features/platform/analytics-drilldown-model";
@@ -125,6 +126,16 @@ export default async function AnalyticsPage({
       <section className={skin.group} aria-label={c.months}>
         <div className={skin.sectionLabel}>
           <h2>{c.months}</h2>
+          {["organizations.read", "subscriptions.read", "billing.read"].every((permission) =>
+            canPlatform(access, permission),
+          ) ? (
+            <Link href="/admin/customer-success" className={buttonClass("outline", "sm")}>
+              {locale === "ar" ? "صحة العملاء ونجاحهم" : "Customer Health & Success"}
+            </Link>
+          ) : null}
+          <Link href={"/admin/analytics/range?currency=" + currency} className={buttonClass("outline", "sm")}>
+            {locale === "ar" ? "نطاق تاريخ مخصص" : "Custom date range"}
+          </Link>
           <a
             href={"/api/admin/analytics.csv?" + analyticsReportQuery(pMonths, currency)}
             className={buttonClass("primary", "sm")}
@@ -144,6 +155,7 @@ export default async function AnalyticsPage({
           <OptimusMetricTile label={c.joined} value={formatNumber(sums.joined, locale)} icon={<Activity />} />
         </div>
       </section>
+      <AnalyticsMonthComparison rows={scopedMonthly} currency={currency} locale={locale} />
       <div className="mb-4 flex flex-wrap items-center gap-2" aria-label={c.months} role="group">
         <span className="me-2 text-sm text-muted">{c.months}</span>
         {REPORT_MONTHS.map((n) => (

@@ -1,3 +1,4 @@
+import { OrganizationEntitlementHistory } from "@/features/platform/organization-entitlement-history";
 import { Building2, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -19,7 +20,10 @@ import {
   type OrganizationTab,
 } from "@/features/platform/organization-admin-model";
 import { OrganizationEntitlementControl } from "@/features/platform/organization-entitlement-control";
+import { OrganizationPendingInvites } from "@/features/platform/organization-pending-invites";
 import { OrganizationProfileForm } from "@/features/platform/organization-profile-form";
+import { OrganizationOnboardingTasks } from "@/features/platform/organization-onboarding-tasks";
+import { onboardingTaskList } from "@/features/platform/organization-onboarding-task-model";
 import { OrganizationOnboarding } from "@/features/platform/organization-onboarding";
 import { organizationOnboardingSnapshot } from "@/features/platform/organization-onboarding-model";
 import { Link } from "@/i18n/navigation";
@@ -137,6 +141,8 @@ export default async function OrganizationDetail({
     const canReadModules = canPlatform(access, "modules.read");
     const result =
       canReadModules || canManage ? await supabase.rpc("platform_organization_onboarding", { p_org: id }) : undefined;
+    const taskResult = await supabase.rpc("platform_onboarding_tasks", { p_org: id });
+    const tasks = onboardingTaskList.safeParse(taskResult.error ? null : taskResult.data);
     const checklist = organizationOnboardingSnapshot.safeParse(result?.error ? undefined : result?.data);
     const subscription =
       !canReadSubscriptions || subsError
@@ -162,6 +168,7 @@ export default async function OrganizationDetail({
           snapshot={checklist.success ? checklist.data : undefined}
           canReadModules={canReadModules}
         />
+        <OrganizationOnboardingTasks org={id} locale={locale} data={tasks.success ? tasks.data : null} />
         <Card>
           <CardHeader
             title={tc("details")}
@@ -233,6 +240,9 @@ export default async function OrganizationDetail({
             ) : (
               <p className="text-sm text-muted">{orgCopy.unavailable}</p>
             )}
+            {canManage ? (
+              <OrganizationPendingInvites org={org.id} locale={locale} allowReissue={org.status === "active"} />
+            ) : null}
           </CardBody>
         </Card>
       </div>
@@ -461,69 +471,76 @@ export default async function OrganizationDetail({
     const plan = new Map((packageModules.data ?? []).map((entry) => [entry.module_key, entry.inclusion]));
     const unavailable = modules.error || overrides.error || activations.error || packageModules.error || subsError;
     body = (
-      <Card>
-        {unavailable ? (
-          <ErrorState title={orgCopy.loadError} action={retry} />
-        ) : !(modules.data ?? []).length ? (
-          <EmptyState title={orgCopy.noModules} />
-        ) : (
-          <ul className="divide-y divide-border">
-            {(modules.data ?? []).map((module) => {
-              const system = module.category === "system";
-              const inclusion = plan.get(module.key);
-              const available = system || module.is_available;
-              const category = ["system", "base", "optional"].includes(module.category)
-                ? orgCopy[module.category as "system" | "base" | "optional"]
-                : module.category;
-              const active = system || (act.get(module.key) && ent.get(module.key) !== "revoke");
-              const label = locale === "ar" ? (module.name_ar ?? module.name) : module.name;
-              return (
-                <li key={module.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1 space-y-1 text-sm">
-                    <div className="flex flex-wrap gap-2">
-                      <span className="font-medium">{label}</span>
-                      <Badge>{category}</Badge>
-                      {system || canReadSubscriptions ? (
-                        <Badge
-                          tone={
-                            system || inclusion === "included" ? "green" : inclusion === "optional" ? "violet" : "slate"
-                          }
-                        >
-                          {system || inclusion === "included"
-                            ? t("included")
-                            : inclusion === "optional"
-                              ? t("optionalModule")
-                              : t("notIncluded")}
+      <div className="space-y-4">
+        <Card>
+          {unavailable ? (
+            <ErrorState title={orgCopy.loadError} action={retry} />
+          ) : !(modules.data ?? []).length ? (
+            <EmptyState title={orgCopy.noModules} />
+          ) : (
+            <ul className="divide-y divide-border">
+              {(modules.data ?? []).map((module) => {
+                const system = module.category === "system";
+                const inclusion = plan.get(module.key);
+                const available = system || module.is_available;
+                const category = ["system", "base", "optional"].includes(module.category)
+                  ? orgCopy[module.category as "system" | "base" | "optional"]
+                  : module.category;
+                const active = system || (act.get(module.key) && ent.get(module.key) !== "revoke");
+                const label = locale === "ar" ? (module.name_ar ?? module.name) : module.name;
+                return (
+                  <li key={module.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                    <div className="min-w-0 flex-1 space-y-1 text-sm">
+                      <div className="flex flex-wrap gap-2">
+                        <span className="font-medium">{label}</span>
+                        <Badge>{category}</Badge>
+                        {system || canReadSubscriptions ? (
+                          <Badge
+                            tone={
+                              system || inclusion === "included"
+                                ? "green"
+                                : inclusion === "optional"
+                                  ? "violet"
+                                  : "slate"
+                            }
+                          >
+                            {system || inclusion === "included"
+                              ? t("included")
+                              : inclusion === "optional"
+                                ? t("optionalModule")
+                                : t("notIncluded")}
+                          </Badge>
+                        ) : null}
+                        <Badge tone={available ? "slate" : "amber"}>
+                          {available ? orgCopy.globalAvailable : orgCopy.globalUnavailable}
                         </Badge>
+                        <Badge tone={active && available ? "blue" : "slate"}>
+                          {active && available ? orgCopy.activated : orgCopy.notActivated}
+                        </Badge>
+                      </div>
+                      {ent.has(module.key) ? (
+                        <p className="text-xs text-muted">
+                          {orgCopy.accessOverride}: {ent.get(module.key) === "grant" ? t("grant") : t("revoke")}
+                        </p>
                       ) : null}
-                      <Badge tone={available ? "slate" : "amber"}>
-                        {available ? orgCopy.globalAvailable : orgCopy.globalUnavailable}
-                      </Badge>
-                      <Badge tone={active && available ? "blue" : "slate"}>
-                        {active && available ? orgCopy.activated : orgCopy.notActivated}
-                      </Badge>
                     </div>
-                    {ent.has(module.key) ? (
-                      <p className="text-xs text-muted">
-                        {orgCopy.accessOverride}: {ent.get(module.key) === "grant" ? t("grant") : t("revoke")}
-                      </p>
+                    {!system && canPlatform(access, "modules.manage") ? (
+                      <OrganizationEntitlementControl
+                        id={id}
+                        moduleKey={module.key}
+                        moduleName={label}
+                        value={ent.get(module.key) ?? null}
+                        available={available}
+                      />
                     ) : null}
-                  </div>
-                  {!system && canPlatform(access, "modules.manage") ? (
-                    <OrganizationEntitlementControl
-                      id={id}
-                      moduleKey={module.key}
-                      moduleName={label}
-                      value={ent.get(module.key) ?? null}
-                      available={available}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+        <OrganizationEntitlementHistory orgId={id} locale={locale} />
+      </div>
     );
   } else if (tab === "billing") {
     const { data: invoices, error: invoiceError } = await supabase

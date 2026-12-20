@@ -12,7 +12,7 @@ export function AnnouncementMenu({
   title,
   body,
   published,
-  ended,
+  timing,
   audience,
   schedule,
 }: {
@@ -20,14 +20,14 @@ export function AnnouncementMenu({
   title: string;
   body: string;
   published: boolean;
-  ended: boolean;
+  timing: "now" | "later" | null;
   audience: string;
   schedule: string;
 }) {
   const t = useTranslations("common");
   const c = announcementCopy(useLocale());
   const { run, pending } = useAction();
-  const visibility = published ? c.unpublish : c.publish;
+  const visibility = published ? c.unpublish : timing === "later" ? c.publishLater : c.publishNow;
   return (
     <div className="flex items-center gap-1">
       <Sheet
@@ -44,7 +44,7 @@ export function AnnouncementMenu({
           <p className="break-words whitespace-pre-wrap">{body}</p>
         </div>
       </Sheet>
-      {published || !ended ? (
+      {published || timing ? (
         <ConfirmDialog
           trigger={
             <Button size="icon-sm" variant="ghost" aria-label={visibility} title={visibility} disabled={pending}>
@@ -56,7 +56,10 @@ export function AnnouncementMenu({
           confirmLabel={visibility}
           cancelLabel={t("cancel")}
           onConfirm={() => run(() => changeAnnouncementVisibility(id, !published))}
-        />
+        >
+          <p className="text-sm text-muted">{schedule}</p>
+          {!published ? <p className="mt-2 text-sm text-muted">{c.inAppOnly}</p> : null}
+        </ConfirmDialog>
       ) : null}
       {!published ? (
         <ConfirmDialog

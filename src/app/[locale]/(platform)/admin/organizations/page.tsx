@@ -15,6 +15,7 @@ import {
   organizationStatuses,
   parseOrganizations,
 } from "@/features/platform/organization-admin-model";
+import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { platformUsageCopy } from "@/features/platform/platform-usage-copy";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -113,6 +114,14 @@ export default async function OrganizationsPage({
     </Link>
   );
   const filtered = Boolean(lp.q || lp.status || lp.page > 1);
+  const savedQuery = buildQueryString(
+    {},
+    {
+      status: lp.status,
+      sort: lp.sort === "name" ? lp.sort : undefined,
+      dir: lp.direction === "asc" || lp.sort === "name" ? lp.direction : undefined,
+    },
+  );
   const toolbar = (
     <AdminListToolbar
       filters={[
@@ -256,6 +265,7 @@ export default async function OrganizationsPage({
           </>
         }
       />
+      <PlatformSavedViews area="organizations" query={savedQuery} scopeKey={access.userId} locale={locale} />
       {error ? (
         <Card>
           {toolbar}
@@ -264,6 +274,7 @@ export default async function OrganizationsPage({
       ) : (
         <OptimusTable
           id="organizations"
+          sync={{ table: "organizations", account: access.userId }}
           columns={columns}
           rows={tableRows}
           labels={{ columns: ui.customize, reset: ui.reset, empty: filtered ? copy.noMatches : copy.noOrganizations }}

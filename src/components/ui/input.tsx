@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, EyeOff, Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
@@ -17,10 +18,11 @@ export function Textarea({ className, rows = 4, ...props }: ComponentProps<"text
 
 export function PasswordInput({
   className,
-  showLabel = "Show password",
-  hideLabel = "Hide password",
+  showLabel,
+  hideLabel,
   ...props
 }: ComponentProps<"input"> & { showLabel?: string; hideLabel?: string }) {
+  const t = useTranslations("common");
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
@@ -29,7 +31,7 @@ export function PasswordInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-muted hover:text-foreground"
-        aria-label={visible ? hideLabel : showLabel}
+        aria-label={visible ? (hideLabel ?? t("hidePassword")) : (showLabel ?? t("showPassword"))}
         aria-pressed={visible}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

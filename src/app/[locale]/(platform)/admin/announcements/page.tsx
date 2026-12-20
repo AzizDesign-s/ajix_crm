@@ -13,7 +13,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { saveAnnouncementDraft } from "@/features/platform/announcement-actions";
 import { announcementCopy } from "@/features/platform/announcement-copy";
 import { AnnouncementMenu } from "@/features/platform/announcement-menu";
-import { announcementKinds, announcementStates, announcementStatus } from "@/features/platform/announcement-model";
+import {
+  announcementKinds,
+  announcementPublicationTiming,
+  announcementStates,
+  announcementStatus,
+} from "@/features/platform/announcement-model";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { buildQueryString, escapeSearch, first, parseListParams, type SearchParams } from "@/lib/list-params";
@@ -36,7 +41,7 @@ export default async function AnnouncementsPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { locale } = await params;
-  await requirePlatform("announcements.manage");
+  const access = await requirePlatform("announcements.manage");
   const t = await getTranslations("admin"),
     tn = await getTranslations("nav"),
     tc = await getTranslations("common");
@@ -126,6 +131,7 @@ export default async function AnnouncementsPage({
           {!notices.error ? (
             <OptimusTable
               id="announcements"
+              sync={{ table: "announcements", account: access.userId }}
               toolbar={filters}
               columns={[
                 { key: "title", label: c.title, required: true, className: "min-w-64" },
@@ -204,7 +210,7 @@ export default async function AnnouncementsPage({
                           title={a.title}
                           body={a.body}
                           published={a.is_published}
-                          ended={expired}
+                          timing={announcementPublicationTiming(a, now.getTime())}
                           audience={audience}
                           schedule={schedule}
                         />

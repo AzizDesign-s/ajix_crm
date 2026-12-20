@@ -3,38 +3,13 @@
 import { Moon, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import s from "./auth-preferences.module.css";
+import { PreferenceToggle } from "@/components/ui/preference-toggle";
 
 const subscribe = () => () => {};
 
-function PreferenceChoice({
-  label,
-  active,
-  onSelect,
-  children,
-}: {
-  label: string;
-  active: boolean;
-  onSelect: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className={s.choice}
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      onClick={onSelect}
-    >
-      {children}
-    </button>
-  );
-}
-
-export function AuthPreferences({ variant = "compact" }: { variant?: "compact" | "segmented" }) {
+export function AuthPreferences({ variant = "compact" }: { variant?: "compact" | "toggle" }) {
   const locale = useLocale();
   const t = useTranslations("nav");
   const profile = useTranslations("profile.themes");
@@ -55,38 +30,35 @@ export function AuthPreferences({ variant = "compact" }: { variant?: "compact" |
     window.location.replace(url.href);
   };
 
-  if (variant === "segmented") {
+  const alternate = locale === "ar" ? "en" : "ar";
+  const language = locale === "ar" ? "ar" : "en";
+  const theme = mounted && resolvedTheme === "dark" ? "dark" : "light";
+
+  if (variant === "toggle") {
     return (
       <div className="flex items-center gap-2">
-        <div role="group" aria-label={t("language")} className={s.group}>
-          <PreferenceChoice label="English" active={locale === "en"} onSelect={() => setLocale("en")}>
-            <span lang="en">EN</span>
-          </PreferenceChoice>
-          <PreferenceChoice label="العربية" active={locale === "ar"} onSelect={() => setLocale("ar")}>
-            <span lang="ar">العربية</span>
-          </PreferenceChoice>
-        </div>
-        <div role="group" aria-label={t("theme")} className={s.group}>
-          <PreferenceChoice
-            label={profile("light")}
-            active={mounted && resolvedTheme === "light"}
-            onSelect={() => setTheme("light")}
-          >
-            <Sun size={17} aria-hidden="true" />
-          </PreferenceChoice>
-          <PreferenceChoice
-            label={profile("dark")}
-            active={mounted && resolvedTheme === "dark"}
-            onSelect={() => setTheme("dark")}
-          >
-            <Moon size={17} aria-hidden="true" />
-          </PreferenceChoice>
-        </div>
+        <PreferenceToggle<"en" | "ar">
+          label={t("language")}
+          value={language}
+          onChange={setLocale}
+          options={[
+            { value: "ar", label: "العربية", content: <span lang="ar">AR</span> },
+            { value: "en", label: "English", content: <span lang="en">EN</span> },
+          ]}
+        />
+        <PreferenceToggle<"light" | "dark">
+          label={t("theme")}
+          value={theme}
+          onChange={setTheme}
+          disabled={!mounted}
+          options={[
+            { value: "dark", label: profile("dark"), content: <Moon size={15} /> },
+            { value: "light", label: profile("light"), content: <Sun size={15} /> },
+          ]}
+        />
       </div>
     );
   }
-
-  const alternate = locale === "ar" ? "en" : "ar";
   return (
     <div className="flex items-center gap-2">
       <Button
