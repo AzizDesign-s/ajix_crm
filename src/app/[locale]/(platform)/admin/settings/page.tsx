@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import SettingsAccessRoles from "@/features/platform/settings-access-roles";
 import SettingsAccessUsers from "@/features/platform/settings-access-users";
 import SettingsBranding from "@/features/platform/settings-branding";
@@ -18,7 +17,6 @@ import {
   type SettingsWorkspaceLink,
 } from "@/features/platform/settings-workspace-model";
 import { SettingsWorkspaceSearch } from "@/features/platform/settings-workspace-search";
-import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
@@ -69,23 +67,28 @@ export default async function PlatformSettingsPage({
   const links = [home, ...visibleGroups.flatMap((g) => g.links)];
   const current = first((await searchParams).tab) ?? "overview";
   const tab = links.find((item) => item.key === current);
+  const group = visibleGroups.find(({ links }) => links.some(({ key }) => key === current));
 
   return (
     <>
-      {current !== "overview" ? (
-        <Link
-          href={base}
-          className="mb-3 inline-flex items-center gap-2 rounded-md text-sm font-medium text-primary hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-          {display.back}
-        </Link>
-      ) : null}
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="settings"
         title={current === "overview" ? c.title : (tab?.label ?? c.title)}
         description={current === "overview" ? c.intro : tab ? display.explain[tab.key] : undefined}
-        actions={<SettingsWorkspaceSearch locale={locale} links={links} />}
+        breadcrumbs={
+          current === "overview"
+            ? undefined
+            : [
+                { label: c.title, href: base },
+                ...(group ? [{ label: group.label, href: base + "#settings-" + group.key }] : []),
+                { label: tab?.label ?? c.noAccess },
+              ]
+        }
       />
+      <div className="relative z-10 mb-2 min-w-0">
+        <SettingsWorkspaceSearch locale={locale} links={links} />
+      </div>
       <section className="min-w-0" aria-label={tab?.label ?? c.title}>
         {!tab ? (
           <Card>

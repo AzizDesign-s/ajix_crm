@@ -104,7 +104,7 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
   }
-  html[lang="ar"] body {
+  html[data-ajix-locale="ar"] body {
     font-family: var(--font-arabic);
   }
   body {

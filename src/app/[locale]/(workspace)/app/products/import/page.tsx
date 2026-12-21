@@ -1,5 +1,5 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/ui/page-header";
 import { ImportWizard } from "@/features/imports/import-wizard";
 import { requirePermission } from "@/lib/auth/workspace";
 
@@ -9,11 +9,14 @@ export default async function ImportProductsPage() {
   const tn = await getTranslations("nav");
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="products"
+        mode="import"
         title={`${t("title")} · ${tn("products")}`}
         breadcrumbs={[{ label: tn("products"), href: "/app/products" }, { label: t("title") }]}
-      />
-      <ImportWizard entity="product" doneHref="/app/products" />
+      >
+        <ImportWizard entity="product" doneHref="/app/products" />
+      </WorkspaceDirectoryFrame>
     </div>
   );
 }

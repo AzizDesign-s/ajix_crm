@@ -1,6 +1,8 @@
+import { UsersRound } from "lucide-react";
+import { WorkspaceAdminHeader } from "../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
 import { Card, CardHeader } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+
 import { getMembers } from "@/features/crm/lookups";
 import {
   InviteButton,
@@ -80,7 +82,8 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <PageHeader
+      <WorkspaceAdminHeader
+        icon={<UsersRound />}
         title={t("title")}
         description={seats}
         actions={
@@ -89,9 +92,9 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
           ) : undefined
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
-        <div className="space-y-4">
-          <Card>
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-5">
+          <Card className="min-w-0 overflow-hidden">
             <CardHeader title={t("members")} />
             <MembersTable members={rows} roles={assignableRoles} teams={teamOptions} activeMembers={activeMembers} />
           </Card>

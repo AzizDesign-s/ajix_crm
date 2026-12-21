@@ -1,10 +1,11 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { FileText, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { OptimusCreateSection } from "@/components/platform/optimus-create-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
@@ -207,10 +208,9 @@ export function QuotationBuilder({
   const money = (v: string | number) => formatCurrency(v, header.currency, locale);
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader title={tc("details")} />
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="min-w-0 space-y-4">
+      <OptimusCreateSection title={tc("details")} titleId="quotation-builder-details" icon={<FileText />}>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FormField label={t("quoteTitle")} required error={errors.title} className="lg:col-span-2">
             <Input value={header.title} onChange={(e) => setH("title", e.target.value)} />
           </FormField>
@@ -251,18 +251,19 @@ export function QuotationBuilder({
           <FormField label={t("validUntil")} error={errors.valid_until}>
             <DateInput value={header.valid_until} onChange={(e) => setH("valid_until", e.target.value)} />
           </FormField>
-        </CardBody>
-      </Card>
+        </div>
+      </OptimusCreateSection>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader
+          className="flex-wrap"
           title={t("lineItems")}
           description={t("vatNote")}
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Select
                 aria-label={t("addFromCatalogue")}
-                className="w-56"
+                className="w-56 max-w-full"
                 value={pick}
                 placeholder={t("addFromCatalogue")}
                 options={catalogue.map((c) => ({
@@ -476,7 +477,7 @@ export function QuotationBuilder({
         </CardBody>
       </Card>
 
-      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-border bg-background/90 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-xl border border-border bg-surface/95 px-3 py-3 shadow-sm backdrop-blur sm:px-4">
         <Button variant="outline" onClick={() => save(false)} loading={pending}>
           {t("saveDraft")}
         </Button>

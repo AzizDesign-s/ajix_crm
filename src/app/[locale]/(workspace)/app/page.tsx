@@ -18,8 +18,8 @@ import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, ChartCard, StatCard } from "@/components/ui/card";
-import { Alert, EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
+import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
 import { dashboardPreviewCopy } from "@/features/platform/dashboard-preview-release-copy";
 import { Link } from "@/i18n/navigation";
 import { getAccessSummary } from "@/lib/auth/session";
@@ -89,7 +89,7 @@ export default async function DashboardPage({
   const ta = await getTranslations("activities.types");
   const { from, to } = rangeFromParams(await searchParams, 90);
   const supabase = await createClient();
-  const [{ data }, preview] = await Promise.all([
+  const [{ data, error }, preview] = await Promise.all([
     supabase.rpc("crm_dashboard", { p_org: ctx.organization.id, p_from: from.toISOString(), p_to: to.toISOString() }),
     supabase.rpc("workspace_dashboard_preview_enabled", { p_org: ctx.organization.id }),
   ]);
@@ -100,11 +100,26 @@ export default async function DashboardPage({
   const tz = ctx.organization.timezone;
   const firstName = (summary?.full_name ?? "").split(" ")[0] || "";
 
-  if (!d) {
+  const header = (
+    <PageHeader
+      area="analytics"
+      title={firstName ? t("greeting", { name: firstName }) : t("title")}
+      description={t("subtitle")}
+      actions={<DateRangeFilter />}
+      meta={<span className="text-xs text-muted">{t("scopeNote")}</span>}
+    />
+  );
+
+  if (!d || error) {
     return (
       <>
+        {header}
         {previewNotice}
-        <EmptyState title={t("title")} body={t("scopeNote")} />
+        {error ? (
+          <ErrorState title={locale === "ar" ? "تعذّر تحميل لوحة المعلومات" : "Could not load the dashboard"} />
+        ) : (
+          <EmptyState title={t("title")} body={t("scopeNote")} />
+        )}
       </>
     );
   }
@@ -139,15 +154,13 @@ export default async function DashboardPage({
 
   return (
     <>
-      <PageHeader
-        title={firstName ? t("greeting", { name: firstName }) : t("title")}
-        description={t("subtitle")}
-        actions={<DateRangeFilter />}
-        meta={<span className="text-xs text-muted">{t("scopeNote")}</span>}
-      />
+      {header}
 
       {previewNotice}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("title")}>
+      <section
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label={t("title")}
+      >
         {showLeads ? (
           <>
             <StatCard
@@ -232,10 +245,10 @@ export default async function DashboardPage({
         />
       </section>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className={showDeals ? "mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3" : "mt-6"}>
         {showDeals ? (
           <ChartCard
-            className="lg:col-span-2"
+            className="min-w-0 lg:col-span-2"
             title={t("pipelineByStage")}
             summary={d.pipeline_by_stage
               .map((s) => `${s.name}: ${s.count} (${formatCurrency(s.value, cur, locale)})`)
@@ -289,7 +302,13 @@ export default async function DashboardPage({
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div
+        className={
+          showLeads
+            ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]"
+            : "mt-4"
+        }
+      >
         {showLeads ? (
           <ChartCard
             title={t("leadsByStatus")}
@@ -308,7 +327,7 @@ export default async function DashboardPage({
         {showLeads ? (
           <Card>
             <CardHeader title={t("leadSources")} />
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("leadSources")}>
               <table className="w-full text-sm">
                 <caption className="sr-only">{t("leadSources")}</caption>
                 <thead className="text-xs text-muted">
@@ -365,10 +384,10 @@ export default async function DashboardPage({
         ) : null}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className={showDeals ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3" : "mt-4"}>
         {showDeals ? (
           <ChartCard
-            className="lg:col-span-2"
+            className="min-w-0 lg:col-span-2"
             title={t("wonTrend")}
             summary={d.won_trend.map((m) => `${m.month}: ${formatCurrency(m.value, cur, locale)}`).join("; ")}
           >

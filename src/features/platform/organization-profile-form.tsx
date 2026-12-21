@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { OptimusCreateSection } from "@/components/platform/optimus-create-form";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
 import { useAction } from "@/hooks/use-action";
@@ -18,7 +18,8 @@ type ContactKey =
 export function OrganizationProfileForm({ id, initial }: { id: string; initial: Record<ContactKey, string | null> }) {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
-  const copy = organizationAdminCopy(useLocale());
+  const locale = useLocale();
+  const copy = organizationAdminCopy(locale);
   const router = useRouter();
   const { run, pending } = useAction();
   const [errors, setErrors] = useState<Partial<Record<ContactKey, string>>>({});
@@ -45,9 +46,11 @@ export function OrganizationProfileForm({ id, initial }: { id: string; initial: 
     address: 500,
   };
   return (
-    <Card>
-      <CardHeader title={copy.edit} description={copy.editHelp} />
-      <CardBody>
+    <div className="max-w-4xl">
+      <OptimusCreateSection
+        title={locale === "ar" ? "بيانات المؤسسة وجهة الاتصال" : "Organization and contact details"}
+        description={copy.editHelp}
+      >
         <form
           className="space-y-5"
           onSubmit={(event) => {
@@ -99,7 +102,7 @@ export function OrganizationProfileForm({ id, initial }: { id: string; initial: 
               </FormField>
             ))}
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <Link href={path} className={buttonClass("outline")}>
               {tc("cancel")}
             </Link>
@@ -108,7 +111,7 @@ export function OrganizationProfileForm({ id, initial }: { id: string; initial: 
             </Button>
           </div>
         </form>
-      </CardBody>
-    </Card>
+      </OptimusCreateSection>
+    </div>
   );
 }

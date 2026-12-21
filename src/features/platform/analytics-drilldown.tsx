@@ -10,14 +10,16 @@ function BreakdownTable({
   headings,
   rows,
   empty,
+  label,
 }: {
   headings: string[];
   rows: { id: string; label: ReactNode; values: string[] }[];
   empty: string;
+  label: string;
 }) {
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="w-full min-w-0 overflow-x-auto focus-visible:outline" role="region" aria-label={label} tabIndex={0}>
       <table className="w-full text-sm">
         <thead>
           <tr>
@@ -74,14 +76,15 @@ export async function AnalyticsDrilldownView({
     );
 
   return (
-    <div className="mt-4 grid gap-4 xl:grid-cols-2">
-      <Card className="xl:col-span-2">
+    <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+      <Card className="min-w-0 xl:col-span-2">
         <CardHeader title={c.workspaces} description={c.workspacesHelp(currency)} />
         <CardBody>
           {!canSeeWorkspace || data.workspaces === null ? (
             <p className="text-sm text-muted">{c.workspaceRestricted}</p>
           ) : (
             <BreakdownTable
+              label={c.workspaces}
               headings={[tc("name"), c.invoices, t("invoiced"), c.payments, t("collected")]}
               rows={data.workspaces.map((row) => ({
                 id: row.id,
@@ -102,10 +105,11 @@ export async function AnalyticsDrilldownView({
           )}
         </CardBody>
       </Card>
-      <Card>
+      <Card className="min-w-0">
         <CardHeader title={c.packages} description={c.packagesHelp(currency)} />
         <CardBody>
           <BreakdownTable
+            label={c.packages}
             headings={[tc("name"), c.active, c.trialing]}
             rows={data.packages.map((row) => ({
               id: row.id,
@@ -116,7 +120,7 @@ export async function AnalyticsDrilldownView({
           />
         </CardBody>
       </Card>
-      <Card>
+      <Card className="min-w-0">
         <CardHeader title={c.churn} description={c.churnHelp} />
         <CardBody>
           <dl className="divide-y divide-border text-sm">

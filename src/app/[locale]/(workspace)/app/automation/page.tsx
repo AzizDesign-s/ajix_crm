@@ -1,8 +1,9 @@
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { workspaceListCopy } from "../workspace-marketing-automation-copy";
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { ErrorState } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/badge";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { AutomationRowActions } from "@/features/automation/builder";
@@ -11,7 +12,7 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("automation");
@@ -26,6 +27,7 @@ export default async function AutomationPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { locale } = await params;
+  const ui = workspaceListCopy(locale);
   const ctx = await requirePermission("automation.manage");
   const t = await getTranslations("automation");
   const tc = await getTranslations("common");
@@ -60,7 +62,7 @@ export default async function AutomationPage({
   );
 
   if (tab === "executions") {
-    const [{ data: runs }, { data: flows }] = await Promise.all([
+    const [{ data: runs, error: runsError }, { data: flows, error: flowsError }] = await Promise.all([
       supabase
         .from("automation_executions")
         .select("id, workflow_id, trigger_event, entity_type, entity_id, depth, status, error, created_at, finished_at")
@@ -74,31 +76,40 @@ export default async function AutomationPage({
       <>
         {header}
         {tabs}
-        <Card>
-          <ul className="divide-y divide-border">
-            {(runs ?? []).length === 0 ? (
-              <li className="px-5 py-10 text-center text-sm text-muted">{tc("noData")}</li>
-            ) : null}
-            {(runs ?? []).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{names.get(r.workflow_id) ?? "—"}</p>
-                  <p className="text-xs text-muted">
-                    {t(`triggers.${r.trigger_event}` as "triggers.lead.created")} · {r.entity_type} · depth {r.depth}
-                    {r.error ? ` · ${r.error}` : ""}
-                  </p>
-                </div>
-                <StatusBadge status={r.status} label={r.status} />
-                <span className="text-xs text-muted">{formatDateTime(r.created_at, locale, tz)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {runsError || flowsError ? (
+          <ErrorState title={ui.error} />
+        ) : (
+          <OptimusTable
+            id="workspace-automation-executions"
+            columns={[
+              { key: "workflow", label: t("title"), required: true },
+              { key: "trigger", label: ui.trigger },
+              { key: "entity", label: ui.entity },
+              { key: "depth", label: ui.depth },
+              { key: "status", label: tc("status") },
+              { key: "time", label: ui.time },
+              { key: "error", label: ui.issue },
+            ]}
+            labels={{ ...ui, empty: tc("noData") }}
+            rows={(runs ?? []).map((r) => ({
+              key: r.id,
+              cells: {
+                workflow: names.get(r.workflow_id) ?? "-",
+                trigger: t(`triggers.${r.trigger_event}` as "triggers.lead.created"),
+                entity: r.entity_type,
+                depth: formatNumber(r.depth, locale),
+                status: <StatusBadge status={r.status} label={r.status} />,
+                time: formatDateTime(r.created_at, locale, tz),
+                error: r.error ? <span className="max-w-72 break-words text-danger">{r.error}</span> : "-",
+              },
+            }))}
+          />
+        )}
       </>
     );
   }
 
-  const { data: workflows } = await supabase
+  const { data: workflows, error } = await supabase
     .from("automation_workflows")
     .select("id, name, trigger_event, is_active, run_count, last_run_at, actions")
     .eq("organization_id", orgId)
@@ -107,36 +118,42 @@ export default async function AutomationPage({
     <>
       {header}
       {tabs}
-      {(workflows ?? []).length === 0 ? (
-        <EmptyState title={t("title")} body={t("noWorkflows")} />
+      {error ? (
+        <ErrorState title={ui.error} />
       ) : (
-        <Card>
-          <ul className="divide-y divide-border">
-            {(workflows ?? []).map((w) => (
-              <li key={w.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  {canManage ? (
-                    <Link href={`/app/automation/${w.id}`} className="text-sm font-medium hover:underline">
-                      {w.name}
-                    </Link>
-                  ) : (
-                    <p className="text-sm font-medium">{w.name}</p>
-                  )}
-                  <p className="text-xs text-muted">
-                    {t(`triggers.${w.trigger_event}` as "triggers.lead.created")} →{" "}
-                    {(w.actions as { type: string }[])
-                      .map((a) => t(`actionTypes.${a.type}` as "actionTypes.notify"))
-                      .join(", ")}
-                  </p>
-                </div>
-                <span className="text-xs text-muted">
-                  {t("runs")}: {w.run_count} · {t("lastRun")}: {formatDateTime(w.last_run_at, locale, tz)}
-                </span>
-                <AutomationRowActions id={w.id} active={w.is_active} canManage={canManage} />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <OptimusTable
+          id="workspace-automation-workflows"
+          columns={[
+            { key: "name", label: tc("name"), required: true },
+            { key: "trigger", label: ui.trigger },
+            { key: "steps", label: ui.steps },
+            { key: "runs", label: t("runs") },
+            { key: "last", label: t("lastRun") },
+            { key: "actions", label: ui.actions, required: true },
+          ]}
+          labels={{ ...ui, empty: t("noWorkflows") }}
+          rows={(workflows ?? []).map((w) => ({
+            key: w.id,
+            cells: {
+              name: canManage ? (
+                <Link href={`/app/automation/${w.id}`} className="font-medium text-primary hover:underline">
+                  {w.name}
+                </Link>
+              ) : (
+                w.name
+              ),
+              trigger: t(`triggers.${w.trigger_event}` as "triggers.lead.created"),
+              steps: Array.isArray(w.actions)
+                ? (w.actions as { type: string }[])
+                    .map((a) => t(`actionTypes.${a.type}` as "actionTypes.notify"))
+                    .join(", ")
+                : "-",
+              runs: formatNumber(w.run_count, locale),
+              last: formatDateTime(w.last_run_at, locale, tz),
+              actions: <AutomationRowActions id={w.id} active={w.is_active} canManage={canManage} />,
+            },
+          }))}
+        />
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,7 +24,7 @@ export default async function NewOrganizationPage({ params }: { params: Promise<
   const { locale } = await params;
   const access = await requirePlatform("organizations.manage");
   const copy = organizationAdminCopy(locale);
-  const [t, tn, tc] = await Promise.all([getTranslations("admin"), getTranslations("nav"), getTranslations("common")]);
+  const [t, tn] = await Promise.all([getTranslations("admin"), getTranslations("nav")]);
   const supabase = await createClient();
   const [versions, modules, defaults] = await Promise.all([
     supabase
@@ -67,7 +68,8 @@ export default async function NewOrganizationPage({ params }: { params: Promise<
   );
   const pageActions = (
     <Link href="/admin/organizations" className={optimusCreateButtonClass("secondary")}>
-      {tc("cancel")}
+      <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
+      {locale === "ar" ? "العودة إلى المؤسسات" : "Back to organizations"}
     </Link>
   );
   if (versions.error || modules.error)
@@ -120,6 +122,7 @@ export default async function NewOrganizationPage({ params }: { params: Promise<
       breadcrumbs={breadcrumbs}
       pageActions={pageActions}
       regionalDefaults={defaults}
+      canReadPackages={canPlatform(access, "packages.read")}
       versions={options}
       timezones={[...TIMEZONES]}
       currencies={[...CURRENCIES]}

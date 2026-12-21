@@ -17,7 +17,13 @@ import {
   provisionSchema,
 } from "@/lib/validation/schemas";
 
+import { deliverProvisioningInvite, provisioningDelivery } from "./provisioning-delivery";
+
 const id = z.string().uuid();
+
+function invitationLink(token: string, locale: "en" | "ar") {
+  return publicEnv.NEXT_PUBLIC_APP_URL + "/" + locale + "/accept-invite?token=" + encodeURIComponent(token);
+}
 
 async function emailInvite(
   token: string,
@@ -26,7 +32,7 @@ async function emailInvite(
   name?: string | null,
   locale: "en" | "ar" = "en",
 ) {
-  const link = `${publicEnv.NEXT_PUBLIC_APP_URL}/${locale}/accept-invite?token=${token}`;
+  const link = invitationLink(token, locale);
   const vars = {
     name: name ?? email,
     organization: label,
@@ -44,14 +50,15 @@ async function emailInvite(
     text: body.text,
     html: body.html,
   });
-  return { link, emailed: result.status === "sent" };
+  return { link, emailed: result.status === "sent", delivery: result.status };
 }
 
 /* ------------------------------ Organizations ----------------------------- */
 
-export async function provisionOrganization(input: unknown) {
+export async function provisionOrganization(input: unknown, delivery: unknown) {
   return runAction(async () => {
     await requirePlatformAction("organizations.manage");
+    const mode = parseInput(provisioningDelivery, delivery);
     const data = parseInput(provisionSchema, input);
     const supabase = await createClient();
     const result = unwrap(
@@ -60,14 +67,17 @@ export async function provisionOrganization(input: unknown) {
       }),
       "provision",
     ) as { organization_id: string; invitation_token: string };
-    const invite = await emailInvite(
-      result.invitation_token,
-      data.owner_email,
-      data.name,
-      data.owner_name,
-      data.default_locale,
+    const deliveryStatus = await deliverProvisioningInvite(
+      mode,
+      async () =>
+        (await emailInvite(result.invitation_token, data.owner_email, data.name, data.owner_name, data.default_locale))
+          .delivery,
     );
-    return { id: result.organization_id, inviteLink: invite.link, emailed: invite.emailed };
+    return {
+      id: result.organization_id,
+      inviteLink: invitationLink(result.invitation_token, data.default_locale),
+      delivery: deliveryStatus,
+    };
   }, "Organization created");
 }
 

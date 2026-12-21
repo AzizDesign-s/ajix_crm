@@ -1,4 +1,4 @@
-/* Presentation only: scope the Optimus-style tokens to platform module content. */
+/* Presentation only: scope the Optimus-style tokens to portal module content. */
 main[data-optimus-content="module"],
 main[data-optimus-signin],
 :root:has(main[data-optimus-content]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
@@ -120,27 +120,129 @@ main[data-optimus-content="module"] :where([role="tab"][aria-selected="true"], [
   }
 }
 
-html[lang="en"]:has(main[data-optimus-content])
+html[data-ajix-locale="en"]:has(main[data-optimus-content])
   :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
   font-family: var(--font-inter);
 }
 
-/* Gold fills use dark text; the darker accent token remains for links on white. */
-main[data-optimus-content="module"] :is(button, a).bg-primary.text-primary-foreground,
-:root:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"])
-  :is(button, a).bg-primary.text-primary-foreground {
-  background: linear-gradient(135deg, #f4d87e 0%, #e4b544 52%, #c18e31 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    0 6px 16px rgb(152 102 25 / 0.14);
-  color: #121521;
+/* Optimus action tokens, shared by both portals and their portaled overlays. */
+html:has(:is([data-platform-buttons], [data-workspace-buttons])) {
+  --platform-button-primary: #d6a212;
+  --platform-button-hover: #cca237;
+  --platform-button-ink: #0b1220;
+  --platform-button-surface: #f7f8fc;
+  --platform-button-surface-hover: #d0ddf3;
+  --platform-button-outline: #e4e8ef;
+  --platform-button-muted: #526179;
+  --platform-button-gradient: linear-gradient(135deg, #e2c55d 0%, #bd9630 45%, #9b7520 100%);
 }
-main[data-optimus-content="module"] :is(button, a).bg-primary.text-primary-foreground:hover:not(:disabled),
-:root:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"])
-  :is(button, a).bg-primary.text-primary-foreground:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ffe49a 0%, #eec466 55%, #ca9637 100%);
+
+html.dark:has(:is([data-platform-buttons], [data-workspace-buttons])) {
+  --platform-button-primary: #ebb811;
+  --platform-button-hover: #c7a35d;
+  --platform-button-surface: #0b1733;
+  --platform-button-surface-hover: #081120;
+  --platform-button-outline: #132140;
+  --platform-button-muted: #b3bed0;
+  --platform-button-gradient: linear-gradient(135deg, #f6df8d 0%, #d4af37 38%, #b88a1d 72%, #8f6713 100%);
+}
+
+:where(
+  :is([data-platform-buttons], [data-workspace-buttons]),
+  html:has(:is([data-platform-buttons], [data-workspace-buttons]))
+    :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper])
+) {
+  .crm-button {
+    transition-property: background-color, border-color, color, box-shadow, opacity, filter, scale;
+    transition-duration: 150ms;
+  }
+
+  .crm-button:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+  }
+  .crm-button--sm:not(.crm-button--link) {
+    height: 2.25rem;
+    padding-inline: 0.75rem;
+    font-size: 0.75rem;
+    gap: 0.375rem;
+    border-radius: 0.375rem;
+  }
+  .crm-button--md:not(.crm-button--link) {
+    height: 2.5rem;
+    padding-inline: 1rem;
+    font-size: 0.9375rem;
+    gap: 0.375rem;
+    border-radius: 0.375rem;
+  }
+  .crm-button--lg:not(.crm-button--link) {
+    height: 3rem;
+    padding-inline: 1.5rem;
+    font-size: 1.0625rem;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+  }
+
+  .crm-button--primary {
+    border: 1px solid var(--platform-button-primary);
+    background: var(--platform-button-primary);
+    color: var(--platform-button-ink);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+  }
+  .crm-button--primary:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--platform-button-hover);
+    background-color: var(--platform-button-hover);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  }
+  .crm-button--gradient {
+    border: 1px solid color-mix(in srgb, var(--platform-button-primary) 30%, transparent);
+    background: var(--platform-button-gradient);
+    color: var(--platform-button-ink);
+    box-shadow: 0 2px 8px rgb(212 175 55 / 0.14);
+  }
+  .crm-button--gradient:hover:not(:disabled, [aria-disabled="true"]) {
+    filter: brightness(1.05);
+    box-shadow: 0 3px 12px rgb(212 175 55 / 0.2);
+  }
+  :is(.crm-button--primary, .crm-button--gradient):active:not(:disabled, [aria-disabled="true"]) {
+    box-shadow: none;
+  }
+
+  :is(.crm-button--secondary, .crm-button--outline, .crm-button--ghost) {
+    border: 1px solid var(--platform-button-outline);
+    box-shadow: none;
+  }
+  .crm-button--secondary {
+    background: var(--platform-button-surface);
+    color: var(--foreground);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.06);
+  }
+  .crm-button--secondary:is(:hover, [data-state="open"]):not(:disabled, [aria-disabled="true"]) {
+    background: var(--platform-button-surface-hover);
+  }
+  :is(.crm-button--outline, .crm-button--ghost) {
+    background: transparent;
+    color: var(--foreground);
+  }
+  .crm-button--ghost {
+    border-color: transparent;
+    color: var(--platform-button-muted);
+  }
+  :is(.crm-button--outline, .crm-button--ghost):is(:hover, [data-state="open"]):not(:disabled, [aria-disabled="true"]) {
+    background: var(--platform-button-surface);
+    color: var(--foreground);
+  }
+  .crm-button--outline:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--platform-button-muted) 40%, var(--platform-button-outline));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crm-button {
+      transition: none;
+    }
+    .crm-button:active:not(:disabled, [aria-disabled="true"]) {
+      scale: none;
+    }
+  }
 }
 
 /* Report overlays are portaled so they neither clip to the chart nor move its siblings. */
@@ -157,29 +259,6 @@ main[data-optimus-content="module"] :is(button, a).bg-primary.text-primary-foreg
   border-radius: 0.75rem;
   font-size: 0.8rem;
   line-height: 1.5;
-}
-.optimus-report-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--foreground);
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  padding: 0.45rem 0.7rem;
-  background: var(--surface-muted);
-  transition:
-    background-color 0.18s,
-    border-color 0.18s;
-}
-.optimus-report-trigger svg {
-  color: var(--primary);
-}
-.optimus-report-trigger:hover,
-.optimus-report-trigger[data-state="open"] {
-  border-color: var(--border-strong);
-  background: var(--surface-elevated);
 }
 .optimus-report-popover {
   width: max-content;
@@ -215,11 +294,6 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
   border-color: var(--border-strong) !important;
   background: linear-gradient(145deg, var(--surface-elevated), var(--surface)) !important;
   box-shadow: 0 10px 25px rgb(0 7 25 / 0.2) !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .optimus-report-trigger {
-    transition: none;
-  }
 }
 
 /* Optimus-style neutral field outlines, scoped away from the approved Dashboard and customer portal. */
@@ -293,4 +367,63 @@ main[data-optimus-content] :is(.chart-point-tooltip, .recharts-default-tooltip) 
   )
   :is(input, textarea, select, button[role="combobox"])[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+/* One Optimus-style floating surface for the list toolbar controls. */
+.platform-list-panel {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  box-shadow: 0 14px 36px rgb(0 8 25 / 0.22);
+  padding: 0.375rem;
+}
+.platform-list-menu {
+  width: 15rem;
+  max-width: calc(100vw - 1.5rem);
+  min-width: 0;
+  max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.platform-list-menu [data-radix-dropdown-menu-content] {
+  min-width: 0;
+}
+.platform-list-menu [role="menuitem"] {
+  gap: 0.65rem;
+  min-height: 2.65rem;
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: start;
+}
+.platform-list-menu [role="menuitem"] > span:last-child {
+  overflow-wrap: anywhere;
+}
+.platform-list-menu-icon,
+.platform-list-filter-icon {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+.platform-list-filter-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.platform-list-menu [role="menuitem"][data-highlighted] .platform-list-menu-icon svg {
+  color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform-list-panel,
+  .platform-list-filter {
+    animation: none;
+  }
 }

@@ -9,6 +9,13 @@ import { Dialog } from "radix-ui";
 import type { NavGroup } from "@/config/navigation";
 import { globalSearch, type SearchResults } from "@/features/shell/actions";
 import { useUiStore } from "@/stores/ui";
+import { searchPlatformRecordsPreview } from "@/features/platform/platform-record-search-actions";
+import {
+  platformSearchCopy,
+  platformSearchListHref,
+  platformSearchQuery,
+} from "@/features/platform/platform-record-search";
+import type { PlatformRecordGroup } from "@/features/platform/platform-record-search-read";
 import { NavIcon } from "./nav-icon";
 
 export type QuickCreateItem = { key: string; label: string; href: string };
@@ -48,11 +55,16 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
-  const searchLabel = navigationOnly
-    ? locale === "ar"
-      ? "ابحث في صفحات المنصة"
-      : "Search platform pages"
-    : t("searchPlaceholder");
+  const pc = platformSearchCopy(locale);
+  const searchLabel = navigationOnly ? pc.search : t("searchPlaceholder");
+  const searchInput = platformSearchQuery({ q: query });
+  const platformTerm = navigationOnly && open && searchInput.pattern ? searchInput.input : "";
+  const [platformPreview, setPlatformPreview] = useState<{
+    term: string;
+    groups: PlatformRecordGroup[];
+    failed?: boolean;
+  }>();
+  const preview = platformTerm && platformPreview?.term === platformTerm ? platformPreview : null;
   const lastKey = useRef<{ key: string; at: number } | null>(null);
 
   useEffect(() => {
@@ -95,14 +107,38 @@ export function CommandPalette({
     return () => clearTimeout(handle);
   }, [navigationOnly, query]);
 
+  useEffect(() => {
+    if (!platformTerm) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const groups = await searchPlatformRecordsPreview(platformTerm);
+        if (!cancelled) setPlatformPreview({ term: platformTerm, groups });
+      } catch {
+        if (!cancelled) setPlatformPreview({ term: platformTerm, groups: [], failed: true });
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [platformTerm]);
+
   const go = (href: string) => {
     setOpen(false);
     setQuery("");
+    setPlatformPreview(undefined);
     router.push(`/${locale}${href}`);
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setPlatformPreview(undefined);
+        setOpen(next);
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
         <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up">
@@ -121,7 +157,56 @@ export function CommandPalette({
                   <p className="px-3 py-2 text-xs text-muted">{tc("loading")}</p>
                 </Command.Loading>
               ) : null}
-              {navigationOnly ? (
+              {platformTerm ? (
+                <>
+                  {!preview ? (
+                    <p role="status" className="px-3 py-2 text-sm text-muted">
+                      {tc("loading")}
+                    </p>
+                  ) : null}
+                  {preview?.groups.map((group) =>
+                    group.rows.length ? (
+                      <Command.Group
+                        forceMount
+                        key={group.key}
+                        heading={pc[group.key]}
+                        className="mb-1 text-xs text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5"
+                      >
+                        {group.rows.map((row) => (
+                          <Command.Item
+                            forceMount
+                            key={row.id}
+                            value={"record-" + group.key + "-" + row.id}
+                            onSelect={() => go(row.href)}
+                            className="flex min-w-0 cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground data-[selected=true]:bg-surface-muted"
+                          >
+                            <FileText aria-hidden className="size-4 shrink-0 text-muted" />
+                            <bdi className="truncate">{row.label}</bdi>
+                          </Command.Item>
+                        ))}
+                      </Command.Group>
+                    ) : null,
+                  )}
+                  {preview?.failed || preview?.groups.some((group) => group.error) ? (
+                    <p role="status" className="px-3 py-2 text-sm text-muted">
+                      {pc.unavailable}
+                    </p>
+                  ) : preview && !preview.groups.some((group) => group.rows.length) ? (
+                    <p role="status" className="px-3 py-2 text-sm text-muted">
+                      {pc.noMatches}
+                    </p>
+                  ) : null}
+                  <Command.Item
+                    forceMount
+                    value="all-platform-record-results"
+                    onSelect={() => go(platformSearchListHref(platformTerm))}
+                    className="cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-primary data-[selected=true]:bg-surface-muted"
+                  >
+                    {pc.all}
+                  </Command.Item>
+                </>
+              ) : null}
+              {navigationOnly && !platformTerm ? (
                 <Command.Empty className="px-3 py-6 text-center text-sm text-muted">{tc("noResults")}</Command.Empty>
               ) : null}
               {!navigationOnly && results && query.trim().length >= 2 ? (

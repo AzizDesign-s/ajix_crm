@@ -1,16 +1,19 @@
 import { Plus } from "lucide-react";
-import { getTranslations } from "next-intl/server";
-import { EntityTable } from "@/components/data-table/entity-table";
-import type { ColumnSpec } from "@/components/data-table/record-table";
+import { getLocale, getTranslations } from "next-intl/server";
+import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { OptimusCommercialHeader, commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
 import { memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { escapeSearch, parseListParams, type SearchParams } from "@/lib/list-params";
+import { buildQueryString, escapeSearch, parseListParams, type SearchParams } from "@/lib/list-params";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
 const INTERNAL = ["draft", "pending_approval", "changes_requested", "approved", "rejected"] as const;
 const CUSTOMER = ["not_sent", "sent", "accepted", "declined", "expired"] as const;
@@ -24,7 +27,9 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
   const ctx = await requirePermission("quotations.read");
   const t = await getTranslations("quotations");
   const tc = await getTranslations("common");
-  const list = parseListParams(await searchParams, {
+  const locale = await getLocale();
+  const params = await searchParams;
+  const list = parseListParams(params, {
     sortable: ["created_at", "quote_number", "updated_at"],
     defaultSort: "created_at",
     filters: ["internal", "customer", "owner"],
@@ -45,7 +50,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
     const q = escapeSearch(list.q);
     query = query.or(`quote_number.ilike.%${q}%,title.ilike.%${q}%`);
   }
-  const [{ data, count }, names, owners] = await Promise.all([
+  const [{ data, count, error }, names, owners] = await Promise.all([
     query.order(list.sort, { ascending: list.direction === "asc" }).range(list.from, list.to),
     memberNameMap(ctx.organization.id),
     memberOptions(ctx.organization.id),
@@ -64,67 +69,99 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
       owner_name: q.owner_id ? names.get(q.owner_id) : null,
     };
   });
-  const columns: ColumnSpec[] = [
-    { key: "quote_number", label: t("number"), type: "link", href: "/app/quotations", subKey: "title", sortable: true },
+  const sortDirection = list.sort === "quote_number" ? list.direction : undefined;
+  const columns = [
+    {
+      key: "quote_number",
+      label: t("number"),
+      required: true,
+      sort: {
+        direction: sortDirection,
+        href:
+          "/app/quotations" +
+          buildQueryString(params, {
+            sort: "quote_number",
+            dir: sortDirection === "asc" ? "desc" : "asc",
+            page: null,
+          }),
+      },
+    },
     { key: "customer", label: tc("company") },
-    { key: "version", label: "v", hideOnMobile: true },
+    { key: "version", label: locale === "ar" ? "الإصدار" : "Version" },
+    { key: "internal_status", label: t("internalStatus") },
+    { key: "customer_status", label: t("customerStatus") },
+    { key: "total", label: t("grandTotal"), className: "whitespace-nowrap text-end tabular-nums" },
+    { key: "valid_until", label: t("validUntil"), className: "whitespace-nowrap" },
+    { key: "owner_name", label: tc("owner") },
+  ];
+  const filters = [
     {
-      key: "internal_status",
+      key: "internal",
       label: t("internalStatus"),
-      type: "status",
-      labels: Object.fromEntries(INTERNAL.map((s) => [s, t(`internal.${s}`)])),
+      options: INTERNAL.map((s) => ({ value: s, label: t(`internal.${s}`) })),
     },
     {
-      key: "customer_status",
+      key: "customer",
       label: t("customerStatus"),
-      type: "status",
-      labels: Object.fromEntries(CUSTOMER.map((s) => [s, t(`customer.${s}`)])),
+      options: CUSTOMER.map((s) => ({ value: s, label: t(`customer.${s}`) })),
     },
-    { key: "total", label: t("grandTotal"), type: "currency", align: "end" },
-    { key: "valid_until", label: t("validUntil"), type: "date", hideOnMobile: true },
-    { key: "owner_name", label: tc("owner"), type: "user" },
+    { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
   ];
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="billing"
         title={t("title")}
         actions={
           canWrite(ctx, "quotations.create") ? (
             <Link href="/app/quotations/new" className={buttonClass("primary")}>
-              <Plus />
+              <Plus aria-hidden />
               {t("new")}
             </Link>
           ) : undefined
         }
       />
-      <Card>
-        <EntityTable
-          entity="none"
-          rows={rows}
+      {error ? (
+        <Card>
+          <AdminListToolbar filters={filters} />
+          <ErrorState title={locale === "ar" ? "تعذّر تحميل عروض الأسعار" : "Couldn't load quotations"} />
+        </Card>
+      ) : (
+        <OptimusTable
+          id="workspace-quotations"
           columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          timezone={ctx.organization.timezone}
-          filters={[
-            {
-              key: "internal",
-              label: t("internalStatus"),
-              options: INTERNAL.map((s) => ({ value: s, label: t(`internal.${s}`) })),
+          labels={commercialTableLabels(locale, t("emptyTitle"))}
+          toolbar={<AdminListToolbar filters={filters} resultCount={count ?? 0} />}
+          footer={<AdminListPagination total={count ?? 0} page={list.page} pageSize={list.pageSize} />}
+          emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
+          rows={rows.map((q) => ({
+            key: q.id,
+            cells: {
+              quote_number: (
+                <Link href={"/app/quotations/" + q.id} className="block min-w-32 hover:underline">
+                  <span className="block font-medium">{q.quote_number}</span>
+                  <span className="block text-xs break-words text-muted">{q.title}</span>
+                </Link>
+              ),
+              customer: q.customer ?? "-",
+              version: q.version,
+              internal_status: (
+                <StatusBadge
+                  status={q.internal_status}
+                  label={t(`internal.${q.internal_status}` as "internal.draft")}
+                />
+              ),
+              customer_status: (
+                <StatusBadge status={q.customer_status} label={t(`customer.${q.customer_status}` as "customer.sent")} />
+              ),
+              total: formatCurrency(q.total, q.currency, locale),
+              valid_until: formatDate(q.valid_until, locale),
+              owner_name: q.owner_name ?? "-",
             },
-            {
-              key: "customer",
-              label: t("customerStatus"),
-              options: CUSTOMER.map((s) => ({ value: s, label: t(`customer.${s}`) })),
-            },
-            { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
+          }))}
         />
-      </Card>
+      )}
     </>
   );
 }

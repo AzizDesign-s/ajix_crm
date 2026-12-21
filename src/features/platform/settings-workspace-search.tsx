@@ -13,7 +13,7 @@ export function SettingsWorkspaceSearch({ locale, links }: { locale: string; lin
   const results = filterSettingsWorkspace(links, term).slice(0, 10);
 
   return (
-    <div className="relative w-full sm:max-w-[20rem]">
+    <div className="relative w-full sm:max-w-md">
       <form
         role="search"
         onSubmit={(event) => {

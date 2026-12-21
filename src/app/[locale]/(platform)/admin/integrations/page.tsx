@@ -6,10 +6,11 @@ import { operationsStructureCopy } from "@/features/platform/operations-structur
 import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { LinkTabs } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
+import { OptimusCommercialHeader, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { integrationCopy } from "@/features/platform/integration-copy";
 import { IntegrationHealth, integrationHealthCopy } from "@/features/platform/integration-health";
@@ -102,33 +103,73 @@ export default async function IntegrationsPage({
   const filters = (
     <AdminListToolbar
       searchPlaceholder={tab === "jobs" ? c.searchJobs : c.searchEvents}
+      resultCount={error ? undefined : total}
       filters={[
         { key: "status", label: tc("status"), options: states.map((value) => ({ value, label: c.statuses[value] })) },
       ]}
     />
   );
-  return (
-    <>
-      <PageHeader title={tn("integrations")} description={c.intro} />
-      <Card className="mb-4">
-        <CardHeader title={t("integrationStatus")} description={c.configuredNotHealthy} />
-        <ul className="grid gap-2 px-5 pb-4 sm:grid-cols-2 lg:grid-cols-3">
-          {settings.map(([label, ok]) => (
+  const configured = settings.filter(([, ready]) => ready).length;
+  const setup = (
+    <Card>
+      <CardHeader
+        title={t("integrationStatus")}
+        description={c.configuredNotHealthy}
+        className="flex-wrap gap-3 px-4 py-4 sm:px-6 sm:py-5"
+      />
+      <CardBody className="px-4 py-4 sm:px-6 sm:py-5">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {settings.map(([label, ready]) => (
             <li
               key={label}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted px-3 py-2 text-sm"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/35 px-4 py-3.5 text-sm"
             >
-              {label}
+              <span className="min-w-0 font-medium break-words">{label}</span>
               <StatusBadge
-                status={ok ? "active" : "not_configured"}
-                label={ok ? tc("configured") : tc("notConfigured")}
+                status={ready ? "active" : "not_configured"}
+                label={ready ? tc("configured") : tc("notConfigured")}
               />
             </li>
           ))}
         </ul>
-      </Card>
+      </CardBody>
+    </Card>
+  );
+  return (
+    <div className="grid min-w-0 gap-y-5 sm:gap-y-6">
+      <div className="-mb-5">
+        <OptimusCommercialHeader list area="integrations" title={tn("integrations")} description={c.intro} />
+      </div>
+      <div className="[&_dl]:mb-0">
+        <OptimusListMetrics
+          locale={locale}
+          percentageBase={settings.length}
+          items={[
+            {
+              label: locale === "ar" ? "الخدمات المهيأة" : "Configured services",
+              value: configured,
+              caption: locale === "ar" ? "الإعداد لا يؤكد الاتصال" : "Configuration does not verify connectivity",
+            },
+            {
+              label: locale === "ar" ? "الخدمات غير المهيأة" : "Not configured",
+              value: settings.length - configured,
+            },
+            ...(tab !== "health" && !error
+              ? [
+                  {
+                    label: locale === "ar" ? "النتائج المطابقة" : "Matching records",
+                    value: total,
+                    skipShare: true,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
       <LinkTabs
         active={tab}
+        className="mb-0 gap-2"
+        itemClassName="min-h-11 px-4 py-2.5"
         tabs={[
           { key: "webhooks", label: t("webhooks"), href: path },
           { key: "jobs", label: t("jobs"), href: path + "?tab=jobs" },
@@ -136,23 +177,30 @@ export default async function IntegrationsPage({
         ]}
       />
       {tab === "health" ? (
-        <IntegrationHealth locale={locale} />
+        <div className="grid min-w-0 gap-5 sm:gap-6">
+          <IntegrationHealth locale={locale} />
+          {setup}
+        </div>
       ) : (
-        <Card>
-          {error ? <div className="p-4">{filters}</div> : null}
+        <div className="grid min-w-0 gap-4 sm:gap-5">
           {error ? (
-            <ErrorState
-              title={ui.loadFailed}
-              body={ui.loadHelp}
-              action={
-                <a href={"/" + locale + href} className={buttonClass("outline")}>
-                  {ui.retry}
-                </a>
-              }
-            />
+            <>
+              {filters}
+              <Card>
+                <ErrorState
+                  title={ui.loadFailed}
+                  body={ui.loadHelp}
+                  action={
+                    <a href={"/" + locale + href} className={buttonClass("outline")}>
+                      {ui.retry}
+                    </a>
+                  }
+                />
+              </Card>
+            </>
           ) : (
             <>
-              <p className="px-5 pt-3 text-xs text-muted">{c.hiddenDetails}</p>
+              <p className="max-w-3xl text-xs leading-relaxed text-muted">{c.hiddenDetails}</p>
               <OptimusTable
                 key={tab}
                 id={"integrations-" + tab}
@@ -273,8 +321,8 @@ export default async function IntegrationsPage({
               />
             </>
           )}
-        </Card>
+        </div>
       )}
-    </>
+    </div>
   );
 }

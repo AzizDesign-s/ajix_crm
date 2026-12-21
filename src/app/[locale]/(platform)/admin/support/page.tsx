@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Sheet } from "@/components/ui/overlay";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { SupportAccessRequestForm } from "@/features/platform/components";
 import { RevokeGrantButton, TicketControls } from "@/features/support/components";
 import { deskCopy } from "@/features/support/desk-copy";
@@ -81,7 +82,7 @@ export default async function SupportDeskPage({
   const ticketId = first(sp.ticket);
   const tab = first(sp.tab) === "access" ? "access" : "tickets";
   const supabase = await createClient();
-  const header = <PageHeader title={tn("supportDesk")} description={ui.description} />;
+  const header = <OptimusCommercialHeader list area="support" title={tn("supportDesk")} description={ui.description} />;
   const goBack = (href: string, label = copy.back) => (
     <Link href={href} className={buttonClass("outline")}>
       {label}
@@ -245,28 +246,47 @@ export default async function SupportDeskPage({
             </div>
           }
         />
-        <p className="mb-3 text-sm text-muted" title={ageHelp}>
-          {ageLabel}: {ticketAgeLabel(ticket.created_at, snapshot, locale)}
-        </p>
-        <p className="mb-3 text-sm text-muted">
-          {locale === "ar" ? "الوقت حتى أول رد عام من فريق الدعم" : "Time to first public staff reply"}: {responseValue}
-          {firstReply ? <> · {formatDateTime(firstReply, locale)}</> : null}
-        </p>
-        <p className="mb-3 text-sm text-muted">
-          {targetCopy.title}: {dueResult.error || timing.error ? targetCopy.unavailable : targetCopy[targetState]}
-          {due ? (
-            <>
-              {" "}
-              · {targetCopy.due}: {formatDateTime(due, locale)}
-            </>
-          ) : null}
-        </p>
-        {escalation ? (
-          <p className="mb-3 text-sm text-muted">
-            {escalation.active ? escalationCopy.active : escalationCopy.historical} ·{" "}
-            {formatDateTime(escalation.marked_at, locale)}
-          </p>
-        ) : null}
+        <div className="mb-4 rounded-xl border border-border bg-surface px-3 py-3 sm:px-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm md:grid-cols-4">
+            <div className="min-w-0">
+              <dt className="text-xs text-muted">{ageLabel}</dt>
+              <dd className="mt-1 font-medium">{ticketAgeLabel(ticket.created_at, snapshot, locale)}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-muted">
+                {locale === "ar" ? "أول رد عام من فريق الدعم" : "First public staff reply"}
+              </dt>
+              <dd className="mt-1 font-medium">{responseValue}</dd>
+              {firstReply ? (
+                <dd className="mt-0.5 text-xs text-muted">
+                  <time dateTime={firstReply}>{formatDateTime(firstReply, locale)}</time>
+                </dd>
+              ) : null}
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-muted">{targetCopy.title}</dt>
+              <dd className="mt-1 font-medium">
+                {dueResult.error || timing.error ? targetCopy.unavailable : targetCopy[targetState]}
+              </dd>
+              {due ? (
+                <dd className="mt-0.5 text-xs text-muted">
+                  {targetCopy.due}: <time dateTime={due}>{formatDateTime(due, locale)}</time>
+                </dd>
+              ) : null}
+            </div>
+            {escalation ? (
+              <div className="min-w-0">
+                <dt className="text-xs text-muted">
+                  {escalation.active ? escalationCopy.active : escalationCopy.historical}
+                </dt>
+                <dd className="mt-1 font-medium">
+                  <time dateTime={escalation.marked_at}>{formatDateTime(escalation.marked_at, locale)}</time>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          <p className="mt-3 text-xs text-muted">{ageHelp}</p>
+        </div>
         <TicketThread
           ticketId={ticketId}
           locale={locale}
@@ -316,6 +336,7 @@ export default async function SupportDeskPage({
     const toolbar = (
       <AdminListToolbar
         key={tab}
+        resultCount={grantError ? undefined : (count ?? 0)}
         filters={[
           {
             key: "grant_status",
@@ -442,7 +463,14 @@ export default async function SupportDeskPage({
     const term = escapeSearch(list.q);
     query = query.or("ticket_number.ilike.%" + term + "%,subject.ilike.%" + term + "%");
   }
-  const { data: tickets, count, error: ticketError } = await query;
+  const overviewCount = () => supabase.from("support_tickets").select("id", { count: "exact", head: true });
+  const [{ data: tickets, count, error: ticketError }, totalTickets, activeTickets, resolvedTickets] =
+    await Promise.all([
+      query,
+      overviewCount(),
+      overviewCount().in("status", [...activeSupportStates]),
+      overviewCount().eq("status", "resolved"),
+    ]);
   const escalationRows = tickets?.length
     ? (await supabase.rpc("platform_support_response_escalations", { p_tickets: tickets.map((ticket) => ticket.id) }))
         .data
@@ -454,6 +482,30 @@ export default async function SupportDeskPage({
   const toolbar = (
     <AdminListToolbar
       searchPlaceholder={copy.search}
+      sort={{
+        label:
+          list.sort === "created_at"
+            ? list.direction === "asc"
+              ? locale === "ar"
+                ? "الأقدم أولاً"
+                : "Oldest ticket"
+              : locale === "ar"
+                ? "الأحدث أولاً"
+                : "Newest ticket"
+            : ui.recent,
+        options: [
+          { label: ui.recent, href: path + buildQueryString(sp, { sort: "updated_at", dir: "desc", page: null }) },
+          {
+            label: locale === "ar" ? "الأحدث أولاً" : "Newest ticket",
+            href: path + buildQueryString(sp, { sort: "created_at", dir: "desc", page: null }),
+          },
+          {
+            label: locale === "ar" ? "الأقدم أولاً" : "Oldest ticket",
+            href: path + buildQueryString(sp, { sort: "created_at", dir: "asc", page: null }),
+          },
+        ],
+      }}
+      resultCount={ticketError ? undefined : (count ?? 0)}
       key={tab}
       filters={[
         {
@@ -485,127 +537,150 @@ export default async function SupportDeskPage({
           options: supportCategories.map((value) => ({ value, label: t(`categories.${value}`) })),
         },
       ]}
-    />
+    >
+      {canManage ? (
+        <SupportResponsePolicyForm
+          key={String(targetMinutes)}
+          minutes={targetMinutes ?? null}
+          unavailable={targetMinutes === undefined || Boolean(policy?.error)}
+        />
+      ) : null}
+    </AdminListToolbar>
   );
   return (
     <>
       {header}
       {tabs}
-      {canManage ? (
-        targetMinutes !== undefined && !policy?.error ? (
-          <SupportResponsePolicyForm key={String(targetMinutes)} minutes={targetMinutes} />
-        ) : (
-          <Alert tone="warning">{targetCopy.unavailable}</Alert>
-        )
-      ) : null}
-      {ticketError ? (
-        <Card>
-          {toolbar}
-          {error(path + buildQueryString(sp, {}))}
-        </Card>
-      ) : (
-        <OptimusTable
-          id="support-tickets"
-          labels={{ columns: ui.columns, reset: ui.reset, empty: filtered ? copy.noMatches : copy.noTickets }}
-          columns={[
-            { key: "subject", label: ui.subject, required: true },
-            { key: "organization", label: ui.organization },
-            { key: "category", label: t("category") },
-            { key: "priority", label: tc("priority") },
-            { key: "status", label: tc("status") },
-            {
-              key: "age",
-              label: ageLabel,
-              heading: (
-                <Link
-                  href={
-                    path +
-                    buildQueryString(sp, {
-                      sort: "created_at",
-                      dir: list.sort === "created_at" && list.direction === "asc" ? "desc" : "asc",
-                      page: 1,
-                    })
-                  }
-                  className="inline-flex min-h-8 items-center gap-1 hover:underline"
-                  title={ageHelp}
-                >
-                  {ageLabel}
-                  {list.sort === "created_at" ? <span aria-hidden>{list.direction === "asc" ? "↓" : "↑"}</span> : null}
-                </Link>
-              ),
-            },
-            {
-              key: "updated",
-              label: ui.updated,
-              heading: (
-                <Link
-                  href={
-                    path +
-                    buildQueryString(sp, {
-                      sort: "updated_at",
-                      dir: list.sort === "updated_at" && list.direction === "desc" ? "asc" : "desc",
-                      page: "1",
-                    })
-                  }
-                  className="inline-flex min-h-8 items-center gap-1 hover:underline"
-                  title={list.sort === "updated_at" && list.direction === "desc" ? ui.leastRecent : ui.recent}
-                >
-                  {ui.updated}
-                  {list.sort === "updated_at" ? <span aria-hidden>{list.direction === "asc" ? "↑" : "↓"}</span> : null}
-                </Link>
-              ),
-            },
-            { key: "actions", label: ui.action, required: true },
-          ]}
-          rows={(tickets ?? []).map((ticket) => {
-            const href = path + buildQueryString(sp, { ticket: ticket.id, messages: null });
-            return {
-              key: ticket.id,
-              cells: {
-                subject: (
-                  <div className="max-w-sm whitespace-normal">
-                    <Link href={href} className="font-medium break-words hover:underline">
-                      {ticket.subject}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted">{ticket.ticket_number}</p>
-                    {escalated.has(ticket.id) ? (
-                      <p className="mt-1 text-xs text-warning">{escalationCopy.active}</p>
-                    ) : null}
-                  </div>
-                ),
-                organization: <span className="whitespace-normal">{orgName(ticket.organizations)}</span>,
-                category: t(`categories.${ticket.category}` as "categories.general"),
-                priority: priorityLabel(ticket.priority),
-                status: (
-                  <StatusBadge
-                    status={
-                      ticket.status === "resolved" || ticket.status === "closed"
-                        ? "completed"
-                        : ticket.status === "waiting_on_customer"
-                          ? "pending"
-                          : "active"
-                    }
-                    label={statusLabel(ticket.status)}
-                  />
-                ),
-                age: ticketAgeLabel(ticket.created_at, snapshot, locale),
-                updated: formatDateTime(ticket.updated_at, locale),
-                actions: <AdminRowAction href={href} label={ui.open} iconOnly />,
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="order-2 sm:order-1">
+          <OptimusListMetrics
+            locale={locale}
+            items={[
+              {
+                label: locale === "ar" ? "إجمالي التذاكر" : "Total tickets",
+                value: totalTickets.error ? null : totalTickets.count,
               },
-            };
-          })}
-          toolbar={toolbar}
-          footer={
-            (count ?? 0) > 0 ? (
-              <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} />
-            ) : (
-              <div className="p-3">
-                {filtered || list.page > 1 ? goBack(path, copy.clear) : goBack(path + "?status=all", copy.all)}
-              </div>
-            )
-          }
-        />
-      )}
+              { label: copy.active, value: activeTickets.error ? null : activeTickets.count },
+              { label: statusLabel("resolved"), value: resolvedTickets.error ? null : resolvedTickets.count },
+            ]}
+          />
+        </div>
+        <div className="order-1 min-w-0 sm:order-2">
+          {ticketError ? (
+            <Card>
+              {toolbar}
+              {error(path + buildQueryString(sp, {}))}
+            </Card>
+          ) : (
+            <OptimusTable
+              id="support-tickets"
+              allowExport={canManage}
+              labels={{ columns: ui.columns, reset: ui.reset, empty: filtered ? copy.noMatches : copy.noTickets }}
+              columns={[
+                { key: "subject", label: ui.subject, required: true },
+                { key: "organization", label: ui.organization },
+                { key: "category", label: t("category") },
+                { key: "priority", label: tc("priority") },
+                { key: "status", label: tc("status") },
+                {
+                  key: "age",
+                  label: ageLabel,
+                  heading: (
+                    <Link
+                      href={
+                        path +
+                        buildQueryString(sp, {
+                          sort: "created_at",
+                          dir: list.sort === "created_at" && list.direction === "asc" ? "desc" : "asc",
+                          page: 1,
+                        })
+                      }
+                      className="inline-flex min-h-8 items-center gap-1 hover:underline"
+                      title={ageHelp}
+                    >
+                      {ageLabel}
+                      {list.sort === "created_at" ? (
+                        <span aria-hidden>{list.direction === "asc" ? "↓" : "↑"}</span>
+                      ) : null}
+                    </Link>
+                  ),
+                },
+                {
+                  key: "updated",
+                  label: ui.updated,
+                  heading: (
+                    <Link
+                      href={
+                        path +
+                        buildQueryString(sp, {
+                          sort: "updated_at",
+                          dir: list.sort === "updated_at" && list.direction === "desc" ? "asc" : "desc",
+                          page: "1",
+                        })
+                      }
+                      className="inline-flex min-h-8 items-center gap-1 hover:underline"
+                      title={list.sort === "updated_at" && list.direction === "desc" ? ui.leastRecent : ui.recent}
+                    >
+                      {ui.updated}
+                      {list.sort === "updated_at" ? (
+                        <span aria-hidden>{list.direction === "asc" ? "↑" : "↓"}</span>
+                      ) : null}
+                    </Link>
+                  ),
+                },
+                { key: "actions", label: ui.action, required: true },
+              ]}
+              rows={(tickets ?? []).map((ticket) => {
+                const href = path + buildQueryString(sp, { ticket: ticket.id, messages: null });
+                return {
+                  key: ticket.id,
+                  cells: {
+                    subject: (
+                      <div className="max-w-sm whitespace-normal">
+                        <Link href={href} className="font-medium break-words hover:underline">
+                          {ticket.subject}
+                        </Link>
+                        <p className="mt-1 text-xs text-muted">{ticket.ticket_number}</p>
+                        {escalated.has(ticket.id) ? (
+                          <p className="mt-1 text-xs text-warning">{escalationCopy.active}</p>
+                        ) : null}
+                      </div>
+                    ),
+                    organization: <span className="whitespace-normal">{orgName(ticket.organizations)}</span>,
+                    category: t(`categories.${ticket.category}` as "categories.general"),
+                    priority: priorityLabel(ticket.priority),
+                    status: (
+                      <StatusBadge
+                        status={
+                          ticket.status === "resolved" || ticket.status === "closed"
+                            ? "completed"
+                            : ticket.status === "waiting_on_customer"
+                              ? "pending"
+                              : "active"
+                        }
+                        label={statusLabel(ticket.status)}
+                      />
+                    ),
+                    age: ticketAgeLabel(ticket.created_at, snapshot, locale),
+                    updated: formatDateTime(ticket.updated_at, locale),
+                    actions: <AdminRowAction href={href} label={ui.open} iconOnly />,
+                  },
+                };
+              })}
+              toolbar={toolbar}
+              footer={
+                (count ?? 0) > 0 ? (
+                  <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} />
+                ) : (
+                  <div className="p-3">
+                    {filtered || list.page > 1 ? goBack(path, copy.clear) : goBack(path + "?status=all", copy.all)}
+                  </div>
+                )
+              }
+            />
+          )}
+        </div>
+      </div>
     </>
   );
 }

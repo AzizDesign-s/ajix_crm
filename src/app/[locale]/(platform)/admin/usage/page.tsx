@@ -1,6 +1,6 @@
 import { WorkspaceUsageHistory } from "@/features/platform/workspace-usage-history";
 import { usageWorkspaceId } from "@/features/platform/workspace-usage-history-model";
-import { UsageExport } from "@/features/platform/usage-export";
+import { Database, UsersRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
@@ -9,7 +9,8 @@ import { organizationOptimusCopy } from "@/features/platform/organization-optimu
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import {
   quotaProgress,
   usageHistory,
@@ -118,6 +119,7 @@ export default async function UsagePage({
   const ui = organizationOptimusCopy(locale);
   const toolbar = (
     <AdminListToolbar
+      resultCount={!error && report.success ? report.data.total : undefined}
       filters={[
         {
           key: "status",
@@ -139,11 +141,17 @@ export default async function UsagePage({
   ];
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="usage"
         title={c.title}
         description={c.intro}
         breadcrumbs={[{ label: tn("organizations"), href: "/admin/organizations" }, { label: c.title }]}
       />
+      <div className="mb-5 grid min-w-0 gap-4 md:grid-cols-2">
+        <OptimusOverviewPanel icon={UsersRound} title={c.seats} description={c.seatNote} />
+        <OptimusOverviewPanel icon={Database} title={c.storage} description={c.attachmentNote} />
+      </div>
       {error || !report.success ? (
         <Card>
           <CardHeader title={c.failure} />
@@ -162,40 +170,36 @@ export default async function UsagePage({
           id="usage-limits"
           columns={columns}
           labels={{ ...labels, empty: report.data.total ? c.outOfPage : c.empty }}
-          toolbar={
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1">{toolbar}</div>
-              {report.data.rows.length > 0 ? (
-                <UsageExport
-                  label={locale === "ar" ? "تصدير الصفحة الحالية (CSV)" : "Export current page (CSV)"}
-                  rows={[
-                    [
-                      c.workspace,
-                      tc("status"),
-                      c.currentPlan,
-                      c.seats,
-                      locale === "ar" ? "حد المقاعد" : "Seat limit",
-                      locale === "ar" ? "التخزين المستخدم (بايت)" : "Storage used (bytes)",
-                      locale === "ar" ? "حد التخزين (بايت)" : "Storage limit (bytes)",
-                      c.quotaStatus,
-                      c.timing + " (UTC)",
-                    ],
-                    ...report.data.rows.map((row) => [
-                      row.name,
-                      ta("orgStatus." + row.workspace_status),
-                      row.subscription_status ? ta("subStatus." + row.subscription_status) : c.noPlan,
-                      row.active_seats,
-                      row.seat_limit,
-                      row.storage_used_bytes,
-                      row.storage_limit_bytes,
-                      c.states[row.usage_status],
-                      report.data.measured_at,
-                    ]),
-                  ]}
-                />
-              ) : null}
-            </div>
-          }
+          toolbar={toolbar}
+          allowExport
+          csv={{
+            label: locale === "ar" ? "تصدير الصفحة الحالية (CSV)" : "Export current page (CSV)",
+            filename: "ajix-usage-current-page.csv",
+            rows: [
+              [
+                c.workspace,
+                tc("status"),
+                c.currentPlan,
+                c.seats,
+                locale === "ar" ? "حد المقاعد" : "Seat limit",
+                locale === "ar" ? "التخزين المستخدم (بايت)" : "Storage used (bytes)",
+                locale === "ar" ? "حد التخزين (بايت)" : "Storage limit (bytes)",
+                c.quotaStatus,
+                c.timing + " (UTC)",
+              ],
+              ...report.data.rows.map((row) => [
+                row.name,
+                ta("orgStatus." + row.workspace_status),
+                row.subscription_status ? ta("subStatus." + row.subscription_status) : c.noPlan,
+                row.active_seats,
+                row.seat_limit,
+                row.storage_used_bytes,
+                row.storage_limit_bytes,
+                c.states[row.usage_status],
+                report.data.measured_at,
+              ]),
+            ],
+          }}
           rows={report.data.rows.map((row) => ({
             key: row.id,
             cells: {
@@ -264,8 +268,8 @@ export default async function UsagePage({
         />
       )}
       {historyWorkspace.success ? <WorkspaceUsageHistory orgId={historyWorkspace.data} locale={locale} /> : null}
-      <Card className="mt-4">
-        <CardHeader title={c.historyTitle} description={c.historyScope} />
+      <section className="mt-6 grid min-w-0 gap-3" aria-label={c.historyTitle}>
+        <SectionHeader title={c.historyTitle} description={c.historyScope} className="mb-0" />
         {historyResult.error || !history.success ? (
           <ErrorState title={c.historyFailure} />
         ) : history.data.length === 0 ? (
@@ -291,7 +295,7 @@ export default async function UsagePage({
             }))}
           />
         )}
-      </Card>
+      </section>
     </>
   );
 }

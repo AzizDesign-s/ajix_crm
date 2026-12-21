@@ -1,14 +1,17 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Building2, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
-import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { organizationOptimusCopy } from "@/features/platform/organization-optimus-copy";
-import { PageHeader } from "@/components/ui/page-header";
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusListMetrics,
+  optimusMetricIcons,
+} from "@/features/platform/optimus-commercial-ui";
 import { organizationAdminCopy } from "@/features/platform/organization-admin-copy";
 import {
   latestOrganizationSubscription,
@@ -74,7 +77,14 @@ export default async function OrganizationsPage({
     query = query.or("name.ilike.%" + term + "%,slug.ilike.%" + term + "%,contact_email.ilike.%" + term + "%");
   }
   if (lp.status) query = query.eq("status", lp.status);
-  const { data, count, error } = await query;
+  const month = new Date(new Date().toISOString().slice(0, 7) + "-01T00:00:00Z").toISOString();
+  const overviewCount = () => supabase.from("organizations").select("id", { count: "exact", head: true });
+  const [{ data, count, error }, totalOrgs, activeOrgs, newOrgs] = await Promise.all([
+    query,
+    overviewCount(),
+    overviewCount().eq("status", "active"),
+    overviewCount().gte("created_at", month),
+  ]);
   const rows = (data ?? []) as OrganizationRow[];
   const subscriptions =
     canViewSubscription && rows.length
@@ -103,7 +113,7 @@ export default async function OrganizationsPage({
 
   const ui = organizationOptimusCopy(locale);
   const next = (
-    <Link href={path + "/new"} className={optimusCreateButtonClass()}>
+    <Link href={path + "/new"} className={buttonClass("gradient", "md")}>
       <Plus aria-hidden="true" />
       {t("newOrganization")}
     </Link>
@@ -124,6 +134,33 @@ export default async function OrganizationsPage({
   );
   const toolbar = (
     <AdminListToolbar
+      savedViews={
+        <PlatformSavedViews area="organizations" query={savedQuery} scopeKey={access.userId} locale={locale} />
+      }
+      resultCount={error ? undefined : (count ?? 0)}
+      sort={{
+        label:
+          lp.sort === "name"
+            ? ui.sortName
+            : lp.direction === "asc"
+              ? locale === "ar"
+                ? "الأقدم أولاً"
+                : "Oldest organization"
+              : locale === "ar"
+                ? "الأحدث أولاً"
+                : "Newest organization",
+        options: [
+          {
+            label: locale === "ar" ? "الأحدث أولاً" : "Newest organization",
+            href: path + buildQueryString(sp, { sort: null, dir: null, page: null }),
+          },
+          {
+            label: locale === "ar" ? "الأقدم أولاً" : "Oldest organization",
+            href: path + buildQueryString(sp, { sort: "created_at", dir: "asc", page: null }),
+          },
+          { label: ui.sortName, href: path + buildQueryString(sp, { sort: "name", dir: "asc", page: null }) },
+        ],
+      }}
       filters={[
         {
           key: "status",
@@ -252,12 +289,14 @@ export default async function OrganizationsPage({
   return (
     <>
       <PageHeader
+        list
+        area="organizations"
         title={tn("organizations")}
         description={copy.listIntro}
         actions={
           <>
             {canViewSubscription ? (
-              <Link href="/admin/usage" className={buttonClass("outline", "lg")}>
+              <Link href="/admin/usage" className={buttonClass("outline", "md")}>
                 {platformUsageCopy(locale).title}
               </Link>
             ) : null}
@@ -265,7 +304,26 @@ export default async function OrganizationsPage({
           </>
         }
       />
-      <PlatformSavedViews area="organizations" query={savedQuery} scopeKey={access.userId} locale={locale} />
+      <OptimusListMetrics
+        locale={locale}
+        items={[
+          {
+            label: locale === "ar" ? "إجمالي المؤسسات" : "Total organizations",
+            value: totalOrgs.error ? null : totalOrgs.count,
+            icon: optimusMetricIcons.total,
+          },
+          {
+            label: locale === "ar" ? "المؤسسات النشطة" : "Active organizations",
+            value: activeOrgs.error ? null : activeOrgs.count,
+            icon: optimusMetricIcons.active,
+          },
+          {
+            label: locale === "ar" ? "المؤسسات الجديدة هذا الشهر" : "New this month",
+            value: newOrgs.error ? null : newOrgs.count,
+            icon: optimusMetricIcons.recent,
+          },
+        ]}
+      />
       {error ? (
         <Card>
           {toolbar}
@@ -274,6 +332,7 @@ export default async function OrganizationsPage({
       ) : (
         <OptimusTable
           id="organizations"
+          allowExport={editable}
           sync={{ table: "organizations", account: access.userId }}
           columns={columns}
           rows={tableRows}

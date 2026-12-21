@@ -19,15 +19,15 @@ export function PlatformHelpEditor({ locale, draft }: { locale: string; draft?: 
     start(async () => setResult(await savePlatformHelp(form)));
   }
   return (
-    <details className="space-y-3 rounded-md border border-border p-3">
-      <summary className="cursor-pointer font-medium">
+    <details className="min-w-0 space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <summary className="cursor-pointer rounded text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
         {draft ? (ar ? "تعديل المسودة" : "Edit draft") : ar ? "مسودة جديدة" : "New draft"}
       </summary>
       <form action={submit}>
         {draft ? <input type="hidden" name="id" value={draft.id} /> : null}
-        <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={pending} className="grid gap-4 lg:grid-cols-2">
           {(["en", "ar"] as const).map((lang) => (
-            <div className="space-y-2" key={lang}>
+            <div className="min-w-0 space-y-3" key={lang}>
               <label className="block text-sm">
                 {lang === "en" ? "English title" : "العنوان بالعربية"}
                 <Input
@@ -41,7 +41,7 @@ export function PlatformHelpEditor({ locale, draft }: { locale: string; draft?: 
               <label className="block text-sm">
                 {lang === "en" ? "English article" : "المقال بالعربية"}
                 <textarea
-                  className="block w-full rounded-md border border-border bg-surface p-2"
+                  className="block w-full rounded-lg border border-border bg-surface-muted p-3"
                   name={"body_" + lang}
                   dir={lang === "ar" ? "rtl" : "ltr"}
                   required
@@ -52,7 +52,9 @@ export function PlatformHelpEditor({ locale, draft }: { locale: string; draft?: 
               </label>
             </div>
           ))}
-          <Button type="submit">{ar ? "حفظ المسودة" : "Save draft"}</Button>
+          <Button type="submit" className="justify-self-start">
+            {ar ? "حفظ المسودة" : "Save draft"}
+          </Button>
         </fieldset>
       </form>
       {draft && (draft.review_state === undefined || draft.review_state === "approved") ? (

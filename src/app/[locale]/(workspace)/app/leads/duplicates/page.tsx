@@ -1,9 +1,12 @@
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { CopyCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
 import { DuplicateActions } from "@/features/leads/duplicate-actions";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -74,8 +77,9 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
     );
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="organizations"
         title={t("title")}
         description={t("subtitle")}
         breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: t("title") }]}
@@ -107,6 +111,6 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
           </ul>
         )}
       </Card>
-    </>
+    </OptimusCommercialScreen>
   );
 }

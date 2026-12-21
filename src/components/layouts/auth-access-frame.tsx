@@ -14,7 +14,7 @@ export async function AuthAccessFrame({
 }: {
   children: ReactNode;
   panelPalette?: ComponentProps<typeof AuthProductPanel>["palette"];
-  panelCopy?: "signInPanel" | "recoveryPanel" | "mfaPanel";
+  panelCopy?: "signInPanel" | "recoveryPanel" | "mfaPanel" | "invitePanel";
 }) {
   const t = await getTranslations("auth");
 

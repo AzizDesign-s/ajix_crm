@@ -9,7 +9,8 @@
   "git": {
     "deploymentEnabled": {
       "review/super-admin-refresh": false,
-      "super-admin-v2": false
+      "super-admin-v2": false,
+      "main": false
     }
   }
 }

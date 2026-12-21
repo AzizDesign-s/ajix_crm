@@ -33,6 +33,27 @@ export function platformSearchQuery(raw: SearchParams) {
   return { input, pattern: usable ? "%" + escaped + "%" : "", requested: true };
 }
 
+export const platformSearchCopy = (locale: string) =>
+  locale === "ar"
+    ? {
+        search: "البحث في الصفحات والسجلات",
+        organizations: "المؤسسات",
+        packages: "الباقات",
+        billing: "الفواتير",
+        all: "عرض كل نتائج السجلات",
+        unavailable: "تعذر تحميل بعض نتائج السجلات.",
+        noMatches: "لا توجد سجلات مطابقة.",
+      }
+    : {
+        search: "Search pages and records",
+        organizations: "Organizations",
+        packages: "Packages",
+        billing: "Invoices",
+        all: "View all record results",
+        unavailable: "Some record results couldn’t load.",
+        noMatches: "No matching records.",
+      };
+
 export function platformSearchListHref(term: string) {
   return "/admin/search" + buildQueryString({}, { q: term });
 }

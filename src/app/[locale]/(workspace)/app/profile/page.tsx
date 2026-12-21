@@ -7,5 +7,9 @@ export async function generateMetadata() {
 }
 
 export default function ProfilePage() {
-  return <ProfileView mfaNext="/app/profile" />;
+  return (
+    <div className="mx-auto max-w-6xl min-w-0 [&>div]:items-start [&>div]:gap-5 [&>header]:rounded-xl [&>header]:border [&>header]:bg-surface [&>header]:p-5 sm:[&>header]:p-6">
+      <ProfileView mfaNext="/app/profile" />
+    </div>
+  );
 }

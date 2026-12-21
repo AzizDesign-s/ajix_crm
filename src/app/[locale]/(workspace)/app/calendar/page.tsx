@@ -1,6 +1,8 @@
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
+import { ErrorState } from "@/components/ui/feedback";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+
 import { CalendarView, type CalendarEvent, type CalendarViewMode } from "@/features/calendar/calendar-view";
 import { memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -16,6 +18,7 @@ export async function generateMetadata() {
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("calendar.read");
   const t = await getTranslations("calendar");
+  const errors = await getTranslations("errors");
   const sp = await searchParams;
   const viewRaw = first(sp.view);
   const view: CalendarViewMode = viewRaw === "week" || viewRaw === "day" || viewRaw === "agenda" ? viewRaw : "month";
@@ -41,7 +44,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     )
     .limit(2000);
   if (who === "mine") query = query.eq("owner_id", ctx.userId);
-  const [{ data }, names, owners] = await Promise.all([
+  const [{ data, error }, names, owners] = await Promise.all([
     query,
     memberNameMap(ctx.organization.id),
     memberOptions(ctx.organization.id),
@@ -69,16 +72,20 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title={t("title")} />
-      <Card className="overflow-hidden">
-        <CalendarView
-          events={events}
-          view={view}
-          anchor={anchor}
-          timezone={ctx.organization.timezone}
-          owners={owners}
-          canCreate={canWrite(ctx, "activities.create")}
-        />
+      <OptimusCommercialHeader list area="analytics" title={t("title")} />
+      <Card className="min-w-0 overflow-hidden rounded-2xl">
+        {error ? (
+          <ErrorState title={errors("errorTitle")} body={errors("errorBody")} />
+        ) : (
+          <CalendarView
+            events={events}
+            view={view}
+            anchor={anchor}
+            timezone={ctx.organization.timezone}
+            owners={owners}
+            canCreate={canWrite(ctx, "activities.create")}
+          />
+        )}
       </Card>
     </>
   );

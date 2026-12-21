@@ -115,12 +115,6 @@
   background: var(--surface);
   box-shadow: 0 -8px 30px rgb(3 9 24 / 0.12);
 }
-.actionButton {
-  min-height: 2.65rem;
-  border-radius: 8px;
-  padding-inline: 1rem;
-  font-weight: 650;
-}
 .field {
   min-width: 0;
   display: grid;
@@ -229,5 +223,72 @@
   }
   .footer {
     position: static;
+  }
+}
+
+.section,
+.footer {
+  border-radius: 16px;
+}
+.sectionHeader {
+  padding: 1rem 1.25rem;
+}
+.sectionBody {
+  gap: 1rem;
+}
+.sectionHeading {
+  font-size: 1rem;
+}
+.frame .heading {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 710;
+}
+.fieldTop > label {
+  font-size: 0.6875rem;
+  color: var(--muted);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+:global([dir="rtl"]) .fieldTop > label {
+  letter-spacing: 0;
+}
+.fieldBody :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  border-color: var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+.fieldBody :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-height: 2.5rem;
+}
+.summary {
+  padding: 1rem;
+}
+.summary h2 {
+  padding-block-end: 0.7rem;
+  border-block-end: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+}
+.summary dl {
+  display: grid;
+  gap: 0.65rem;
+  margin-block-start: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.summary dt {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.summary dd {
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+@media (min-width: 64rem) {
+  .hasAside {
+    grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 16.25rem);
+    gap: 1.5rem;
   }
 }

@@ -1,3 +1,5 @@
+import { SlidersHorizontal } from "lucide-react";
+import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
@@ -5,7 +7,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList } from "@/components/ui/page-header";
 import { CURRENCIES, TIMEZONES } from "@/config/site";
 import { getLeadSources, getLeadStatuses, getPipelines, getTags, memberNameMap } from "@/features/crm/lookups";
 import { saveCustomField, saveOrganizationProfile } from "@/features/settings/actions";
@@ -484,16 +486,23 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
 
   return (
     <>
-      <PageHeader title={t("title")} />
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <nav aria-label={t("title")} className="flex gap-1 overflow-x-auto lg:flex-col">
+      <WorkspaceAdminHeader
+        icon={<SlidersHorizontal />}
+        title={t("title")}
+        description={t(visible.find((item) => item.key === key)?.labelKey ?? visible[0]!.labelKey)}
+      />
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav
+          aria-label={t("title")}
+          className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-2 lg:flex-col"
+        >
           {visible.map((s) => (
             <Link
               key={s.key}
               href={`/app/settings/${s.key}`}
               aria-current={s.key === key ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 text-sm whitespace-nowrap",
+                "shrink-0 rounded-lg px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
                 s.key === key
                   ? "bg-primary-soft font-medium text-primary-soft-foreground"
                   : "text-muted hover:bg-surface-muted hover:text-foreground",

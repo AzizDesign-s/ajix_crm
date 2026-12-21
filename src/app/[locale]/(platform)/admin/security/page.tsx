@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { KeyRound, ListChecks, ShieldCheck, Info } from "lucide-react";
+import { OptimusCommercialHeader, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import { securityCenterCopy, sessionSecurity } from "@/features/platform/security-center";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -19,37 +19,23 @@ export default async function PlatformSecurityCenter({ params }: { params: Promi
   const current = sessionSecurity(summary?.aal, summary?.platform?.mfa_required);
   return (
     <>
-      <PageHeader title={c.title} description={c.intro} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader title={c.assurance} description={c.assuranceDescription} />
-          <CardBody>
-            <Badge tone={current.assurance === "aal2" ? "green" : "slate"}>{c[current.assurance]}</Badge>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={c.requirement} description={c.requirementDescription} />
-          <CardBody className="flex flex-wrap items-center gap-3">
-            <Badge>{c[current.requirement]}</Badge>
-            <Link href="/admin/settings?tab=profile" className={buttonClass("outline", "sm")}>
-              {c.profile}
-            </Link>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={c.audit} description={c.auditNote} />
-          <CardBody>
-            <Link href="/admin/audit?scope=platform" className={buttonClass("outline", "sm")}>
-              {c.audit}
-            </Link>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={c.limitations} />
-          <CardBody>
-            <p className="text-sm text-muted">{c.limitationsNote}</p>
-          </CardBody>
-        </Card>
+      <OptimusCommercialHeader list area="security" title={c.title} description={c.intro} />
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <OptimusOverviewPanel icon={ShieldCheck} title={c.assurance} description={c.assuranceDescription}>
+          <Badge tone={current.assurance === "aal2" ? "green" : "slate"}>{c[current.assurance]}</Badge>
+        </OptimusOverviewPanel>
+        <OptimusOverviewPanel icon={KeyRound} title={c.requirement} description={c.requirementDescription}>
+          <Badge>{c[current.requirement]}</Badge>
+          <Link href="/admin/settings?tab=profile" className={buttonClass("outline", "sm")}>
+            {c.profile}
+          </Link>
+        </OptimusOverviewPanel>
+        <OptimusOverviewPanel icon={ListChecks} title={c.audit} description={c.auditNote}>
+          <Link href="/admin/audit?scope=platform" className={buttonClass("outline", "sm")}>
+            {c.audit}
+          </Link>
+        </OptimusOverviewPanel>
+        <OptimusOverviewPanel icon={Info} title={c.limitations} description={c.limitationsNote} />
       </div>
     </>
   );

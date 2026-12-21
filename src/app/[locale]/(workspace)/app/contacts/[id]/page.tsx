@@ -1,3 +1,4 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -5,7 +6,7 @@ import { RecordHeaderActions } from "@/components/shared/record-header-actions";
 import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/components/shared/record-panels";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { DescriptionList, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList } from "@/components/ui/page-header";
 import { getCustomFields, memberNameMap } from "@/features/crm/lookups";
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
@@ -68,7 +69,9 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="contacts"
+        mode="record"
         breadcrumbs={[{ label: tn("contacts"), href: "/app/contacts" }, { label: contact.full_name }]}
         title={contact.full_name}
         description={[contact.job_title, company?.name].filter(Boolean).join(" · ") || undefined}
@@ -83,162 +86,163 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             favorite={Boolean(fav.data)}
           />
         }
-      />
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
-          <Card>
-            <CardHeader title={tc("overview")} />
-            <CardBody>
-              <DescriptionList
-                items={
-                  [
-                    visible("email") && {
-                      label: tc("email"),
-                      value: contact.email ? (
-                        <a
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                          href={`mailto:${contact.email}`}
-                          dir="ltr"
-                        >
-                          <Mail className="size-3.5" />
-                          {contact.email}
-                        </a>
-                      ) : null,
-                    },
-                    visible("phone") && {
-                      label: tc("phone"),
-                      value: contact.phone ? (
-                        <a
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                          href={`tel:${contact.phone}`}
-                          dir="ltr"
-                        >
-                          <Phone className="size-3.5" />
-                          {contact.phone}
-                        </a>
-                      ) : null,
-                    },
+      >
+        <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader title={tc("overview")} />
+              <CardBody>
+                <DescriptionList
+                  items={
+                    [
+                      visible("email") && {
+                        label: tc("email"),
+                        value: contact.email ? (
+                          <a
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                            href={`mailto:${contact.email}`}
+                            dir="ltr"
+                          >
+                            <Mail className="size-3.5" />
+                            {contact.email}
+                          </a>
+                        ) : null,
+                      },
+                      visible("phone") && {
+                        label: tc("phone"),
+                        value: contact.phone ? (
+                          <a
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                            href={`tel:${contact.phone}`}
+                            dir="ltr"
+                          >
+                            <Phone className="size-3.5" />
+                            {contact.phone}
+                          </a>
+                        ) : null,
+                      },
+                      {
+                        label: tc("whatsapp"),
+                        value: wa ? (
+                          <a
+                            className="inline-flex items-center gap-1 text-success hover:underline"
+                            href={wa}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            dir="ltr"
+                          >
+                            <MessageCircle className="size-3.5" />
+                            {contact.whatsapp ?? contact.phone}
+                          </a>
+                        ) : null,
+                      },
+                      {
+                        label: tc("company"),
+                        value: company ? (
+                          <Link href={`/app/companies/${company.id}`} className="text-primary hover:underline">
+                            {company.name}
+                          </Link>
+                        ) : null,
+                      },
+                      { label: t("department"), value: contact.department },
+                      { label: t("preferredChannel"), value: contact.preferred_channel },
+                      { label: t("additionalEmails"), value: ((contact.emails as string[]) ?? []).join(", ") || null },
+                      { label: t("additionalPhones"), value: ((contact.phones as string[]) ?? []).join(", ") || null },
+                      ...customDefs.map((d) => ({
+                        label: locale === "ar" && d.label_ar ? d.label_ar : d.label,
+                        value: (contact.custom_fields as Record<string, unknown>)?.[d.key] as string | null,
+                      })),
+                    ].filter(Boolean) as { label: string; value: React.ReactNode }[]
+                  }
+                />
+              </CardBody>
+            </Card>
+            <ActivitiesPanel
+              activities={panels.activities}
+              link={{ contact_id: id }}
+              timezone={ctx.organization.timezone}
+              canCreate={canWrite(ctx, "activities.create")}
+              whatsappHref={wa}
+            />
+            <NotesCard entity="contact" entityId={id} canWrite={ctx.accessLevel === "write"}>
+              <Timeline entries={panels.timeline} names={panels.names} timezone={ctx.organization.timezone} />
+            </NotesCard>
+          </div>
+          <aside className="space-y-4">
+            <Card>
+              <CardHeader title={tc("details")} />
+              <CardBody>
+                <DescriptionList
+                  columns={1}
+                  items={[
+                    { label: tc("owner"), value: contact.owner_id ? names.get(contact.owner_id) : null },
                     {
-                      label: tc("whatsapp"),
-                      value: wa ? (
-                        <a
-                          className="inline-flex items-center gap-1 text-success hover:underline"
-                          href={wa}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          dir="ltr"
-                        >
-                          <MessageCircle className="size-3.5" />
-                          {contact.whatsapp ?? contact.phone}
-                        </a>
-                      ) : null,
+                      label: tc("createdAt"),
+                      value: formatDateTime(contact.created_at, locale, ctx.organization.timezone),
                     },
-                    {
-                      label: tc("company"),
-                      value: company ? (
-                        <Link href={`/app/companies/${company.id}`} className="text-primary hover:underline">
-                          {company.name}
+                  ]}
+                />
+              </CardBody>
+            </Card>
+            {hasModule(ctx, "deals") ? (
+              <Card>
+                <CardHeader
+                  title={t("relatedDeals")}
+                  actions={
+                    canWrite(ctx, "deals.create") ? (
+                      <Link href={`/app/deals/new?contact=${id}`} className="text-xs text-primary hover:underline">
+                        + {tc("add")}
+                      </Link>
+                    ) : undefined
+                  }
+                />
+                <ul className="divide-y divide-border">
+                  {(deals.data ?? []).length === 0 ? (
+                    <li className="px-5 py-6 text-center text-sm text-muted">—</li>
+                  ) : null}
+                  {(deals.data ?? []).map(
+                    (d: { id: string; name: string; status: string; value: number; currency: string }) => (
+                      <li key={d.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
+                        <Link href={`/app/deals/${d.id}`} className="truncate text-sm hover:text-primary">
+                          {d.name}
                         </Link>
-                      ) : null,
-                    },
-                    { label: t("department"), value: contact.department },
-                    { label: t("preferredChannel"), value: contact.preferred_channel },
-                    { label: t("additionalEmails"), value: ((contact.emails as string[]) ?? []).join(", ") || null },
-                    { label: t("additionalPhones"), value: ((contact.phones as string[]) ?? []).join(", ") || null },
-                    ...customDefs.map((d) => ({
-                      label: locale === "ar" && d.label_ar ? d.label_ar : d.label,
-                      value: (contact.custom_fields as Record<string, unknown>)?.[d.key] as string | null,
-                    })),
-                  ].filter(Boolean) as { label: string; value: React.ReactNode }[]
-                }
-              />
-            </CardBody>
-          </Card>
-          <ActivitiesPanel
-            activities={panels.activities}
-            link={{ contact_id: id }}
-            timezone={ctx.organization.timezone}
-            canCreate={canWrite(ctx, "activities.create")}
-            whatsappHref={wa}
-          />
-          <NotesCard entity="contact" entityId={id} canWrite={ctx.accessLevel === "write"}>
-            <Timeline entries={panels.timeline} names={panels.names} timezone={ctx.organization.timezone} />
-          </NotesCard>
+                        <span className="flex shrink-0 items-center gap-2 text-xs">
+                          <StatusBadge status={d.status} label={d.status} />
+                          <span className="tabular">{formatCurrency(d.value, d.currency, locale)}</span>
+                        </span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </Card>
+            ) : null}
+            {hasModule(ctx, "quotations") ? (
+              <Card>
+                <CardHeader title={t("relatedQuotations")} />
+                <ul className="divide-y divide-border">
+                  {(quotes.data ?? []).length === 0 ? (
+                    <li className="px-5 py-6 text-center text-sm text-muted">—</li>
+                  ) : null}
+                  {(quotes.data ?? []).map(
+                    (q: { id: string; quote_number: string; title: string; internal_status: string }) => (
+                      <li key={q.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
+                        <Link href={`/app/quotations/${q.id}`} className="truncate text-sm hover:text-primary">
+                          {q.quote_number} · {q.title}
+                        </Link>
+                        <StatusBadge
+                          status={q.internal_status}
+                          label={tq(`internal.${q.internal_status}` as "internal.draft")}
+                        />
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </Card>
+            ) : null}
+            <AttachmentsPanel entity="contact" entityId={id} attachments={panels.attachments} canUpload={canEdit} />
+          </aside>
         </div>
-        <aside className="space-y-4">
-          <Card>
-            <CardHeader title={tc("details")} />
-            <CardBody>
-              <DescriptionList
-                columns={1}
-                items={[
-                  { label: tc("owner"), value: contact.owner_id ? names.get(contact.owner_id) : null },
-                  {
-                    label: tc("createdAt"),
-                    value: formatDateTime(contact.created_at, locale, ctx.organization.timezone),
-                  },
-                ]}
-              />
-            </CardBody>
-          </Card>
-          {hasModule(ctx, "deals") ? (
-            <Card>
-              <CardHeader
-                title={t("relatedDeals")}
-                actions={
-                  canWrite(ctx, "deals.create") ? (
-                    <Link href={`/app/deals/new?contact=${id}`} className="text-xs text-primary hover:underline">
-                      + {tc("add")}
-                    </Link>
-                  ) : undefined
-                }
-              />
-              <ul className="divide-y divide-border">
-                {(deals.data ?? []).length === 0 ? (
-                  <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-                ) : null}
-                {(deals.data ?? []).map(
-                  (d: { id: string; name: string; status: string; value: number; currency: string }) => (
-                    <li key={d.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                      <Link href={`/app/deals/${d.id}`} className="truncate text-sm hover:text-primary">
-                        {d.name}
-                      </Link>
-                      <span className="flex shrink-0 items-center gap-2 text-xs">
-                        <StatusBadge status={d.status} label={d.status} />
-                        <span className="tabular">{formatCurrency(d.value, d.currency, locale)}</span>
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ul>
-            </Card>
-          ) : null}
-          {hasModule(ctx, "quotations") ? (
-            <Card>
-              <CardHeader title={t("relatedQuotations")} />
-              <ul className="divide-y divide-border">
-                {(quotes.data ?? []).length === 0 ? (
-                  <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-                ) : null}
-                {(quotes.data ?? []).map(
-                  (q: { id: string; quote_number: string; title: string; internal_status: string }) => (
-                    <li key={q.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                      <Link href={`/app/quotations/${q.id}`} className="truncate text-sm hover:text-primary">
-                        {q.quote_number} · {q.title}
-                      </Link>
-                      <StatusBadge
-                        status={q.internal_status}
-                        label={tq(`internal.${q.internal_status}` as "internal.draft")}
-                      />
-                    </li>
-                  ),
-                )}
-              </ul>
-            </Card>
-          ) : null}
-          <AttachmentsPanel entity="contact" entityId={id} attachments={panels.attachments} canUpload={canEdit} />
-        </aside>
-      </div>
+      </WorkspaceDirectoryFrame>
     </>
   );
 }

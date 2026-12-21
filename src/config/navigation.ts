@@ -174,7 +174,6 @@ export const platformNav: NavGroup[] = [
     labelKey: "groupPlatform",
     items: [
       { key: "dashboard", labelKey: "dashboard", href: "/admin", icon: "dashboard", permission: "dashboard.read" },
-      { key: "recordSearch", labelKey: "platformRecordSearch", href: "/admin/search", icon: "analytics" },
       {
         key: "organizations",
         labelKey: "organizations",

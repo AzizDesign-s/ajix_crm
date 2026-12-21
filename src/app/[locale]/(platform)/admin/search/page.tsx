@@ -1,17 +1,19 @@
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { SearchInput, fieldClass } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
-import { platformSearchQuery, searchablePlatformSources } from "@/features/platform/platform-record-search";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
+import { readPlatformRecordMatches } from "@/features/platform/platform-record-search-read";
+import {
+  platformSearchCopy,
+  platformSearchQuery,
+  searchablePlatformSources,
+} from "@/features/platform/platform-record-search";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import type { SearchParams } from "@/lib/list-params";
-import { createClient } from "@/lib/supabase/server";
 
 const limitPerSource = 10;
-type SourceKey = "organizations" | "packages" | "billing";
-type SearchRow = { id: string; name?: string; invoice_number?: string };
 
 export default async function RecordSearch({
   params,
@@ -22,34 +24,20 @@ export default async function RecordSearch({
 }) {
   const access = await requirePlatform();
   const { locale } = await params;
-  const query = platformSearchQuery(await searchParams);
+  const raw = await searchParams;
+  const query = platformSearchQuery(raw);
   const sources = searchablePlatformSources(access);
   const ar = locale === "ar";
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const title = t("Search platform records", "البحث في سجلات المنصة");
-  const copy: Record<SourceKey, string> = {
-    organizations: t("Organizations", "المؤسسات"),
-    packages: t("Packages", "الباقات"),
-    billing: t("Invoices", "الفواتير"),
-  };
-  const db = query.pattern && sources.length ? await createClient() : null;
-  const results = db
-    ? await Promise.all(
-        sources.map(async (source) => {
-          const { data, error } = await db
-            .from(source.table)
-            .select("id," + source.label)
-            .ilike(source.label, query.pattern)
-            .order(source.label)
-            .order("id")
-            .limit(limitPerSource);
-          return { source, rows: (data ?? []) as unknown as SearchRow[], error: !!error };
-        }),
-      )
-    : [];
+  const copy = platformSearchCopy(locale);
+  const type = typeof raw.type === "string" && sources.some((source) => source.key === raw.type) ? raw.type : "";
+  const results = await readPlatformRecordMatches(access, query.pattern, limitPerSource, type);
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="search"
         title={title}
         description={t(
           "Find organizations, packages and invoice numbers you can access. Up to 10 results per section.",
@@ -61,12 +49,27 @@ export default async function RecordSearch({
           title={t("No searchable sections are available for your role.", "لا توجد أقسام قابلة للبحث لدورك.")}
         />
       ) : (
-        <form method="get" role="search" className="mb-5 flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 sm:max-w-md">
+        <form
+          method="get"
+          role="search"
+          className="mb-6 flex min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4 sm:p-5"
+        >
+          <label className="min-w-0 basis-full sm:flex-1">
             <span className="mb-1 block text-sm font-medium">
               {t("Name or invoice number", "الاسم أو رقم الفاتورة")}
             </span>
-            <Input name="q" type="search" defaultValue={query.input} minLength={2} maxLength={80} required />
+            <SearchInput name="q" defaultValue={query.input} minLength={2} maxLength={80} required dir="auto" />
+          </label>
+          <label className="min-w-0 grow sm:grow-0">
+            <span className="mb-1 block text-sm font-medium">{t("Record type", "نوع السجل")}</span>
+            <select name="type" defaultValue={type} className={fieldClass + " h-9 pe-8"}>
+              <option value="">{t("All record types", "جميع أنواع السجلات")}</option>
+              {sources.map((source) => (
+                <option key={source.key} value={source.key}>
+                  {copy[source.key]}
+                </option>
+              ))}
+            </select>
           </label>
           <Button type="submit">{t("Search", "بحث")}</Button>
           {query.requested ? (
@@ -83,9 +86,12 @@ export default async function RecordSearch({
       ) : null}
       {results.length ? (
         <div className="grid gap-4 lg:grid-cols-3">
-          {results.map(({ source, rows, error }) => (
-            <Card key={source.key}>
-              <CardHeader title={copy[source.key]} />
+          {results.map(({ key, rows, error }) => (
+            <Card key={key} className="min-w-0">
+              <CardHeader
+                title={copy[key]}
+                description={!error ? t("Showing " + rows.length, "عدد النتائج المعروضة: " + rows.length) : undefined}
+              />
               <CardBody>
                 {error ? (
                   <p role="status" className="text-sm text-muted">
@@ -97,8 +103,8 @@ export default async function RecordSearch({
                   <ul className="divide-y divide-border">
                     {rows.map((row) => (
                       <li key={row.id} className="py-2">
-                        <Link href={source.url + encodeURIComponent(row.id)} className="font-medium hover:underline">
-                          <bdi>{row[source.label]}</bdi>
+                        <Link href={row.href} className="block font-medium break-words hover:underline">
+                          <bdi>{row.label}</bdi>
                         </Link>
                       </li>
                     ))}

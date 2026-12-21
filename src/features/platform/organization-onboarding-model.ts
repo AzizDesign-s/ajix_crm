@@ -52,3 +52,41 @@ export function onboardingHandover(
   if (unknown) tasks.push("verifySignals");
   return { state, tasks } as const;
 }
+
+export type HandoverBlocker = "workspace" | "owner" | "subscription" | "tasks";
+type SignoffSubscription = Subscription & { current_period_start: string | null; current_period_end: string | null };
+
+/** Show only confirmed blockers. The sign-off RPC still checks live readiness and MFA. */
+export function handoverBlockers({
+  status,
+  activeOwners,
+  subscription,
+  openTasks,
+  now = Date.now(),
+}: {
+  status: string;
+  activeOwners?: number | null;
+  subscription?: SignoffSubscription | null;
+  openTasks: number;
+  now?: number;
+}): HandoverBlocker[] {
+  const blockers: HandoverBlocker[] = [];
+  if (status !== "active") blockers.push("workspace");
+  if (activeOwners === 0) blockers.push("owner");
+  if (subscription !== undefined) {
+    const start = subscription?.current_period_start ? Date.parse(subscription.current_period_start) : null;
+    const end = Date.parse(
+      (subscription?.status === "trialing" ? subscription.trial_ends_at : subscription?.current_period_end) ?? "",
+    );
+    if (
+      !subscription ||
+      !["active", "trialing"].includes(subscription.status) ||
+      (start !== null && (!Number.isFinite(start) || start > now)) ||
+      !Number.isFinite(end) ||
+      end <= now
+    )
+      blockers.push("subscription");
+  }
+  if (openTasks > 0) blockers.push("tasks");
+  return blockers;
+}

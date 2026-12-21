@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { Workflow } from "lucide-react";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
+import { Link } from "@/i18n/navigation";
 import { AutomationEditor } from "../editor";
 
 export async function generateMetadata() {
@@ -10,12 +12,17 @@ export async function generateMetadata() {
 export default async function NewAutomationPage() {
   const t = await getTranslations("automation");
   return (
-    <>
-      <PageHeader
-        title={t("new")}
-        breadcrumbs={[{ label: t("title"), href: "/app/automation" }, { label: t("new") }]}
-      />
+    <OptimusCreateFrame
+      title={t("new")}
+      icon={<Workflow />}
+      description={t("loopNote")}
+      breadcrumbs={
+        <Link href="/app/automation" className="text-sm text-primary hover:underline">
+          {t("title")}
+        </Link>
+      }
+    >
       <AutomationEditor />
-    </>
+    </OptimusCreateFrame>
   );
 }

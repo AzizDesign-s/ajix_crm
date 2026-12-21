@@ -1,12 +1,18 @@
 import { OrganizationEntitlementHistory } from "@/features/platform/organization-entitlement-history";
-import { Building2, Pencil } from "lucide-react";
+import { CreditCard, Database, Pencil, UsersRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
-import { DescriptionList, LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList, LinkTabs, SectionHeader } from "@/components/ui/page-header";
+import {
+  commercialTableLabels,
+  OptimusCommercialHeader,
+  OptimusOverviewPanel,
+} from "@/features/platform/optimus-commercial-ui";
+import { OptimusTable } from "@/components/platform/optimus-table";
 import { OrgStatusControls, ResendOwnerInvite } from "@/features/platform/components";
 import { OrganizationTimeline } from "@/features/platform/organization-timeline";
 import { auditCopy } from "@/features/platform/audit-view-copy";
@@ -22,10 +28,13 @@ import {
 import { OrganizationEntitlementControl } from "@/features/platform/organization-entitlement-control";
 import { OrganizationPendingInvites } from "@/features/platform/organization-pending-invites";
 import { OrganizationProfileForm } from "@/features/platform/organization-profile-form";
-import { OrganizationOnboardingTasks } from "@/features/platform/organization-onboarding-tasks";
+import {
+  OrganizationOnboardingSignoffs,
+  OrganizationOnboardingTasks,
+} from "@/features/platform/organization-onboarding-tasks";
 import { onboardingTaskList } from "@/features/platform/organization-onboarding-task-model";
 import { OrganizationOnboarding } from "@/features/platform/organization-onboarding";
-import { organizationOnboardingSnapshot } from "@/features/platform/organization-onboarding-model";
+import { handoverBlockers, organizationOnboardingSnapshot } from "@/features/platform/organization-onboarding-model";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
@@ -46,12 +55,43 @@ export default async function OrganizationDetail({
   const tn = await getTranslations("nav");
   const tc = await getTranslations("common");
   const query = await searchParams;
+
+  const ar = locale === "ar";
+  const viewLabels = ar
+    ? {
+        onboarding: "إعداد مساحة العمل",
+        workspace: "بيانات مساحة العمل",
+        contact: "جهة الاتصال",
+        viewPlan: "عرض الاشتراك",
+        subscription: "الاشتراك",
+        managePlan: "إدارة الاشتراك",
+        modules: "الوحدات",
+        packageAccess: "الوحدات المشمولة في الباقة",
+        activation: "التفعيل في مساحة العمل",
+        modulesIntro: "قد تشمل الباقة وحدة غير مفعّلة. استخدم تعديل الوصول لمنح وحدة أو إلغاء الوصول إليها.",
+        back: "العودة إلى النظرة العامة",
+      }
+    : {
+        onboarding: "Onboarding",
+        workspace: "Workspace details",
+        contact: "Contact information",
+        viewPlan: "View subscription",
+        subscription: "Subscription",
+        managePlan: "Manage subscription",
+        modules: "Modules",
+        packageAccess: "Package inclusion",
+        activation: "Workspace status",
+        modulesIntro:
+          "A module can be included in the plan but not activated. Use Access override to grant or revoke access for this workspace.",
+        back: "Back to overview",
+      };
+
   const requestedTab = first(query.tab);
   const c = commercialCopy(locale);
   const orgCopy = organizationAdminCopy(locale);
   const canManage = canPlatform(access, "organizations.manage");
   const canReadSubscriptions = canPlatform(access, "subscriptions.read");
-  const accessTabs: OrganizationTab[] = ["overview"];
+  const accessTabs: OrganizationTab[] = ["overview", "onboarding"];
   if (canManage) accessTabs.push("edit");
   if (canReadSubscriptions) accessTabs.push("subscription");
   if (canPlatform(access, "modules.read")) accessTabs.push("modules");
@@ -100,7 +140,7 @@ export default async function OrganizationDetail({
     package_versions: { id: string; version: number; packages: { name: string } | null } | null;
   };
   const [subscriptions, members] = await Promise.all([
-    canReadSubscriptions && (tab === "overview" || tab === "subscription" || tab === "modules")
+    canReadSubscriptions && (tab === "overview" || tab === "onboarding" || tab === "subscription" || tab === "modules")
       ? supabase
           .from("subscriptions")
           .select(
@@ -138,6 +178,95 @@ export default async function OrganizationDetail({
       />
     );
   } else if (tab === "overview") {
+    const number = new Intl.NumberFormat(locale);
+    const seats =
+      activeMembers === null
+        ? orgCopy.unavailable
+        : number.format(activeMembers) + (currentSub?.user_limit ? " / " + number.format(currentSub.user_limit) : "");
+    const storage =
+      formatBytes(org.storage_used_bytes) +
+      (currentSub?.storage_limit_mb ? " / " + formatBytes(currentSub.storage_limit_mb * 1048576) : "");
+    const packageName = currentSub?.package_versions?.packages?.name;
+    body = (
+      <div className="grid min-w-0 gap-5 sm:gap-6">
+        {org.suspension_reason ? <Alert tone="warning">{org.suspension_reason}</Alert> : null}
+        {org.data_retention_until ? (
+          <Alert tone="danger">
+            {t("purgeHint")} {formatDate(org.data_retention_until, locale)}
+          </Alert>
+        ) : null}
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {canReadSubscriptions ? (
+            <OptimusOverviewPanel
+              icon={CreditCard}
+              title={viewLabels.subscription}
+              description={subsError ? orgCopy.unavailable : (packageName ?? orgCopy.noSubscription)}
+            >
+              {currentSub && !subsError ? (
+                <StatusBadge
+                  status={currentSub.status}
+                  label={t(("subStatus." + currentSub.status) as "subStatus.active")}
+                />
+              ) : null}
+              <Link href={base + "?tab=subscription"} className={buttonClass("secondary", "sm")}>
+                {viewLabels.viewPlan}
+              </Link>
+            </OptimusOverviewPanel>
+          ) : null}
+          <OptimusOverviewPanel
+            icon={UsersRound}
+            title={t("activeUsers")}
+            description={members.error ? orgCopy.seatsError : undefined}
+          >
+            <span className="text-2xl font-semibold tabular-nums">{seats}</span>
+          </OptimusOverviewPanel>
+          <OptimusOverviewPanel icon={Database} title={t("storage")}>
+            <span className="text-2xl font-semibold tabular-nums">{storage}</span>
+          </OptimusOverviewPanel>
+        </div>
+        <div className="grid min-w-0 items-start gap-5 sm:gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader
+              title={viewLabels.workspace}
+              actions={
+                canManage ? (
+                  <OrgStatusControls
+                    orgId={org.id}
+                    status={org.status}
+                    slug={org.slug}
+                    canDelete={canPlatform(access, "organizations.delete")}
+                  />
+                ) : undefined
+              }
+            />
+            <CardBody>
+              <DescriptionList
+                items={[
+                  { label: t("orgWizard.slug"), value: <bdi>{org.slug}</bdi> },
+                  { label: tc("currency"), value: org.currency },
+                  { label: t("orgWizard.industry"), value: org.industry || "—" },
+                  { label: tc("createdAt"), value: formatDateTime(org.created_at, locale) },
+                ]}
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={viewLabels.contact} />
+            <CardBody>
+              <DescriptionList
+                items={[
+                  { label: t("orgWizard.contactPerson"), value: org.contact_name ?? "—" },
+                  { label: tc("email"), value: org.contact_email ? <bdi>{org.contact_email}</bdi> : "—" },
+                  { label: tc("phone"), value: org.contact_phone ? <bdi>{org.contact_phone}</bdi> : "—" },
+                  { label: tc("city"), value: [org.city, org.country].filter(Boolean).join(", ") || "—" },
+                ]}
+              />
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    );
+  } else if (tab === "onboarding") {
     const canReadModules = canPlatform(access, "modules.read");
     const result =
       canReadModules || canManage ? await supabase.rpc("platform_organization_onboarding", { p_org: id }) : undefined;
@@ -158,7 +287,7 @@ export default async function OrganizationDetail({
             }
           : null;
     body = (
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="space-y-5 sm:space-y-6">
         <OrganizationOnboarding
           locale={locale}
           base={base}
@@ -169,68 +298,8 @@ export default async function OrganizationDetail({
           canReadModules={canReadModules}
         />
         <OrganizationOnboardingTasks org={id} locale={locale} data={tasks.success ? tasks.data : null} />
-        <Card>
-          <CardHeader
-            title={tc("details")}
-            actions={
-              canManage ? (
-                <OrgStatusControls
-                  orgId={org.id}
-                  status={org.status}
-                  slug={org.slug}
-                  canDelete={canPlatform(access, "organizations.delete")}
-                />
-              ) : undefined
-            }
-          />
-          <CardBody>
-            {org.suspension_reason ? (
-              <Alert tone="warning" className="mb-4">
-                {org.suspension_reason}
-              </Alert>
-            ) : null}
-            {org.data_retention_until ? (
-              <Alert tone="danger" className="mb-4">
-                {t("purgeHint")} {formatDate(org.data_retention_until, locale)}
-              </Alert>
-            ) : null}
-            {members.error ? (
-              <Alert tone="warning" className="mb-4">
-                {orgCopy.seatsError}
-              </Alert>
-            ) : null}
-            <DescriptionList
-              items={[
-                {
-                  label: tc("status"),
-                  value: <StatusBadge status={org.status} label={t(`orgStatus.${org.status}` as "orgStatus.active")} />,
-                },
-                { label: t("orgWizard.slug"), value: <span className="font-mono">{org.slug}</span> },
-                { label: tc("email"), value: org.contact_email ?? "—" },
-                { label: tc("phone"), value: org.contact_phone ?? "—" },
-                { label: tc("city"), value: [org.city, org.country].filter(Boolean).join(", ") || "—" },
-                { label: tc("currency"), value: org.currency },
-                {
-                  label: t("activeUsers"),
-                  value:
-                    activeMembers === null
-                      ? orgCopy.unavailable
-                      : `${activeMembers}${sub?.user_limit ? ` / ${sub.user_limit}` : ""}`,
-                },
-                {
-                  label: t("storage"),
-                  value: `${formatBytes(org.storage_used_bytes)}${sub?.storage_limit_mb ? ` / ${formatBytes(sub.storage_limit_mb * 1048576)}` : ""}`,
-                },
-                { label: tc("createdAt"), value: formatDateTime(org.created_at, locale) },
-              ]}
-            />
-          </CardBody>
-        </Card>
-        {canPlatform(access, "audit.read") ? (
-          <OrganizationTimeline id={org.id} locale={locale} base={base} access={access} />
-        ) : null}
-        <Card>
-          <CardHeader title={t("orgWizard.step3")} description={orgCopy.ownerHelp} />
+        <Card id="owner-invitations" className="scroll-mt-24">
+          <CardHeader title={locale === "ar" ? "دعوات المالك" : "Owner invitations"} description={orgCopy.ownerHelp} />
           <CardBody className="space-y-3">
             {canManage && org.status === "active" ? (
               <>
@@ -245,6 +314,19 @@ export default async function OrganizationDetail({
             ) : null}
           </CardBody>
         </Card>
+        <OrganizationOnboardingSignoffs
+          org={id}
+          locale={locale}
+          data={tasks.success ? tasks.data : null}
+          base={base}
+          canReadSubscriptions={canReadSubscriptions}
+          blockers={handoverBlockers({
+            status: org.status,
+            activeOwners: checklist.success ? checklist.data.activeOwners : undefined,
+            subscription: !canReadSubscriptions || subsError ? undefined : (currentSub ?? null),
+            openTasks: tasks.success ? tasks.data.tasks.filter((task) => task.status === "open").length : 0,
+          })}
+        />
       </div>
     );
   } else if (tab === "subscription") {
@@ -346,16 +428,16 @@ export default async function OrganizationDetail({
         cancel_scheduled_change: c.removeScheduledHelp,
       };
       body = (
-        <div className="space-y-4">
+        <div className="space-y-5 sm:space-y-6">
           {listLink}
           {isHistorical ? (
             <Alert title={c.historical} action={currentLink}>
               {c.historicalBody}
             </Alert>
           ) : null}
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid min-w-0 items-start gap-5 sm:gap-6 xl:grid-cols-2">
             <Card>
-              <CardHeader title={tn("subscriptions")} />
+              <CardHeader title={viewLabels.subscription} />
               <CardBody className="space-y-4">
                 <DescriptionList
                   items={[
@@ -404,15 +486,18 @@ export default async function OrganizationDetail({
                   </Alert>
                 ) : null}
                 {canChange ? (
-                  <SubscriptionActions
-                    orgId={org.id}
-                    status={sub.status}
-                    versions={offered}
-                    currentVersionId={sub.package_versions?.id}
-                    currentCycle={sub.billing_cycle}
-                    hasPeriodEnd={Boolean(sub.current_period_end)}
-                    scheduled={Boolean(scheduled)}
-                  />
+                  <section className="grid gap-3 border-t border-border pt-4" aria-label={viewLabels.managePlan}>
+                    <h3 className="text-sm font-semibold">{viewLabels.managePlan}</h3>
+                    <SubscriptionActions
+                      orgId={org.id}
+                      status={sub.status}
+                      versions={offered}
+                      currentVersionId={sub.package_versions?.id}
+                      currentCycle={sub.billing_cycle}
+                      hasPeriodEnd={Boolean(sub.current_period_end)}
+                      scheduled={Boolean(scheduled)}
+                    />
+                  </section>
                 ) : null}
               </CardBody>
             </Card>
@@ -470,75 +555,80 @@ export default async function OrganizationDetail({
     const act = new Map((activations.data ?? []).map((entry) => [entry.module_key, entry.is_active]));
     const plan = new Map((packageModules.data ?? []).map((entry) => [entry.module_key, entry.inclusion]));
     const unavailable = modules.error || overrides.error || activations.error || packageModules.error || subsError;
+
+    const canManageModules = canPlatform(access, "modules.manage");
+    const moduleColumns = [
+      { key: "module", label: viewLabels.modules, required: true, className: "min-w-44" },
+      ...(canReadSubscriptions ? [{ key: "package", label: viewLabels.packageAccess }] : []),
+      { key: "availability", label: viewLabels.activation },
+      { key: "action", label: orgCopy.accessOverride },
+    ];
     body = (
-      <div className="space-y-4">
-        <Card>
-          {unavailable ? (
-            <ErrorState title={orgCopy.loadError} action={retry} />
-          ) : !(modules.data ?? []).length ? (
-            <EmptyState title={orgCopy.noModules} />
-          ) : (
-            <ul className="divide-y divide-border">
-              {(modules.data ?? []).map((module) => {
-                const system = module.category === "system";
-                const inclusion = plan.get(module.key);
-                const available = system || module.is_available;
-                const category = ["system", "base", "optional"].includes(module.category)
-                  ? orgCopy[module.category as "system" | "base" | "optional"]
-                  : module.category;
-                const active = system || (act.get(module.key) && ent.get(module.key) !== "revoke");
-                const label = locale === "ar" ? (module.name_ar ?? module.name) : module.name;
-                return (
-                  <li key={module.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    <div className="min-w-0 flex-1 space-y-1 text-sm">
-                      <div className="flex flex-wrap gap-2">
-                        <span className="font-medium">{label}</span>
-                        <Badge>{category}</Badge>
-                        {system || canReadSubscriptions ? (
-                          <Badge
-                            tone={
-                              system || inclusion === "included"
-                                ? "green"
-                                : inclusion === "optional"
-                                  ? "violet"
-                                  : "slate"
-                            }
-                          >
-                            {system || inclusion === "included"
-                              ? t("included")
-                              : inclusion === "optional"
-                                ? t("optionalModule")
-                                : t("notIncluded")}
-                          </Badge>
-                        ) : null}
-                        <Badge tone={available ? "slate" : "amber"}>
-                          {available ? orgCopy.globalAvailable : orgCopy.globalUnavailable}
-                        </Badge>
-                        <Badge tone={active && available ? "blue" : "slate"}>
-                          {active && available ? orgCopy.activated : orgCopy.notActivated}
-                        </Badge>
-                      </div>
-                      {ent.has(module.key) ? (
-                        <p className="text-xs text-muted">
-                          {orgCopy.accessOverride}: {ent.get(module.key) === "grant" ? t("grant") : t("revoke")}
-                        </p>
-                      ) : null}
-                    </div>
-                    {!system && canPlatform(access, "modules.manage") ? (
+      <div className="grid min-w-0 gap-5 sm:gap-6">
+        <SectionHeader title={viewLabels.modules} description={viewLabels.modulesIntro} className="mb-0" />
+        {unavailable ? (
+          <ErrorState title={orgCopy.loadError} action={retry} />
+        ) : (
+          <OptimusTable
+            id="organization-module-access"
+            columns={moduleColumns}
+            labels={commercialTableLabels(locale, orgCopy.noModules)}
+            rows={(modules.data ?? []).map((module) => {
+              const system = module.category === "system";
+              const inclusion = plan.get(module.key);
+              const available = system || module.is_available;
+              const category = ["system", "base", "optional"].includes(module.category)
+                ? orgCopy[module.category as "system" | "base" | "optional"]
+                : module.category;
+              const active = system || (act.get(module.key) && ent.get(module.key) !== "revoke");
+              const label = locale === "ar" ? (module.name_ar ?? module.name) : module.name;
+              const override = ent.get(module.key) ?? null;
+              return {
+                key: module.key,
+                cells: {
+                  module: (
+                    <>
+                      <span className="block font-semibold">{label}</span>
+                      <span className="text-xs text-muted">{category}</span>
+                    </>
+                  ),
+                  package: (
+                    <Badge
+                      tone={
+                        system || inclusion === "included" ? "green" : inclusion === "optional" ? "violet" : "slate"
+                      }
+                    >
+                      {system || inclusion === "included"
+                        ? t("included")
+                        : inclusion === "optional"
+                          ? t("optionalModule")
+                          : t("notIncluded")}
+                    </Badge>
+                  ),
+                  availability: (
+                    <Badge tone={!available ? "amber" : active ? "green" : "slate"}>
+                      {!available ? orgCopy.globalUnavailable : active ? orgCopy.activated : orgCopy.notActivated}
+                    </Badge>
+                  ),
+                  action:
+                    !system && canManageModules ? (
                       <OrganizationEntitlementControl
                         id={id}
                         moduleKey={module.key}
                         moduleName={label}
-                        value={ent.get(module.key) ?? null}
+                        value={override}
                         available={available}
                       />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
+                    ) : override ? (
+                      <Badge>{override === "grant" ? t("grant") : t("revoke")}</Badge>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    ),
+                },
+              };
+            })}
+          />
+        )}
         <OrganizationEntitlementHistory orgId={id} locale={locale} />
       </div>
     );
@@ -593,64 +683,71 @@ export default async function OrganizationDetail({
   } else {
     const description = auditCopy(locale).openOrganizationAudit;
     body = (
-      <Card>
-        <CardHeader
-          title={tn("audit")}
-          description={description}
-          actions={
-            <Link
-              href={"/admin/audit" + buildQueryString({}, { organization_id: org.id })}
-              className={buttonClass("outline", "sm")}
-            >
-              {tn("audit")}
-            </Link>
-          }
-        />
-      </Card>
+      <div className="grid min-w-0 gap-4">
+        <Card>
+          <CardHeader
+            title={tn("audit")}
+            description={description}
+            actions={
+              <Link
+                href={"/admin/audit" + buildQueryString({}, { organization_id: org.id })}
+                className={buttonClass("outline", "sm")}
+              >
+                {tn("audit")}
+              </Link>
+            }
+          />
+        </Card>
+        <OrganizationTimeline id={org.id} locale={locale} base={base} access={access} />
+      </div>
     );
   }
   return (
     <>
-      <PageHeader
-        title={
-          <span className="inline-flex min-w-0 flex-wrap items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary-soft text-primary">
-              <Building2 className="size-5" aria-hidden />
-            </span>
-            <bdi className="min-w-0 break-words">{org.name}</bdi>
-          </span>
-        }
-        description={org.industry ?? undefined}
+      <OptimusCommercialHeader
+        list
+        area="organizations"
+        title={tab === "edit" ? orgCopy.edit : <bdi className="break-words">{org.name}</bdi>}
+        description={tab === "edit" ? org.name : (org.industry ?? undefined)}
         meta={
           <>
             <StatusBadge status={org.status} label={t(`orgStatus.${org.status}` as "orgStatus.active")} />
             <bdi className="text-xs text-muted">{org.slug}</bdi>
-            <time dateTime={org.created_at} className="text-xs text-muted">
-              {formatDate(org.created_at, locale)}
-            </time>
           </>
         }
         actions={
           canManage && tab !== "edit" ? (
-            <Link href={base + "?tab=edit"} className={buttonClass("gradient", "lg")}>
+            <Link href={base + "?tab=edit"} className={buttonClass("primary", "md")}>
               <Pencil aria-hidden />
               {orgCopy.edit}
             </Link>
+          ) : tab === "edit" ? (
+            <Link href={base} className={buttonClass("secondary", "md")}>
+              {viewLabels.back}
+            </Link>
           ) : undefined
         }
-        breadcrumbs={[{ label: tn("organizations"), href: "/admin/organizations" }, { label: org.name }]}
+        breadcrumbs={[
+          { label: tn("organizations"), href: "/admin/organizations" },
+          { label: org.name, href: base },
+          ...(tab === "edit" ? [{ label: orgCopy.edit }] : []),
+        ]}
       />
-      <LinkTabs
-        active={tab}
-        tabs={[
-          { key: "overview", label: tc("overview"), href: base },
-          { key: "edit", label: orgCopy.edit, href: base + "?tab=edit" },
-          { key: "subscription", label: tn("subscriptions"), href: `${base}?tab=subscription` },
-          { key: "modules", label: t("entitlements"), href: `${base}?tab=modules` },
-          { key: "billing", label: tn("billing"), href: `${base}?tab=billing` },
-          { key: "audit", label: tn("audit"), href: `${base}?tab=audit` },
-        ].filter((item) => accessTabs.includes(item.key as OrganizationTab))}
-      />
+      {tab !== "edit" ? (
+        <LinkTabs
+          active={tab}
+          className="mb-4 min-w-0 flex-wrap gap-x-2 overflow-visible"
+          itemClassName="min-h-11 min-w-0 max-w-full break-words whitespace-normal"
+          tabs={[
+            { key: "overview", label: tc("overview"), href: base },
+            { key: "subscription", label: tn("subscriptions"), href: `${base}?tab=subscription` },
+            { key: "modules", label: viewLabels.modules, href: `${base}?tab=modules` },
+            { key: "onboarding", label: viewLabels.onboarding, href: base + "?tab=onboarding" },
+            { key: "billing", label: tn("billing"), href: `${base}?tab=billing` },
+            { key: "audit", label: tn("audit"), href: `${base}?tab=audit` },
+          ].filter((item) => accessTabs.includes(item.key as OrganizationTab))}
+        />
+      ) : null}
       {requestedTab && !accessTabs.includes(requestedTab as OrganizationTab) ? (
         <Alert className="mb-4">{orgCopy.requestDenied}</Alert>
       ) : null}

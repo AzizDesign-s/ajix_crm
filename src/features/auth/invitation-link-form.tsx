@@ -2,13 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/feedback";
-import { Link } from "@/i18n/navigation";
+import s from "./login-form.module.css";
 import { getInvitationPreview } from "./actions";
-import { AcceptInviteForm } from "./components";
+import { AcceptInviteForm, InviteLinkUnavailable } from "./components";
 import { fragmentInviteToken } from "./invite-fragment";
 
-export function FragmentInviteForm({ signedInEmail }: { signedInEmail: string | null }) {
+export function InvitationLinkForm({ signedInEmail }: { signedInEmail: string | null }) {
   const t = useTranslations("auth");
   const [result, setResult] = useState<{
     token: string;
@@ -32,19 +31,15 @@ export function FragmentInviteForm({ signedInEmail }: { signedInEmail: string | 
   }, []);
   if (result === undefined)
     return (
-      <p role="status" className="text-sm text-muted">
-        {t("acceptInvite")}
-      </p>
+      <>
+        <p className={s.eyebrow}>{t("invitePanel.portalBadge")}</p>
+        <h1 className={s.title}>{t("acceptInvite")}</h1>
+        <p role="status" className={s.subtitle}>
+          {t("invitePanel.checking")}
+        </p>
+      </>
     );
-  if (!result)
-    return (
-      <div className="space-y-4">
-        <Alert tone="danger">{t("inviteInvalid")}</Alert>
-        <Link href="/login" className="text-sm font-medium text-primary hover:underline">
-          {t("backToLogin")}
-        </Link>
-      </div>
-    );
+  if (!result) return <InviteLinkUnavailable />;
   return (
     <AcceptInviteForm token={result.token} invitation={result.invitation} signedInEmail={signedInEmail} useFragment />
   );

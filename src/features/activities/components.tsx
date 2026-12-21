@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
+import { OptimusTable } from "@/components/platform/optimus-table";
 import { EmptyState } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
 import { DateInput, DateTimeInput, Input, Textarea } from "@/components/ui/input";
@@ -188,64 +189,87 @@ export function ActivityList({
           </Button>
         </div>
       ) : null}
-      {rows.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
-      ) : (
-        <ul className="divide-y divide-border">
-          {rows.map((a) => {
-            const at = a.due_at ?? a.start_at;
-            const done = a.status === "completed" || a.status === "cancelled";
-            const overdue = !done && at && Date.parse(at) < now;
-            return (
-              <li key={a.id} className="flex items-start gap-3 px-4 py-3">
-                <button
-                  type="button"
-                  disabled={!a.can_edit || pending}
-                  onClick={() =>
-                    void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
-                  }
-                  className="mt-0.5 text-muted hover:text-success disabled:opacity-40"
-                  aria-label={a.status === "completed" ? t("reopen") : t("complete")}
-                  aria-pressed={a.status === "completed"}
-                >
-                  {a.status === "completed" ? (
-                    <CheckCircle2 className="size-5 text-success" />
-                  ) : (
-                    <Circle className="size-5" />
-                  )}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm font-medium", done && "text-muted line-through")}>{a.subject}</p>
-                  <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted">
-                    <span>{tt(a.type as "task")}</span>
-                    <span className={overdue ? "font-medium text-danger" : ""}>
-                      {at ? formatDateTime(at, locale, timezone) : "—"}
-                      {overdue ? ` · ${t("overdue")}` : ""}
-                    </span>
-                    <span>{tp(a.priority as "low")}</span>
-                    {a.owner_name ? <span>{a.owner_name}</span> : null}
-                    {a.related ? (
-                      <Link href={a.related.href} className="text-primary hover:underline">
-                        {a.related.label}
-                      </Link>
-                    ) : null}
+      <OptimusTable
+        id="workspace-activities"
+        labels={{
+          empty: t("emptyTitle"),
+          columns: locale === "ar" ? "الأعمدة" : "Columns",
+          reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+        }}
+        emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
+        columns={[
+          { key: "subject", label: locale === "ar" ? "الموضوع" : "Subject", required: true },
+          { key: "type", label: tc("type") },
+          { key: "due", label: tc("date") },
+          { key: "priority", label: tc("priority") },
+          { key: "owner", label: tc("owner") },
+          { key: "actions", label: locale === "ar" ? "الإجراءات" : "Actions", required: true },
+        ]}
+        rows={rows.map((a) => {
+          const at = a.due_at ?? a.start_at;
+          const done = a.status === "completed" || a.status === "cancelled";
+          const overdue = !done && at && Date.parse(at) < now;
+          return {
+            key: a.id,
+            cells: {
+              subject: (
+                <div className="max-w-sm whitespace-normal">
+                  <p className={cn("text-sm font-medium break-words", done && "text-muted line-through")}>
+                    {a.subject}
                   </p>
+                  {a.related ? (
+                    <Link href={a.related.href} className="text-xs text-primary hover:underline">
+                      {a.related.label}
+                    </Link>
+                  ) : null}
                 </div>
-                {a.can_edit ? (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={tc("delete")}
-                    onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteActivity(a.id))}
+              ),
+              type: tt(a.type as "task"),
+              due: at ? (
+                <time dateTime={at} className={cn(overdue && "font-medium text-danger")}>
+                  {formatDateTime(at, locale, timezone)}
+                  {overdue ? " · " + t("overdue") : ""}
+                </time>
+              ) : (
+                "–"
+              ),
+              priority: tp(a.priority as "low"),
+              owner: a.owner_name ?? "–",
+              actions: (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!a.can_edit || pending}
+                    onClick={() =>
+                      void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
+                    }
+                    className="grid size-10 place-items-center rounded-md text-muted hover:text-success disabled:opacity-40"
+                    aria-label={a.status === "completed" ? t("reopen") : t("complete")}
+                    aria-pressed={a.status === "completed"}
                   >
-                    <Trash2 />
-                  </Button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                    {a.status === "completed" ? (
+                      <CheckCircle2 className="size-5 text-success" aria-hidden />
+                    ) : (
+                      <Circle className="size-5" aria-hidden />
+                    )}
+                  </button>
+                  {a.can_edit ? (
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="size-10"
+                      aria-label={tc("delete")}
+                      onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteActivity(a.id))}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
+              ),
+            },
+          };
+        })}
+      />
       <ActivityForm
         open={open}
         onOpenChange={(o) => {

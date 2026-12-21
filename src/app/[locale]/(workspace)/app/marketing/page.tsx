@@ -1,8 +1,10 @@
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { workspaceListCopy } from "../workspace-marketing-automation-copy";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Alert } from "@/components/ui/feedback";
+import { Alert, ErrorState } from "@/components/ui/feedback";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { publicEnv } from "@/config/env";
 import { integrations } from "@/config/server-env";
@@ -13,7 +15,7 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can, canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTime, formatNumber } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("marketing");
@@ -28,11 +30,13 @@ export default async function MarketingPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { locale } = await params;
+  const ui = workspaceListCopy(locale);
   const ctx = await requirePermission("marketing.read");
   const t = await getTranslations("marketing");
   const tc = await getTranslations("common");
   const ti = await getTranslations("imports");
-  const tab = first((await searchParams).tab) ?? "forms";
+  const requestedTab = first((await searchParams).tab);
+  const tab = ["meta", "campaigns", "imports", "webhooks"].find((key) => key === requestedTab) ?? "forms";
   const orgId = ctx.organization.id;
   const tz = ctx.organization.timezone;
   const supabase = await createClient();
@@ -42,7 +46,7 @@ export default async function MarketingPage({
   let body: React.ReactNode = null;
 
   if (tab === "forms") {
-    const { data: forms } = await supabase
+    const { data: forms, error: formsError } = await supabase
       .from("web_forms")
       .select("*")
       .eq("organization_id", orgId)
@@ -55,7 +59,9 @@ export default async function MarketingPage({
     body = (
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <div className="space-y-4">
-          {(forms ?? []).length === 0 ? (
+          {formsError ? (
+            <ErrorState title={ui.error} />
+          ) : (forms ?? []).length === 0 ? (
             <Card>
               <CardBody className="text-center text-sm text-muted">—</CardBody>
             </Card>
@@ -128,7 +134,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       </div>
     );
   } else if (tab === "meta") {
-    const { data: pages } = await supabase
+    const { data: pages, error: pagesError } = await supabase
       .from("meta_page_connections")
       .select("id, page_id, page_name, is_active")
       .eq("organization_id", orgId);
@@ -146,7 +152,13 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
             description={`Webhook: ${publicEnv.NEXT_PUBLIC_APP_URL}/api/webhooks/meta`}
           />
           <ul className="divide-y divide-border">
-            {(pages ?? []).length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted">—</li> : null}
+            {pagesError ? (
+              <li>
+                <ErrorState title={ui.error} />
+              </li>
+            ) : (pages ?? []).length === 0 ? (
+              <li className="px-5 py-6 text-center text-sm text-muted">—</li>
+            ) : null}
             {(pages ?? []).map((p) => (
               <MetaPageRow
                 key={p.id}
@@ -169,34 +181,40 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       "use server";
       return saveCampaign(values);
     }
-    const { data: rows } = await supabase
+    const { data: rows, error } = await supabase
       .from("campaigns")
       .select("id, name, channel, status, budget, currency, starts_on, ends_on, utm_campaign, leads(count)")
       .eq("organization_id", orgId)
       .order("created_at", { ascending: false });
     body = (
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-        <Card>
-          <ul className="divide-y divide-border">
-            {(rows ?? []).length === 0 ? <li className="px-5 py-10 text-center text-sm text-muted">—</li> : null}
-            {(rows ?? []).map((c) => (
-              <li key={c.id} className="flex items-center gap-3 px-5 py-3 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{c.name}</p>
-                  <p className="text-xs text-muted">
-                    {c.channel} · {c.utm_campaign ?? "—"} ·{" "}
-                    {(c.leads as unknown as { count: number }[])?.[0]?.count ?? 0} leads
-                  </p>
-                </div>
-                <StatusBadge
-                  status={c.status === "active" ? "active" : c.status === "completed" ? "completed" : "draft"}
-                  label={c.status}
-                />
-                <span className="tabular">{formatCurrency(c.budget, c.currency, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {error ? (
+          <ErrorState title={ui.error} />
+        ) : (
+          <OptimusTable
+            id="workspace-marketing-campaigns"
+            columns={[
+              { key: "name", label: tc("name"), required: true },
+              { key: "channel", label: t("channel") },
+              { key: "utm", label: "UTM campaign" },
+              { key: "leads", label: ui.leads },
+              { key: "status", label: tc("status") },
+              { key: "budget", label: t("budget") },
+            ]}
+            labels={{ ...ui, empty: tc("noData") }}
+            rows={(rows ?? []).map((c) => ({
+              key: c.id,
+              cells: {
+                name: c.name,
+                channel: c.channel,
+                utm: c.utm_campaign ?? "-",
+                leads: formatNumber((c.leads as unknown as { count: number }[])?.[0]?.count ?? 0, locale),
+                status: <StatusBadge status={c.status} label={c.status} />,
+                budget: formatCurrency(c.budget, c.currency, locale),
+              },
+            }))}
+          />
+        )}
         {canWrite(ctx, "marketing.manage") ? (
           <RecordForm
             schema="campaign"
@@ -237,7 +255,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       </div>
     );
   } else if (tab === "imports") {
-    const { data: jobs } = await supabase
+    const { data: jobs, error } = await supabase
       .from("import_jobs")
       .select(
         "id, entity, file_name, status, total_rows, imported_rows, failed_rows, duplicate_rows, invalid_rows, created_at",
@@ -245,19 +263,34 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       .eq("organization_id", orgId)
       .order("created_at", { ascending: false })
       .limit(50);
-    body = (
-      <Card>
-        <ul className="divide-y divide-border">
-          {(jobs ?? []).length === 0 ? <li className="px-5 py-10 text-center text-sm text-muted">—</li> : null}
-          {(jobs ?? []).map((j) => (
-            <li key={j.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{j.file_name}</p>
-                <p className="text-xs text-muted">
-                  {j.entity} · {formatDateTime(j.created_at, locale, tz)} · {j.total_rows} rows · ✓ {j.imported_rows} ·
-                  ✕ {j.failed_rows + j.invalid_rows} · ≈ {j.duplicate_rows}
-                </p>
-              </div>
+    body = error ? (
+      <ErrorState title={ui.error} />
+    ) : (
+      <OptimusTable
+        id="workspace-marketing-imports"
+        columns={[
+          { key: "file", label: ui.file, required: true },
+          { key: "entity", label: ui.entity },
+          { key: "time", label: ui.time },
+          { key: "total", label: ui.total },
+          { key: "imported", label: ui.imported },
+          { key: "failed", label: ui.failed },
+          { key: "duplicates", label: ui.duplicates },
+          { key: "status", label: tc("status") },
+          { key: "actions", label: ui.actions, required: true },
+        ]}
+        labels={{ ...ui, empty: tc("noData") }}
+        rows={(jobs ?? []).map((j) => ({
+          key: j.id,
+          cells: {
+            file: j.file_name,
+            entity: j.entity,
+            time: formatDateTime(j.created_at, locale, tz),
+            total: formatNumber(j.total_rows, locale),
+            imported: formatNumber(j.imported_rows, locale),
+            failed: formatNumber(j.failed_rows + j.invalid_rows, locale),
+            duplicates: formatNumber(j.duplicate_rows, locale),
+            status: (
               <StatusBadge
                 status={
                   j.status === "completed"
@@ -270,36 +303,47 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
                 }
                 label={j.status.replace(/_/g, " ")}
               />
+            ),
+            actions: (
               <a href={`/api/imports/${j.id}/errors`} className="text-xs text-primary hover:underline">
                 {ti("downloadErrors")}
               </a>
-            </li>
-          ))}
-        </ul>
-      </Card>
+            ),
+          },
+        }))}
+      />
     );
   } else {
-    const { data: events } = await supabase
+    const { data: events, error } = await supabase
       .from("webhook_events")
       .select("id, provider, event_id, status, signature_valid, error, received_at")
       .eq("organization_id", orgId)
       .order("received_at", { ascending: false })
       .limit(100);
-    body = (
-      <Card>
-        <ul className="divide-y divide-border">
-          {(events ?? []).length === 0 ? <li className="px-5 py-10 text-center text-sm text-muted">—</li> : null}
-          {(events ?? []).map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm">
-              <span className="font-mono text-xs">{e.provider}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{e.event_id}</span>
-              {e.error ? <span className="text-xs text-danger">{e.error}</span> : null}
-              <StatusBadge status={e.status} label={e.status} />
-              <span className="text-xs text-muted">{formatDateTime(e.received_at, locale, tz)}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+    body = error ? (
+      <ErrorState title={ui.error} />
+    ) : (
+      <OptimusTable
+        id="workspace-marketing-webhook-events"
+        columns={[
+          { key: "event", label: ui.event, required: true },
+          { key: "provider", label: ui.provider },
+          { key: "status", label: tc("status") },
+          { key: "time", label: ui.time },
+          { key: "issue", label: ui.issue },
+        ]}
+        labels={{ ...ui, empty: tc("noData") }}
+        rows={(events ?? []).map((e) => ({
+          key: e.id,
+          cells: {
+            event: <bdi className="font-mono break-all">{e.event_id}</bdi>,
+            provider: e.provider,
+            status: <StatusBadge status={e.status} label={e.status} />,
+            time: formatDateTime(e.received_at, locale, tz),
+            issue: e.error ? <span className="max-w-72 break-words text-danger">{e.error}</span> : "-",
+          },
+        }))}
+      />
     );
   }
 

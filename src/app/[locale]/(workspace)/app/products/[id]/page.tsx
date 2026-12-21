@@ -1,8 +1,8 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
 import { AttachmentsPanel } from "@/components/shared/record-panels";
-import { PageHeader } from "@/components/ui/page-header";
 import { memberNameMap } from "@/features/crm/lookups";
 import { saveProduct } from "@/features/products/actions";
 import { productFormSections } from "@/features/products/form";
@@ -41,18 +41,21 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   return (
     <div className="mx-auto grid max-w-6xl gap-4 xl:grid-cols-[1fr_340px]">
       <div>
-        <PageHeader
+        <WorkspaceDirectoryFrame
+          kind="products"
+          mode="record"
           title={product.name}
           breadcrumbs={[{ label: tn("products"), href: "/app/products" }, { label: product.name }]}
-        />
-        <RecordForm
-          schema="product"
-          sections={sections}
-          defaultValues={product}
-          action={update}
-          submitLabel={tc("saveChanges")}
-          readOnly={!editable}
-        />
+        >
+          <RecordForm
+            schema="product"
+            sections={sections}
+            defaultValues={product}
+            action={update}
+            submitLabel={tc("saveChanges")}
+            readOnly={!editable}
+          />
+        </WorkspaceDirectoryFrame>
       </div>
       <aside className="xl:pt-16">
         <AttachmentsPanel

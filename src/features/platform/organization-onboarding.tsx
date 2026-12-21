@@ -111,30 +111,33 @@ export function OrganizationOnboarding({
   ];
 
   return (
-    <Card className="xl:col-span-2">
+    <Card>
       <CardHeader title={c.title} description={c.description} />
-      <CardBody>
-        <section className="mb-3 space-y-2 border-b border-border pb-4" aria-label={c.handover}>
+      <CardBody className="space-y-5">
+        <section className="space-y-3 rounded-lg border border-border bg-background p-4 sm:p-5" aria-label={c.handover}>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold">{c.handover}</h3>
-            <Badge tone={handover.state === "handoverReady" ? "green" : "slate"}>{c[handover.state]}</Badge>
+            <Badge
+              tone={
+                handover.state === "handoverReady" ? "green" : handover.state === "handoverUnknown" ? "slate" : "amber"
+              }
+            >
+              {c[handover.state]}
+            </Badge>
           </div>
-          <p className="text-sm text-muted">{c.handoverNote}</p>
           {handover.tasks.length ? (
-            <ul className="list-disc space-y-1 ps-5 text-sm">
+            <ul className="list-disc space-y-2 ps-5 text-sm">
               {handover.tasks.map((task) => (
                 <li key={task}>{c[task]}</li>
               ))}
             </ul>
           ) : null}
+          <p className="text-xs text-muted">{c.handoverNote}</p>
         </section>
-        <dl className="divide-y divide-border">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map(({ label, value, detail, link }) => (
-            <div
-              key={label}
-              className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start"
-            >
-              <dt className="text-sm font-medium">{label}</dt>
+            <div key={label} className="min-w-0 space-y-2 rounded-lg border border-border p-4">
+              <dt className="text-sm font-medium text-muted">{label}</dt>
               <dd className="min-w-0 text-sm">
                 {value}
                 {detail ? <p className="mt-1 break-words text-muted">{detail}</p> : null}

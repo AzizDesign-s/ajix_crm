@@ -193,6 +193,17 @@
     "goToAdmin": "فتح لوحة المشرف العام"
   },
   "auth": {
+    "invitePanel": {
+      "portalBadge": "دعوة للانضمام إلى مساحة العمل",
+      "heroEyebrow": "أنت مدعو للانضمام",
+      "heroTitle": "انضم إلى ",
+      "heroAccent": "مساحة عملك.",
+      "description": "اقبل دعوتك للبدء مع فريقك في AJIX CRM.",
+      "first": { "title": "مؤسستك", "description": "انضم إلى المؤسسة التي دعتك." },
+      "second": { "title": "دورك المحدد", "description": "توضح دعوتك الدور المخصص لك." },
+      "third": { "title": "وصول آمن", "description": "استخدم عنوان البريد الإلكتروني الذي أُرسلت إليه الدعوة." },
+      "checking": "جارٍ التحقق من دعوتك…"
+    },
     "recoveryPanel": {
       "portalBadge": "إعادة تعيين كلمة المرور",
       "heroEyebrow": "استرداد الحساب",

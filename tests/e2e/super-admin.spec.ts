@@ -54,6 +54,23 @@ test.describe("seeded Super Admin reads", () => {
     expect(await lines.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   });
 
+  test("commercial lists and Analytics keep horizontal scroll inside their content on phones", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const locale of ["en", "ar"]) {
+      for (const area of ["packages", "subscriptions", "modules", "billing", "analytics"]) {
+        await page.goto("/" + locale + "/admin/" + area);
+        await expect(page).toHaveURL(new RegExp("/" + locale + "/admin/" + area + "$"));
+        await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+        await expect
+          .poll(
+            () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+            { message: locale + "/" + area },
+          )
+          .toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   test("billing exposes the selected sort direction on the column header", async ({ page }) => {
     await page.goto("/en/admin/billing?q=QA-CEDAR-V2-DRAFT&order=due");
     const ascending = page.locator('th[aria-sort="ascending"]');

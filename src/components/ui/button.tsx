@@ -37,6 +37,9 @@ export function buttonClass(
 ) {
   return cn(
     "inline-flex shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+    "crm-button",
+    "crm-button--" + variant,
+    "crm-button--" + size,
     variants[variant],
     sizes[size],
     className,

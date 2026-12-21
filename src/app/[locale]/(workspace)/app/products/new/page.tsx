@@ -1,6 +1,6 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
 import { siteConfig } from "@/config/site";
 import { saveProduct } from "@/features/products/actions";
 import { productFormSections } from "@/features/products/form";
@@ -20,26 +20,29 @@ export default async function NewProductPage({ params }: { params: Promise<{ loc
   }
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="products"
+        mode="form"
         title={t("new")}
         breadcrumbs={[{ label: tn("products"), href: "/app/products" }, { label: t("new") }]}
-      />
-      <RecordForm
-        schema="product"
-        sections={sections}
-        defaultValues={{
-          item_type: "service",
-          currency: ctx.organization.currency,
-          tax_category: "standard",
-          tax_rate: vat,
-          unit: "unit",
-          status: "active",
-        }}
-        action={create}
-        submitLabel={tc("create")}
-        redirectTo="/app/products/:id"
-        cancelHref="/app/products"
-      />
+      >
+        <RecordForm
+          schema="product"
+          sections={sections}
+          defaultValues={{
+            item_type: "service",
+            currency: ctx.organization.currency,
+            tax_category: "standard",
+            tax_rate: vat,
+            unit: "unit",
+            status: "active",
+          }}
+          action={create}
+          submitLabel={tc("create")}
+          redirectTo="/app/products/:id"
+          cancelHref="/app/products"
+        />
+      </WorkspaceDirectoryFrame>
     </div>
   );
 }

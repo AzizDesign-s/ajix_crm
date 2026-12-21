@@ -41,12 +41,20 @@ export default async function LocaleLayout({
   const dir = rtlLocales.includes(locale as Locale) ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={dir}
+      data-ajix-locale={locale}
+      translate="no"
+      className="notranslate"
+      suppressHydrationWarning
+    >
+      <head>
+        <script id="ajix-appearance-boot" src="/api/appearance-boot" async blocking="render" nonce={nonce} />
+      </head>
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Dubai">
-          <Providers nonce={nonce} dir={dir}>
-            {children}
-          </Providers>
+          <Providers dir={dir}>{children}</Providers>
         </NextIntlClientProvider>
       </body>
     </html>

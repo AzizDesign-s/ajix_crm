@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { getLeadStatuses } from "@/features/crm/lookups";
 import { saveLead } from "@/features/leads/actions";
 import { leadFormSections } from "@/features/leads/form";
@@ -26,8 +27,11 @@ export default async function NewLeadPage({ params }: { params: Promise<{ locale
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title={t("new")} breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: t("new") }]} />
+    <OptimusCreateFrame
+      className="mx-auto max-w-5xl"
+      title={t("new")}
+      breadcrumbs={<Breadcrumb items={[{ label: tn("leads"), href: "/app/leads" }, { label: t("new") }]} />}
+    >
       <RecordForm
         schema="lead"
         sections={sections}
@@ -42,6 +46,6 @@ export default async function NewLeadPage({ params }: { params: Promise<{ locale
         redirectTo="/app/leads/:id"
         cancelHref="/app/leads"
       />
-    </div>
+    </OptimusCreateFrame>
   );
 }

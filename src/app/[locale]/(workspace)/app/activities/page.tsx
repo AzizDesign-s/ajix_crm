@@ -1,8 +1,8 @@
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
-import { Pagination } from "@/components/data-table/pagination";
-import { TableToolbar } from "@/components/data-table/table-toolbar";
-import { Card } from "@/components/ui/card";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
+
+import { LinkTabs } from "@/components/ui/page-header";
 import { ACTIVITY_STATUSES, ACTIVITY_TYPES } from "@/config/site";
 import { ActivityList, type ActivityRow } from "@/features/activities/components";
 import { memberNameMap, memberOptions } from "@/features/crm/lookups";
@@ -101,7 +101,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title={t("title")} />
+      <OptimusCommercialHeader list area="audit" title={t("title")} />
       <LinkTabs
         active={list.filters.due ?? "all"}
         tabs={dueTabs.map((d) => ({
@@ -110,8 +110,9 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
           href: `/app/activities${buildQueryString(sp, { due: d.key === "all" ? null : d.key, page: null })}`,
         }))}
       />
-      <Card>
-        <TableToolbar
+      <div className="grid min-w-0 gap-3">
+        <AdminListToolbar
+          resultCount={count ?? undefined}
           filters={[
             {
               key: "who",
@@ -139,8 +140,8 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
           timezone={ctx.organization.timezone}
           canCreate={canWrite(ctx, "activities.create")}
         />
-        {(count ?? 0) > 0 ? <Pagination page={list.page} pageSize={list.pageSize} total={count ?? 0} /> : null}
-      </Card>
+        {(count ?? 0) > 0 ? <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} /> : null}
+      </div>
     </>
   );
 }

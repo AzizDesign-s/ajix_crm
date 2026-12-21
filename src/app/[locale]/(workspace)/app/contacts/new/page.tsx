@@ -1,6 +1,6 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
 import { saveContact } from "@/features/contacts/actions";
 import { contactFormSections } from "@/features/contacts/form";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -26,19 +26,22 @@ export default async function NewContactPage({
   }
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="contacts"
+        mode="form"
         title={t("new")}
         breadcrumbs={[{ label: tn("contacts"), href: "/app/contacts" }, { label: t("new") }]}
-      />
-      <RecordForm
-        schema="contact"
-        sections={sections}
-        defaultValues={{ owner_id: ctx.userId, company_id: companyId ?? "" }}
-        action={create}
-        submitLabel={tc("create")}
-        redirectTo="/app/contacts/:id"
-        cancelHref="/app/contacts"
-      />
+      >
+        <RecordForm
+          schema="contact"
+          sections={sections}
+          defaultValues={{ owner_id: ctx.userId, company_id: companyId ?? "" }}
+          action={create}
+          submitLabel={tc("create")}
+          redirectTo="/app/contacts/:id"
+          cancelHref="/app/contacts"
+        />
+      </WorkspaceDirectoryFrame>
     </div>
   );
 }

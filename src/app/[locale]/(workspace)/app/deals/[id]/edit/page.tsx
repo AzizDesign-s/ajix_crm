@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { saveDeal } from "@/features/deals/actions";
 import { dealFormSections } from "@/features/deals/form";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -23,15 +24,19 @@ export default async function EditDealPage({ params }: { params: Promise<{ local
     return saveDeal(values, id);
   }
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader
-        title={t("edit")}
-        breadcrumbs={[
-          { label: tn("deals"), href: "/app/deals" },
-          { label: deal.name, href: `/app/deals/${id}` },
-          { label: tc("edit") },
-        ]}
-      />
+    <OptimusCreateFrame
+      className="mx-auto max-w-5xl"
+      title={t("edit")}
+      breadcrumbs={
+        <Breadcrumb
+          items={[
+            { label: tn("deals"), href: "/app/deals" },
+            { label: deal.name, href: `/app/deals/${id}` },
+            { label: tc("edit") },
+          ]}
+        />
+      }
+    >
       <RecordForm
         schema="deal"
         sections={sections}
@@ -41,6 +46,6 @@ export default async function EditDealPage({ params }: { params: Promise<{ local
         redirectTo={`/app/deals/${id}`}
         cancelHref={`/app/deals/${id}`}
       />
-    </div>
+    </OptimusCreateFrame>
   );
 }

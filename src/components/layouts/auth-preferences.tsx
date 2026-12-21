@@ -2,10 +2,11 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme-runtime";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { PreferenceToggle } from "@/components/ui/preference-toggle";
+import { navigateToDocumentLocale } from "@/i18n/document-locale";
 
 const subscribe = () => () => {};
 
@@ -20,15 +21,7 @@ export function AuthPreferences({ variant = "compact" }: { variant?: "compact" |
     () => false,
   );
 
-  const setLocale = (next: "en" | "ar") => {
-    if (next === locale) return;
-    const url = new URL(window.location.href);
-    document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
-    // Language changes alter the document's server-rendered lang, dir, and messages.
-    // Preserve the destination and hash while forcing that document to reload.
-    url.pathname = "/" + next + url.pathname.replace(/^\/(en|ar)(?=\/|$)/, "");
-    window.location.replace(url.href);
-  };
+  const setLocale = (next: "en" | "ar") => navigateToDocumentLocale(next, "replace");
 
   const alternate = locale === "ar" ? "en" : "ar";
   const language = locale === "ar" ? "ar" : "en";

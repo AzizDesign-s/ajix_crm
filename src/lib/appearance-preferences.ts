@@ -13,5 +13,11 @@ export function getAppearanceValue(key: AppearancePreference, value: string | nu
   return value === appearanceOptions[key][1] ? value : "system";
 }
 
-// Runs before paint with the same CSP nonce as the theme provider, and reads no credentials.
-export const appearanceBootScript = `(()=>{try{const r=document.documentElement;for(const [k,v] of [["motion","reduce"],["contrast","more"]]){if(localStorage.getItem("ajix-appearance-"+k)===v)r.setAttribute("data-ajix-"+k,v);}}catch{}})();`;
+export type SiteTheme = "system" | "light" | "dark";
+export const themeStorageKey = "theme";
+export const themeMediaQuery = "(prefers-color-scheme: dark)";
+export const normalizeTheme = (value: string | null | undefined): SiteTheme =>
+  value === "light" || value === "dark" ? value : "system";
+
+// Both theme and accessibility preferences are applied once per document, before hydration.
+export const appearanceBootScript = `(()=>{let t="system";const r=document.documentElement;try{t=localStorage.getItem(${JSON.stringify(themeStorageKey)});for(const [k,v] of [["motion","reduce"],["contrast","more"]]){if(localStorage.getItem("ajix-appearance-"+k)===v)r.setAttribute("data-ajix-"+k,v);}}catch{}const d=t==="dark"||(t!=="light"&&matchMedia(${JSON.stringify(themeMediaQuery)}).matches);r.classList.toggle("dark",d);r.classList.toggle("light",!d);r.style.colorScheme=d?"dark":"light";})();`;

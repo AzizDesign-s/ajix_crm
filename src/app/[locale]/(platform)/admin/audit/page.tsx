@@ -5,9 +5,8 @@ import { operationsStructureCopy } from "@/features/platform/operations-structur
 import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { auditActorTypes, auditQuery, auditResultSchema, auditScopes } from "@/features/platform/audit-view-model";
@@ -66,7 +65,13 @@ export default async function AuditPage({
   const canExport = !!result && canPlatform(access, "settings.manage");
   const filters = (
     <AdminListToolbar
+      savedViews={
+        !query.invalidDate && !query.invalidFilters ? (
+          <PlatformSavedViews area="audit" query={filterQuery} scopeKey={access.userId} locale={locale} />
+        ) : undefined
+      }
       searchPlaceholder={c.search}
+      resultCount={result?.total}
       filters={[
         { key: "scope", label: c.scope, options: auditScopes.map((value) => ({ value, label: platformLabel(value) })) },
         { key: "actor_type", label: c.actor, options: auditActorTypes.map((value) => ({ value, label: c[value] })) },
@@ -77,7 +82,9 @@ export default async function AuditPage({
   );
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="audit"
         title={t("audit")}
         description={c.intro}
         actions={
@@ -85,18 +92,13 @@ export default async function AuditPage({
             <Link href="/admin/security" className={buttonClass("outline")}>
               {locale === "ar" ? "مركز الأمان" : "Security Center"}
             </Link>
-            <Link href="/admin/settings?tab=security" className={buttonClass("outline")}>
-              {c.security}
+            <Link href="/admin/settings?tab=security" className={buttonClass("ghost")}>
+              {locale === "ar" ? "إعدادات الأمان" : "Security settings"}
             </Link>
-            {canExport ? (
-              <a href={"/api/admin/audit.csv" + filterQuery} className={buttonClass("outline")}>
-                {locale === "ar" ? "تصدير CSV (أحدث 100)" : "Export CSV (latest 100)"}
-              </a>
-            ) : null}
           </div>
         }
       />
-      <Card>
+      <section className="grid min-w-0 gap-4" aria-label={t("audit")}>
         {invalidOrganization ? (
           <ErrorState
             title={c.invalidOrganization}
@@ -109,19 +111,14 @@ export default async function AuditPage({
         ) : (
           <>
             {org ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm sm:px-5">
                 <p>{c.organizationFilter}</p>
                 <Link href={clearOrganization} className={buttonClass("ghost", "sm")}>
                   {c.clearOrganization}
                 </Link>
               </div>
             ) : null}
-            {!result || (!result.rows.length && query.list.page > 1) ? (
-              <div className="border-b border-border p-4">{filters}</div>
-            ) : null}
-            {!query.invalidDate && !query.invalidFilters ? (
-              <PlatformSavedViews area="audit" query={filterQuery} scopeKey={access.userId} locale={locale} />
-            ) : null}
+            {!result ? <div className="min-w-0">{filters}</div> : null}
             {query.invalidFilters ? (
               <ErrorState
                 title={locale === "ar" ? "عوامل تصفية سجل التدقيق غير صالحة" : "Invalid audit filters"}
@@ -144,9 +141,7 @@ export default async function AuditPage({
                 }
               />
             ) : null}
-            {!query.invalidFilters &&
-            !query.invalidDate &&
-            (capped || (result && !result.rows.length && query.list.page > 1)) ? (
+            {!query.invalidFilters && !query.invalidDate && capped && !result ? (
               <EmptyState
                 title={query.filtered || capped ? c.noResults : c.empty}
                 action={
@@ -158,12 +153,32 @@ export default async function AuditPage({
                 }
               />
             ) : null}
-            {result && (result.rows.length || query.list.page === 1) ? (
+            {result ? (
               <OptimusTable
                 id="audit"
                 sync={{ table: "audit", account: access.userId }}
                 toolbar={filters}
-                emptyState={<EmptyState title={query.filtered || org ? c.noResults : c.empty} className="py-4" />}
+                csvLink={
+                  canExport
+                    ? {
+                        href: "/api/admin/audit.csv" + filterQuery,
+                        label: locale === "ar" ? "تصدير CSV (أحدث 100)" : "Export CSV (latest 100)",
+                      }
+                    : undefined
+                }
+                emptyState={
+                  <EmptyState
+                    title={query.filtered || org || query.list.page > 1 ? c.noResults : c.empty}
+                    action={
+                      query.list.page > 1 ? (
+                        <Link href={resetPage} className={buttonClass("outline")}>
+                          {c.firstPage}
+                        </Link>
+                      ) : undefined
+                    }
+                    className="py-4"
+                  />
+                }
                 columns={[
                   { key: "time", label: c.time, className: "whitespace-nowrap" },
                   { key: "scope", label: c.scope },
@@ -174,7 +189,7 @@ export default async function AuditPage({
                 ]}
                 labels={{ columns: ui.columns, reset: ui.reset, empty: query.filtered ? c.noResults : c.empty }}
                 footer={
-                  result.total > 0 ? (
+                  result.total > 0 && result.rows.length > 0 ? (
                     <AdminListPagination page={query.list.page} pageSize={query.list.pageSize} total={result.total} />
                   ) : undefined
                 }
@@ -236,7 +251,7 @@ export default async function AuditPage({
             ) : null}
           </>
         )}
-      </Card>
+      </section>
     </>
   );
 }

@@ -15,11 +15,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Keep sign-in form arguments out of development logs.
+  logging: { serverFunctions: false },
   serverExternalPackages: ["exceljs", "@react-pdf/renderer", "pg"],
   // PDF routes read bundled fonts from public/fonts at runtime.
   outputFileTracingIncludes: {
     "/api/quotations/[id]/pdf": ["./public/fonts/**/*"],
-    "/api/invoices/[id]/pdf": ["./public/fonts/**/*"],
+    "/api/invoices/[id]/pdf": ["./public/fonts/**/*", "./public/ajix-invoice-logo.png"],
     "/[locale]/app/quotations/[id]": ["./public/fonts/**/*"],
   },
   experimental: {

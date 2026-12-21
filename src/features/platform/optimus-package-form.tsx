@@ -9,7 +9,6 @@ import {
   OptimusCreateSection,
   OptimusField,
   optimusCreateButtonClass,
-  optimusCreateButtonStyle,
 } from "@/components/platform/optimus-create-form";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/ui/page-header";
@@ -21,6 +20,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { packageSchema } from "@/lib/validation/schemas";
 import { savePackage } from "./actions";
 import { commercialCopy } from "./commercial-copy";
+import { packageKeyForName } from "./optimus-package-key";
 
 type PackageValues = {
   id?: string;
@@ -53,12 +53,32 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [keyEdited, setKeyEdited] = useState(false);
   const detailPath = initial?.id ? list + "/" + initial.id : list;
   const edit = <K extends keyof PackageValues>(field: K, value: PackageValues[K]) => {
+    if (field === "key" && initial?.id) return;
     setDirty(true);
-    setFields((old) => ({ ...old, [field]: value }));
-    setErrors((old) => Object.fromEntries(Object.entries(old).filter(([key]) => key !== field)));
+    if (field === "key") setKeyEdited(true);
+    const suggest = field === "name" && typeof value === "string" && !keyEdited && !initial?.id;
+    setFields((old) => ({
+      ...old,
+      [field]: value,
+      key:
+        typeof value === "string" && field === "key"
+          ? value
+          : typeof value === "string" && field === "name"
+            ? packageKeyForName(value, old.key, keyEdited, Boolean(initial?.id))
+            : old.key,
+    }));
+    setErrors((old) =>
+      Object.fromEntries(Object.entries(old).filter(([key]) => key !== field && !(suggest && key === "key"))),
+    );
   };
+  const keyHelp = initial?.id
+    ? c.keyHelp
+    : locale === "ar"
+      ? "نقترح معرّفًا من الاسم عند الإمكان. يمكنك تعديله قبل الإنشاء. " + c.keyHelp
+      : "Suggested from the name where possible. You can edit it before creating the package. " + c.keyHelp;
   const submit = () => {
     const result = packageSchema.safeParse(fields);
     if (!result.success) {
@@ -125,7 +145,7 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
             >
               {t("cancel")}
             </Link>
-            <Button variant="gradient" size="lg" className={optimusCreateButtonStyle} type="submit" loading={pending}>
+            <Button variant="gradient" size="lg" type="submit" loading={pending}>
               {initial?.id ? t("save") : c.continue}
             </Button>
           </>
@@ -145,7 +165,7 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
                 onChange={(event) => edit("name", event.target.value)}
               />
             </OptimusField>
-            <OptimusField label={c.packageKey} help={c.keyHelp} error={errors.key} required>
+            <OptimusField label={c.packageKey} help={keyHelp} error={errors.key} required>
               <Input
                 name="key"
                 dir="ltr"

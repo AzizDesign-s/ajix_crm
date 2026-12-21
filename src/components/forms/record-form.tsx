@@ -4,10 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useTransition, type ReactNode } from "react";
-import { Controller, useForm, type FieldValues, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import type { ZodType } from "zod";
 import { Button } from "@/components/ui/button";
+import { OptimusCreateFrame, OptimusCreateSection } from "@/components/platform/optimus-create-form";
+import createStyles from "@/components/platform/optimus-create-form.module.css";
 import { Checkbox } from "@/components/ui/controls";
 import { FormField } from "@/components/ui/form-field";
 import { CurrencyInput, DateInput, DateTimeInput, Input, PhoneInput, Textarea } from "@/components/ui/input";
@@ -110,6 +112,7 @@ export function RecordForm({
   cancelHref,
   readOnly = false,
   footer,
+  platformLayout,
 }: {
   schema: keyof typeof SCHEMAS;
   sections: FormSection[];
@@ -121,6 +124,7 @@ export function RecordForm({
   cancelHref?: string;
   readOnly?: boolean;
   footer?: ReactNode;
+  platformLayout?: { title: string; description?: string; actions?: ReactNode; aside?: ReactNode; icon?: ReactNode };
 }) {
   const t = useTranslations("common");
   const router = useRouter();
@@ -143,8 +147,8 @@ export function RecordForm({
     defaultValues: normalized,
     mode: "onBlur",
   });
-  const { register, handleSubmit, control, formState, setError, watch, reset } = form;
-  const values = watch();
+  const { register, handleSubmit, control, formState, setError, reset } = form;
+  const values = useWatch({ control });
 
   useEffect(() => {
     if (!formState.isDirty) return;
@@ -281,13 +285,48 @@ export function RecordForm({
         hint={f.hint}
         error={errorOf(f.name)}
         required={f.required}
-        className={cn(f.span === 2 && "sm:col-span-2")}
+        className={cn(f.span === 2 && "sm:col-span-2", platformLayout && createStyles.fieldBody)}
       >
         {input as never}
       </FormField>
     );
   };
 
+  if (platformLayout) {
+    return (
+      <form onSubmit={onSubmit} noValidate>
+        <OptimusCreateFrame
+          {...platformLayout}
+          footer={
+            readOnly ? undefined : (
+              <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                {cancelHref ? (
+                  <Button type="button" variant="outline" size="lg" onClick={() => router.push(localePath(cancelHref))}>
+                    {t("cancel")}
+                  </Button>
+                ) : null}
+                <Button type="submit" variant="gradient" size="lg" loading={pending}>
+                  {submitLabel}
+                </Button>
+              </div>
+            )
+          }
+        >
+          {sections.map((section, i) => (
+            <OptimusCreateSection
+              key={i}
+              title={section.title ?? platformLayout.title}
+              description={section.description}
+              icon={platformLayout.icon}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+            </OptimusCreateSection>
+          ))}
+          {footer}
+        </OptimusCreateFrame>
+      </form>
+    );
+  }
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {sections.map((section, i) => (

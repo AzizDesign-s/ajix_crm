@@ -1,12 +1,25 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronLeft, ChevronRight, Eye, Pencil, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Pencil,
+  Search,
+  Filter,
+  ArrowUpDown,
+  X,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DropdownMenu } from "@/components/ui/overlay";
+import styles from "./admin-list-controls.module.css";
 import { PAGE_SIZES } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -27,6 +40,9 @@ type ToolbarProps = {
   children?: ReactNode;
   searchPlaceholder?: string;
   searchable?: boolean;
+  sort?: { label: string; options: { label: string; href: string }[] };
+  resultCount?: number;
+  savedViews?: ReactNode;
 };
 
 const selectClass =
@@ -46,9 +62,14 @@ function SearchForm({
   isArabic: boolean;
 }) {
   const [value, setValue] = useState(initial);
+  useEffect(() => {
+    if (value.trim() === initial) return;
+    const timer = window.setTimeout(() => onSearch(value), 350);
+    return () => window.clearTimeout(timer);
+  }, [initial, onSearch, value]);
   return (
     <form
-      className="flex w-full min-w-0 items-center gap-2 sm:max-w-md"
+      className={styles.search}
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
@@ -63,7 +84,10 @@ function SearchForm({
           value={value}
           maxLength={100}
           placeholder={placeholder}
-          className="h-10 w-full rounded-lg ps-9 pe-10 [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            "h-10 w-full rounded-lg ps-9 pe-10 [&::-webkit-search-cancel-button]:hidden",
+            styles.searchInput,
+          )}
           onChange={(event) => setValue(event.target.value)}
         />
         {value ? (
@@ -80,34 +104,46 @@ function SearchForm({
           </button>
         ) : null}
       </div>
-      <Button type="submit" variant="outline" className="h-10 shrink-0">
+      <Button type="submit" variant="outline" className={styles.searchSubmit}>
         {label}
       </Button>
     </form>
   );
 }
 
-export function AdminListToolbar({ filters = [], children, searchPlaceholder, searchable = true }: ToolbarProps) {
+export function AdminListToolbar({
+  filters = [],
+  children,
+  searchPlaceholder,
+  searchable = true,
+  sort,
+  resultCount,
+  savedViews,
+}: ToolbarProps) {
   const locale = useLocale();
   const t = useTranslations("common");
   const ar = locale === "ar";
   const router = useRouter(),
     pathname = usePathname(),
     params = useSearchParams();
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const filterLabel = t("filters");
   const searchValue = params.get("q") ?? "";
-  const count = filters.filter((filter) => Boolean(params.get(filter.key))).length;
+  const visibleFilters = filters.filter((filter) => filter.key !== "order");
+  const orderFilter = filters.find((filter) => filter.key === "order" && filter.type !== "date");
+  const orderChoices = orderFilter && orderFilter.type !== "date" ? orderFilter.options : undefined;
+  const count = visibleFilters.filter((filter) => Boolean(params.get(filter.key))).length;
   const change = (values: Record<string, string>, mode: "push" | "replace" = "push") => {
     router[mode](getListDestination(pathname, params.toString(), { ...values, page: "1" }), { scroll: false });
   };
   const setDrawer = (next: boolean) => {
-    if (next) setDraft(Object.fromEntries(filters.map((filter) => [filter.key, params.get(filter.key) ?? ""])));
+    if (next) setDraft(Object.fromEntries(visibleFilters.map((filter) => [filter.key, params.get(filter.key) ?? ""])));
     setOpen(next);
   };
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+    <div className={styles.bar}>
       {searchable ? (
         <SearchForm
           key={searchValue}
@@ -120,12 +156,12 @@ export function AdminListToolbar({ filters = [], children, searchPlaceholder, se
           }}
         />
       ) : null}
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {filters.length ? (
+      <div className={styles.controls}>
+        {visibleFilters.length || savedViews ? (
           <Dialog.Root open={open} onOpenChange={setDrawer}>
             <Dialog.Trigger asChild>
-              <Button variant="outline" className="h-10">
-                <SlidersHorizontal aria-hidden /> {filterLabel}
+              <Button variant="outline" className={styles.tool}>
+                <Filter aria-hidden /> {filterLabel}
                 {count ? (
                   <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs text-primary">{count}</span>
                 ) : null}
@@ -135,10 +171,13 @@ export function AdminListToolbar({ filters = [], children, searchPlaceholder, se
               <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
               <Dialog.Content
                 dir={ar ? "rtl" : "ltr"}
-                className="fixed inset-y-3 end-3 z-50 flex w-[calc(100%_-_1.5rem)] max-w-sm min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-xl data-[state=open]:animate-fade-in sm:inset-y-5 sm:end-5"
+                className="platform-list-filter fixed inset-y-0 end-0 z-50 flex w-full max-w-[460px] min-w-0 flex-col overflow-hidden border-s border-border bg-background shadow-2xl data-[state=open]:animate-fade-in motion-reduce:animate-none"
               >
-                <header className="flex items-start justify-between gap-3 border-b border-border p-5">
-                  <div>
+                <header className="flex items-start gap-3 border-b border-border bg-surface p-4 sm:p-5">
+                  <span aria-hidden="true" className="platform-list-filter-icon">
+                    <SlidersHorizontal size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <Dialog.Title className="font-semibold">{filterLabel}</Dialog.Title>
                     <Dialog.Description className="mt-1 text-sm text-muted">
                       {ar ? "اختر الفلاتر ثم طبّقها على القائمة." : "Choose filters, then apply them to the list."}
@@ -150,56 +189,116 @@ export function AdminListToolbar({ filters = [], children, searchPlaceholder, se
                     </Button>
                   </Dialog.Close>
                 </header>
-                <form
-                  className="flex min-h-0 flex-1 flex-col"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    change(Object.fromEntries(filters.map((filter) => [filter.key, draft[filter.key] ?? ""])));
-                    setOpen(false);
-                  }}
-                >
-                  <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-                    {filters.map((filter) => (
-                      <label key={filter.key} className="block space-y-1.5">
-                        <span className="block text-sm font-medium">{filter.label}</span>
-                        {filter.type === "date" ? (
-                          <Input
-                            type="date"
-                            value={draft[filter.key] ?? ""}
-                            onChange={(event) => setDraft({ ...draft, [filter.key]: event.target.value })}
-                          />
-                        ) : (
-                          <select
-                            className={selectClass}
-                            value={draft[filter.key] ?? ""}
-                            onChange={(event) => setDraft({ ...draft, [filter.key]: event.target.value })}
-                          >
-                            <option value="">{filter.emptyLabel ?? (ar ? "الكل" : "All")}</option>
-                            {filter.options
-                              .filter((option) => option.value !== "")
-                              .map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                          </select>
-                        )}
-                      </label>
-                    ))}
-                  </div>
-                  <footer className="flex flex-wrap justify-between gap-2 border-t border-border p-5">
-                    <Button type="button" variant="outline" onClick={() => setDraft({})}>
-                      {t("clearFilters")}
-                    </Button>
-                    <Button type="submit">{ar ? "تطبيق الفلاتر" : "Apply filters"}</Button>
-                  </footer>
-                </form>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+                  <form
+                    id={formId}
+                    className="rounded-xl border border-border bg-surface p-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      change(Object.fromEntries(visibleFilters.map((filter) => [filter.key, draft[filter.key] ?? ""])));
+                      setOpen(false);
+                    }}
+                  >
+                    <div className="space-y-4">
+                      {visibleFilters.map((filter) => (
+                        <label key={filter.key} className="block space-y-1.5">
+                          <span className="block text-sm font-medium">{filter.label}</span>
+                          {filter.type === "date" ? (
+                            <Input
+                              type="date"
+                              value={draft[filter.key] ?? ""}
+                              onChange={(event) => setDraft({ ...draft, [filter.key]: event.target.value })}
+                            />
+                          ) : (
+                            <select
+                              className={selectClass}
+                              value={draft[filter.key] ?? ""}
+                              onChange={(event) => setDraft({ ...draft, [filter.key]: event.target.value })}
+                            >
+                              <option value="">{filter.emptyLabel ?? (ar ? "الكل" : "All")}</option>
+                              {filter.options
+                                .filter((option) => option.value !== "")
+                                .map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                            </select>
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  </form>
+                  {savedViews ? (
+                    <details className={styles.savedViews}>
+                      <summary>{ar ? "طرق العرض المحفوظة" : "Saved views"}</summary>
+                      <p>
+                        {ar
+                          ? "طبّق عوامل التصفية أولاً، ثم احفظ طريقة العرض الحالية."
+                          : "Apply your filters first, then save the current view."}
+                      </p>
+                      {savedViews}
+                    </details>
+                  ) : null}
+                </div>
+                <footer className="flex shrink-0 flex-wrap justify-between gap-3 border-t border-border bg-surface p-4 sm:p-5">
+                  <Button type="button" variant="secondary" onClick={() => setDraft({})}>
+                    {t("clearFilters")}
+                  </Button>
+                  <Button type="submit" form={formId}>
+                    {ar ? "تطبيق الفلاتر" : "Apply filters"}
+                  </Button>
+                </footer>
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
         ) : null}
-        {children}
+        {sort || orderChoices?.length ? (
+          <DropdownMenu
+            listStyle
+            dir={ar ? "rtl" : "ltr"}
+            align="start"
+            trigger={
+              <Button variant="outline" className={styles.tool}>
+                <ArrowUpDown aria-hidden />
+                {sort?.label ??
+                  orderChoices?.find(({ value }) => value === params.get("order"))?.label ??
+                  orderFilter?.label}
+              </Button>
+            }
+            items={[
+              { type: "label", label: ar ? "ترتيب حسب" : "Sort by" },
+              ...(sort?.options.map((option) => ({
+                label: option.label,
+                icon: option.label === sort.label ? <Check /> : <ArrowUpDown />,
+                onSelect: () => router.push("/" + locale + option.href, { scroll: false }),
+              })) ?? [
+                {
+                  label: ar ? "الترتيب الافتراضي" : "Default order",
+                  icon: params.get("order") ? <ArrowUpDown /> : <Check />,
+                  onSelect: () => change({ order: "" }),
+                },
+                ...(orderChoices ?? []).map((option) => ({
+                  label: option.label,
+                  icon: option.value === params.get("order") ? <Check /> : <ArrowUpDown />,
+                  onSelect: () => change({ order: option.value }),
+                })),
+              ]),
+            ]}
+          />
+        ) : null}
       </div>
+      {typeof resultCount === "number" || children ? (
+        <div className={styles.trailing}>
+          {typeof resultCount === "number" ? (
+            <span className={styles.count}>
+              <span aria-hidden="true" />
+              <strong>{new Intl.NumberFormat(locale).format(resultCount)}</strong> {ar ? "نتيجة" : "results"}
+            </span>
+          ) : null}
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -294,12 +393,7 @@ export function AdminRowAction({
       href={href}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
-      className={cn(
-        buttonClass("ghost", iconOnly ? "icon-sm" : "sm"),
-        kind === "edit"
-          ? "bg-orange-500/10 text-orange-800 hover:bg-orange-500/20 hover:text-orange-900 dark:text-orange-300 dark:hover:text-orange-200"
-          : "bg-blue-500/10 text-blue-800 hover:bg-blue-500/20 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200",
-      )}
+      className={buttonClass("ghost", iconOnly ? "icon-sm" : "sm")}
     >
       <Icon aria-hidden />
       {iconOnly ? null : label}

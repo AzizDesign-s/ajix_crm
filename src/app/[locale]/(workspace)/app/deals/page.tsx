@@ -1,10 +1,15 @@
+import { ErrorState } from "@/components/ui/feedback";
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { KanbanSquare, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { EntityTable } from "@/components/data-table/entity-table";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
 import { getPipelines, localizedName, memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -54,7 +59,7 @@ export default async function DealsPage({
   if (list.filters.pipeline) query = query.eq("pipeline_id", list.filters.pipeline);
   if (list.filters.stage) query = query.eq("stage_id", list.filters.stage);
   if (list.q) query = query.ilike("name", `%${escapeSearch(list.q)}%`);
-  const { data, count } = await query
+  const { data, count, error } = await query
     .order(list.sort, { ascending: list.direction === "asc", nullsFirst: false })
     .range(list.from, list.to);
 
@@ -90,8 +95,10 @@ export default async function DealsPage({
   ].filter(Boolean) as BulkAction[];
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="analytics"
+        list
         title={t("title")}
         actions={
           <>
@@ -100,7 +107,7 @@ export default async function DealsPage({
               {t("board")}
             </Link>
             {canWrite(ctx, "deals.create") ? (
-              <Link href="/app/deals/new" className={buttonClass("primary")}>
+              <Link href="/app/deals/new" className={optimusCreateButtonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -108,36 +115,44 @@ export default async function DealsPage({
           </>
         }
       />
-      <Card>
-        <EntityTable
-          entity="deals"
-          rows={rows}
-          columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          bulkActions={bulk}
-          timezone={ctx.organization.timezone}
-          exportHref={can(ctx, "deals.export") ? "/api/export/deals" : undefined}
-          filters={[
-            {
-              key: "status",
-              label: tc("status"),
-              options: [
-                { value: "open", label: t("open") },
-                { value: "won", label: t("won") },
-                { value: "lost", label: t("lost") },
-              ],
-            },
-            { key: "pipeline", label: t("pipeline"), options: pipelines.map((p) => ({ value: p.id, label: p.name })) },
-            { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
-        />
-      </Card>
-    </>
+      {error ? (
+        <ErrorState title={locale === "ar" ? "تعذر تحميل السجلات" : "Could not load records"} />
+      ) : (
+        <Card>
+          <EntityTable
+            entity="deals"
+            rows={rows}
+            columns={columns}
+            total={count ?? 0}
+            page={list.page}
+            pageSize={list.pageSize}
+            sort={list.sort}
+            direction={list.direction}
+            bulkActions={bulk}
+            timezone={ctx.organization.timezone}
+            exportHref={can(ctx, "deals.export") ? "/api/export/deals" : undefined}
+            filters={[
+              {
+                key: "status",
+                label: tc("status"),
+                options: [
+                  { value: "open", label: t("open") },
+                  { value: "won", label: t("won") },
+                  { value: "lost", label: t("lost") },
+                ],
+              },
+              {
+                key: "pipeline",
+                label: t("pipeline"),
+                options: pipelines.map((p) => ({ value: p.id, label: p.name })),
+              },
+              { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
+            ]}
+            emptyTitle={t("emptyTitle")}
+            emptyBody={t("emptyBody")}
+          />
+        </Card>
+      )}
+    </OptimusCommercialScreen>
   );
 }

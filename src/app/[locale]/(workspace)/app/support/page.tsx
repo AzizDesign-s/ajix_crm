@@ -1,8 +1,10 @@
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
 import { StatusBadge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { ErrorState } from "@/components/ui/feedback";
+
 import { createTicket } from "@/features/support/actions";
 import { TicketThread } from "@/features/support/ticket-thread";
 import { Link } from "@/i18n/navigation";
@@ -35,7 +37,9 @@ export default async function SupportPage({
   if (ticketId && /^[0-9a-f-]{36}$/.test(ticketId)) {
     return (
       <>
-        <PageHeader
+        <OptimusCommercialHeader
+          list
+          area="support"
           title={t("title")}
           breadcrumbs={[{ label: t("title"), href: "/app/support" }, { label: t("ticketNumber") }]}
         />
@@ -50,7 +54,8 @@ export default async function SupportPage({
   }
 
   const supabase = await createClient();
-  const { data: tickets } = await supabase
+  const errors = await getTranslations("errors");
+  const { data: tickets, error } = await supabase
     .from("support_tickets")
     .select("id, ticket_number, subject, category, status, updated_at")
     .eq("organization_id", ctx.organization.id)
@@ -62,32 +67,49 @@ export default async function SupportPage({
   }
   return (
     <>
-      <PageHeader title={t("title")} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-        <Card>
-          <ul className="divide-y divide-border">
-            {(tickets ?? []).length === 0 ? (
-              <li className="px-5 py-10 text-center text-sm text-muted">{tc("noData")}</li>
-            ) : null}
-            {(tickets ?? []).map((tk) => (
-              <li key={tk.id} className="flex items-center gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <Link href={`/app/support?ticket=${tk.id}`} className="text-sm font-medium hover:underline">
-                    {tk.subject}
-                  </Link>
-                  <p className="text-xs text-muted">
-                    {tk.ticket_number} · {t(`categories.${tk.category}` as "categories.general")} ·{" "}
-                    {formatDateTime(tk.updated_at, locale, tz)}
-                  </p>
-                </div>
-                <StatusBadge
-                  status={tk.status === "resolved" || tk.status === "closed" ? "completed" : "active"}
-                  label={t(`statuses.${tk.status}` as "statuses.open")}
-                />
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <OptimusCommercialHeader list area="support" title={t("title")} />
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="min-w-0">
+          {error ? (
+            <ErrorState title={errors("errorTitle")} body={errors("errorBody")} />
+          ) : (
+            <OptimusTable
+              id="workspace-support"
+              labels={{
+                empty: tc("noData"),
+                columns: locale === "ar" ? "الأعمدة" : "Columns",
+                reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+              }}
+              columns={[
+                { key: "subject", label: t("subject"), required: true },
+                { key: "category", label: t("category") },
+                { key: "updated", label: tc("date") },
+                { key: "status", label: tc("status") },
+              ]}
+              rows={(tickets ?? []).map((tk) => ({
+                key: tk.id,
+                cells: {
+                  subject: (
+                    <div className="max-w-sm whitespace-normal">
+                      <Link href={`/app/support?ticket=${tk.id}`} className="font-medium break-words hover:underline">
+                        {tk.subject}
+                      </Link>
+                      <p className="mt-1 text-xs text-muted">{tk.ticket_number}</p>
+                    </div>
+                  ),
+                  category: t(`categories.${tk.category}` as "categories.general"),
+                  updated: <time dateTime={tk.updated_at}>{formatDateTime(tk.updated_at, locale, tz)}</time>,
+                  status: (
+                    <StatusBadge
+                      status={tk.status === "resolved" || tk.status === "closed" ? "completed" : "active"}
+                      label={t(`statuses.${tk.status}` as "statuses.open")}
+                    />
+                  ),
+                },
+              }))}
+            />
+          )}
+        </div>
         <RecordForm
           schema="supportTicket"
           sections={[

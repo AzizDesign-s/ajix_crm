@@ -78,7 +78,16 @@ test.describe("signed-in workspace", () => {
     await page.getByLabel(/password/i).fill(process.env.E2E_PASSWORD!);
     await page.getByRole("button", { name: /sign in/i }).click();
     await expect(page).toHaveURL(/\/en\/app/);
-    await page.goto("/en/app/leads");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    for (const locale of ["en", "ar"]) {
+      await page.goto("/" + locale + "/app/leads");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("main")).toHaveAttribute("data-optimus-content", "module");
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.locator("header [data-status]")).toHaveCount(0);
+      await expect(page.locator("header [data-shell-search]")).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+        .toBeLessThanOrEqual(1);
+    }
   });
 });

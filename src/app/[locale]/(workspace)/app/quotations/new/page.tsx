@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { siteConfig } from "@/config/site";
 import { QuotationBuilder } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
@@ -35,8 +35,9 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
   const today = new Date();
   const valid = new Date(today.getTime() + Number(qs.validity_days ?? 30) * 86400000);
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
+    <div className="mx-auto max-w-6xl min-w-0 space-y-4">
+      <OptimusCommercialHeader
+        area="billing"
         title={t("new")}
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: t("new") }]}
       />

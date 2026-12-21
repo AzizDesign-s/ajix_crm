@@ -1,7 +1,9 @@
 const en = {
   title: "Usage & Limits",
-  intro:
-    "Review current active seats and tracked attachment storage against subscription quotas. This view does not change limits or send alerts.",
+  intro: "See how much of each workspace’s subscription allowance is in use. This page is read-only.",
+  attachmentNote:
+    "CRM attachments are stored privately in the connected Supabase project. The limit shown is the workspace’s plan quota, not storage reserved for that workspace or the project’s total capacity.",
+  seatNote: "Active workspace members use seats. The number after the slash is the subscription’s seat limit.",
   thresholds: "Near limit starts at 80%. At or over 100% is marked at limit. A missing quota is not the same as zero.",
   timing: "Current snapshot",
   historyTitle: "Platform usage history",
@@ -13,7 +15,7 @@ const en = {
   workspace: "Workspace",
   quotaStatus: "Quota status",
   seats: "Active seats",
-  storage: "Tracked storage",
+  storage: "Attachment storage",
   quota: "No configured limit",
   noPlan: "No current subscription",
   currentPlan: "Subscription",
@@ -33,8 +35,10 @@ const en = {
 };
 const ar: typeof en = {
   title: "الاستخدام والحدود",
-  intro:
-    "راجع المقاعد النشطة ومساحة تخزين المرفقات المسجلة مقارنة بحدود الاشتراك. لا تغيّر هذه الصفحة الحدود ولا ترسل تنبيهات.",
+  intro: "اعرف مقدار الاستخدام من حدود اشتراك كل مساحة عمل. هذه الصفحة للعرض فقط.",
+  attachmentNote:
+    "تُحفظ مرفقات النظام في حاوية خاصة داخل مشروع Supabase المتصل. الحد المعروض هو حصة مساحة العمل حسب الاشتراك، وليس مساحة محجوزة لها أو السعة الإجمالية للمشروع.",
+  seatNote: "يستخدم أعضاء مساحة العمل النشطون المقاعد. الرقم بعد الشرطة المائلة هو حد المقاعد في الاشتراك.",
   thresholds: "يبدأ الاقتراب من الحد عند 80٪. ويعني بلوغ الحد 100٪ أو أكثر. غياب الحد لا يعني أن قيمته صفر.",
   timing: "لقطة حالية",
   historyTitle: "سجل استخدام المنصة",

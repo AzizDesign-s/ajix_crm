@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import {
   OptimusCreateFrame,
   OptimusCreateSection,
+  OptimusCreateSummary,
   OptimusField,
   OptimusFieldsetHelp,
-  optimusCreateButtonStyle,
 } from "@/components/platform/optimus-create-form";
 import { OptimusWizardPanel } from "@/components/platform/optimus-wizard-panel";
 import { organizationOptimusCopy } from "@/features/platform/organization-optimus-copy";
@@ -23,7 +23,9 @@ import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { useLocalePath } from "@/hooks/use-locale-path";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { provisioningJourney } from "./provisioning-journey-copy";
+import type { ProvisioningDeliveryResult, ProvisioningDelivery } from "./provisioning-delivery";
 import { requestCustomerAccess } from "@/features/support/actions";
 import {
   createFeatureFlag,
@@ -84,7 +86,9 @@ export function ProvisionWizard({
   pageDescription,
   breadcrumbs,
   pageActions,
+  canReadPackages,
 }: {
+  canReadPackages: boolean;
   versions: VersionOption[];
   timezones: string[];
   currencies: string[];
@@ -97,12 +101,13 @@ export function ProvisionWizard({
   const t = useTranslations("admin.orgWizard");
   const locale = useLocale();
   const ui = organizationOptimusCopy(locale);
+  const journey = provisioningJourney(locale);
   const tc = useTranslations("common");
   const lp = useLocalePath();
   const router = useRouter();
   const { run, pending } = useAction();
   const [step, setStep] = useState(0);
-  const [invite, setInvite] = useState<{ id: string; link: string; emailed: boolean } | null>(null);
+  const [invite, setInvite] = useState<{ id: string; link: string; delivery: ProvisioningDeliveryResult } | null>(null);
   const [v, setV] = useState<Record<string, string | string[]>>({
     name: "",
     slug: "",
@@ -139,6 +144,14 @@ export function ProvisionWizard({
     true,
   ][step];
 
+  const create = (delivery: ProvisioningDelivery) => {
+    if (pending || !allowedCycle) return;
+    void run(() => provisionOrganization({ ...v, price: v.price === "" ? undefined : v.price }, delivery), {
+      refresh: false,
+      onSuccess: (d) => setInvite({ id: d.id, link: d.inviteLink, delivery: d.delivery }),
+    });
+  };
+
   if (invite)
     return (
       <OptimusCreateFrame
@@ -148,57 +161,45 @@ export function ProvisionWizard({
         actions={pageActions}
       >
         <OptimusCreateSection title={t("provisioned")} icon={<ShieldCheck />}>
-          <Alert tone="success">{t("provisioned")}</Alert>
-          <InviteLinkNotice link={invite.link} emailed={invite.emailed} />
-          <Button
-            variant="gradient"
-            size="lg"
-            className={optimusCreateButtonStyle}
-            onClick={() => router.push(lp(`/admin/organizations/${invite.id}`))}
-          >
-            {tc("continue")}
-          </Button>
+          <Alert tone={invite.delivery === "failed" || invite.delivery === "not_configured" ? "warning" : "success"}>
+            {journey[invite.delivery]}
+          </Alert>
+          <InviteLinkNotice link={invite.link} emailed={false} />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="gradient"
+              onClick={() => router.push(lp("/admin/organizations/" + invite.id + "?tab=onboarding"))}
+            >
+              {journey.openOnboarding}
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={"/admin/organizations/" + invite.id + "?tab=onboarding#owner-invitations"}>
+                {journey.retry}
+              </Link>
+            </Button>
+          </div>
         </OptimusCreateSection>
       </OptimusCreateFrame>
     );
 
   const footer = (
     <div className="flex w-full flex-wrap items-center justify-between gap-3">
-      <Button
-        variant="outline"
-        size="lg"
-        className={optimusCreateButtonStyle}
-        disabled={step === 0}
-        onClick={() => setStep((s) => s - 1)}
-      >
+      <Button variant="outline" size="lg" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
         {tc("back")}
       </Button>
       {step < 3 ? (
-        <Button
-          variant="gradient"
-          size="lg"
-          className={optimusCreateButtonStyle}
-          disabled={!canNext}
-          onClick={() => setStep((s) => s + 1)}
-        >
+        <Button variant="gradient" size="lg" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
           {tc("next")}
         </Button>
       ) : (
-        <Button
-          variant="gradient"
-          size="lg"
-          className={optimusCreateButtonStyle}
-          disabled={!allowedCycle}
-          loading={pending}
-          onClick={() =>
-            void run(() => provisionOrganization({ ...v, price: v.price === "" ? undefined : v.price }), {
-              refresh: false,
-              onSuccess: (d) => setInvite({ id: d.id, link: d.inviteLink, emailed: d.emailed }),
-            })
-          }
-        >
-          {tc("create")}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={pending || !allowedCycle} onClick={() => create("link")}>
+            {journey.createLink}
+          </Button>
+          <Button variant="gradient" loading={pending} disabled={!allowedCycle} onClick={() => create("email")}>
+            {journey.createEmail}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -212,10 +213,35 @@ export function ProvisionWizard({
       description={pageDescription}
       breadcrumbs={breadcrumbs}
       actions={pageActions}
+      summary={
+        <OptimusCreateSummary
+          title={locale === "ar" ? "ملخص المؤسسة" : "Organization summary"}
+          items={[
+            { label: tc("name"), value: v.name },
+            { label: t("package"), value: versions.find((version) => version.id === v.package_version_id)?.label },
+            { label: tc("currency"), value: v.currency },
+          ]}
+        />
+      }
       footer={footer}
     >
       {step === 0 ? (
         <>
+          <OptimusCreateSection title={journey.title} icon={<Layers3 />}>
+            <ol className="grid list-decimal gap-x-8 gap-y-2 ps-5 text-sm sm:grid-cols-2">
+              {journey.stages.map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ol>
+            {canReadPackages ? (
+              <Link
+                href="/admin/packages"
+                className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {journey.packageLink}
+              </Link>
+            ) : null}
+          </OptimusCreateSection>
           <OptimusCreateSection title={ui.workspaceSection} icon={<Building2 />}>
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <OptimusField label={ui.workspaceName} help={ui.helpName} required>
@@ -403,7 +429,7 @@ export function ProvisionWizard({
       ) : null}
       {step === 3 ? (
         <OptimusCreateSection title={t("step4")} description={ui.section4} icon={<Check />}>
-          <Alert tone="info">{ui.ownerInviteNotice}</Alert>
+          <Alert tone="info">{journey.options}</Alert>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             {[
               [tc("name"), v.name],
@@ -577,14 +603,15 @@ export function EntitlementSelect({
 }
 
 export function ResendOwnerInvite({ orgId, defaultEmail }: { orgId: string; defaultEmail: string }) {
-  const t = useTranslations("team");
+  const journey = provisioningJourney(useLocale());
   const { run, pending } = useAction();
   const [email, setEmail] = useState(defaultEmail);
   const [result, setResult] = useState<{ link: string; emailed: boolean } | null>(null);
   return (
     <div className="space-y-3">
+      <p className="text-xs text-muted">{journey.replacementHelp}</p>
       <form
-        className="flex gap-2"
+        className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void run(() => resendOwnerInvite(orgId, email), {
@@ -593,15 +620,11 @@ export function ResendOwnerInvite({ orgId, defaultEmail }: { orgId: string; defa
           });
         }}
       >
-        <Input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          aria-label={t("inviteLink")}
-        />
+        <OptimusField label={journey.ownerEmail} help={journey.replacementHelp} required className="min-w-48 flex-1">
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </OptimusField>
         <Button type="submit" variant="outline" loading={pending}>
-          {t("invite")}
+          {journey.replacement}
         </Button>
       </form>
       {result ? <InviteLinkNotice link={result.link} emailed={result.emailed} /> : null}

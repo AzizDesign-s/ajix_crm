@@ -16,6 +16,8 @@
   --commercial-accent: #b18326;
   --commercial-header: linear-gradient(110deg, #fffaf0, #f6f8fb 56%, #e8f0fd);
   display: grid;
+  /* A table's min-content size must not expand the page's single track. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 1rem;
   color: var(--foreground);
@@ -41,7 +43,7 @@
   --commercial-header: linear-gradient(110deg, #191829, #071228 55%, #142754);
 }
 
-:global(html[lang="ar"]) .screen {
+:global(html[data-ajix-locale="ar"]) .screen {
   font-family: var(--font-arabic), system-ui, sans-serif;
 }
 
@@ -105,4 +107,131 @@
 .screen [data-commercial-tools] > div {
   padding: 0;
   border: 0;
+}
+
+.listHeader {
+  margin-block: 0 1.25rem;
+}
+.listHeader h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.listHeader h1 + p {
+  margin-block-start: 0.15rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: 1rem;
+  margin-block: 0 1.45rem;
+}
+.metric {
+  position: relative;
+  min-height: 7rem;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at 0% 0%, var(--opt-sheen, transparent), transparent 74%), var(--surface);
+  padding: 1rem;
+}
+.metric::before {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: 0;
+  width: 3.3rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--primary), transparent);
+  opacity: 0.55;
+  content: "";
+}
+.metric dt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+.metric dd {
+  margin-block-start: 0.35rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+.metric .metricCaption {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.metricIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-radius: 0.65rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.metricIcon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.listMetric {
+  display: flex;
+  flex-direction: column;
+  min-height: 9.5rem;
+  background:
+    radial-gradient(ellipse at 8% -30%, color-mix(in srgb, var(--primary) 15%, transparent), transparent 70%),
+    var(--surface);
+}
+.listMetric dd:not(.metricCaption, .metricGraphic) {
+  font-size: clamp(1.75rem, 2.3vw, 2.15rem);
+  letter-spacing: -0.035em;
+}
+.listMetric .metricGraphic {
+  display: grid;
+  gap: 0.25rem;
+  min-height: 1.95rem;
+  margin-block-start: auto;
+  padding-block-start: 0.45rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+.metricTrack {
+  height: 0.32rem;
+  align-self: end;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+.metricTrack > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--platform-button-gradient, var(--primary));
+}
+.metricSparkline {
+  display: block;
+  width: 100%;
+  height: 1.55rem;
+  color: var(--primary);
+  overflow: visible;
+}
+.metricSparkline polygon {
+  fill: currentColor;
+  opacity: 0.12;
+}
+.metricSparkline polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }

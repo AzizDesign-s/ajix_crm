@@ -53,3 +53,10 @@ html[data-ajix-contrast="more"] :focus-visible {
     outline-width: 3px;
   }
 }
+
+/* Suppress transition flashes while applying an explicit theme change. */
+html.ajix-theme-switching *,
+html.ajix-theme-switching *::before,
+html.ajix-theme-switching *::after {
+  transition: none !important;
+}

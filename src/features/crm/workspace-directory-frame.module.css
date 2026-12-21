@@ -1,0 +1,15 @@
+.directory {
+  min-inline-size: 0;
+}
+.list table thead th {
+  padding-block: 0.72rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.list table tbody tr:hover {
+  background-color: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+.list table tbody td {
+  vertical-align: middle;
+}

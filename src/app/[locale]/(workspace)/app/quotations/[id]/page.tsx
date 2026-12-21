@@ -5,9 +5,10 @@ import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/compon
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
 import { memberNameMap } from "@/features/crm/lookups";
+import { OptimusCommercialDetail, OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { QuotationActions } from "@/features/quotations/detail-actions";
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
@@ -72,7 +73,8 @@ export default async function QuotationDetailPage({
 
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        area="billing"
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: q.quote_number }]}
         title={`${q.quote_number} · ${q.title}`}
         meta={
@@ -122,8 +124,8 @@ export default async function QuotationDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-        <div className="space-y-4">
+      <OptimusCommercialDetail>
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader title={t("lineItems")} />
             <div className="overflow-x-auto">
@@ -222,7 +224,7 @@ export default async function QuotationDetailPage({
             <Timeline entries={panels.timeline} names={panels.names} timezone={tz} />
           </NotesCard>
         </div>
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <Card>
             <CardHeader title={tc("details")} />
             <CardBody>
@@ -277,6 +279,7 @@ export default async function QuotationDetailPage({
                 <li key={v.id}>
                   <Link
                     href={`/app/quotations/${id}?version=${v.id}`}
+                    aria-current={v.id === version?.id ? "page" : undefined}
                     className={cn(
                       "flex items-center justify-between gap-2 px-5 py-2.5 text-sm hover:bg-surface-muted/60",
                       v.id === version?.id && "bg-primary-soft/40",
@@ -341,7 +344,7 @@ export default async function QuotationDetailPage({
           </Card>
           <AttachmentsPanel entity="quotation" entityId={id} attachments={panels.attachments} canUpload={canUpdate} />
         </aside>
-      </div>
+      </OptimusCommercialDetail>
     </>
   );
 }

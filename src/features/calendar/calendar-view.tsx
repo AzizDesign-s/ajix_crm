@@ -60,6 +60,7 @@ export function CalendarView({
   canCreate: boolean;
 }) {
   const t = useTranslations("calendar");
+  const controls = useTranslations("common");
   const tt = useTranslations("activities.types");
   const locale = useLocale();
   const router = useRouter();
@@ -268,16 +269,28 @@ export function CalendarView({
   }
 
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon-sm" onClick={() => shift(-1)} aria-label="Previous">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="size-11 sm:size-9"
+            onClick={() => shift(-1)}
+            aria-label={controls("previous")}
+          >
             <ChevronLeft className="rtl:rotate-180" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => go({ date: today })}>
+          <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={() => go({ date: today })}>
             {t("today")}
           </Button>
-          <Button variant="outline" size="icon-sm" onClick={() => shift(1)} aria-label="Next">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="size-11 sm:size-9"
+            onClick={() => shift(1)}
+            aria-label={controls("next")}
+          >
             <ChevronRight className="rtl:rotate-180" />
           </Button>
         </div>
@@ -285,7 +298,7 @@ export function CalendarView({
           {title}
         </h2>
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-border p-0.5" role="group">
+          <div className="inline-flex flex-wrap rounded-lg border border-border bg-surface-muted/30 p-0.5" role="group">
             {(["month", "week", "day", "agenda"] as const).map((v) => (
               <button
                 key={v}
@@ -293,7 +306,7 @@ export function CalendarView({
                 aria-pressed={view === v}
                 onClick={() => go({ view: v })}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium",
+                  "min-h-11 rounded-md px-2.5 py-1 text-xs font-medium sm:min-h-8",
                   view === v ? "bg-primary-soft text-primary-soft-foreground" : "text-muted hover:text-foreground",
                 )}
               >
@@ -301,7 +314,7 @@ export function CalendarView({
               </button>
             ))}
           </div>
-          <div className="inline-flex rounded-lg border border-border p-0.5" role="group">
+          <div className="inline-flex flex-wrap rounded-lg border border-border bg-surface-muted/30 p-0.5" role="group">
             {(["mine", "team"] as const).map((w) => (
               <button
                 key={w}
@@ -309,7 +322,7 @@ export function CalendarView({
                 aria-pressed={(params.get("who") ?? "mine") === w}
                 onClick={() => go({ who: w })}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium",
+                  "min-h-11 rounded-md px-2.5 py-1 text-xs font-medium sm:min-h-8",
                   (params.get("who") ?? "mine") === w
                     ? "bg-primary-soft text-primary-soft-foreground"
                     : "text-muted hover:text-foreground",
@@ -320,14 +333,20 @@ export function CalendarView({
             ))}
           </div>
           {canCreate ? (
-            <Button size="sm" onClick={() => setCreating(true)}>
+            <Button size="sm" className="min-h-11 sm:min-h-9" onClick={() => setCreating(true)}>
               <Plus />
               {t("newEvent")}
             </Button>
           ) : null}
         </div>
       </div>
-      {body}
+      {view === "week" || view === "month" ? (
+        <section className="overflow-x-auto" tabIndex={0} aria-label={title}>
+          <div className="min-w-[34rem]">{body}</div>
+        </section>
+      ) : (
+        body
+      )}
       <p className="border-t border-border px-4 py-2 text-2xs text-muted">{t("timezoneNote", { timezone })}</p>
       <ActivityForm open={creating} onOpenChange={setCreating} owners={owners} defaults={{ type: "meeting" }} />
     </div>

@@ -1,9 +1,15 @@
+import { ErrorState } from "@/components/ui/feedback";
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { Copy, KanbanSquare, Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { LinkTabs } from "@/components/ui/page-header";
 import { LEAD_PRIORITIES } from "@/config/site";
 import { getLeadSources, getLeadStatuses, localizedName, memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { LeadListView } from "@/features/leads/list-view";
@@ -67,7 +73,7 @@ export default async function LeadsPage({
     const q = escapeSearch(list.q);
     query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%,company_name.ilike.%${q}%`);
   }
-  const { data, count } = await query
+  const { data, count, error } = await query
     .order(list.sort, { ascending: list.direction === "asc", nullsFirst: false })
     .range(list.from, list.to);
 
@@ -144,8 +150,10 @@ export default async function LeadsPage({
   ];
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="organizations"
+        list
         title={t("title")}
         actions={
           <>
@@ -164,7 +172,7 @@ export default async function LeadsPage({
               </Link>
             ) : null}
             {canWrite(ctx, "leads.create") ? (
-              <Link href="/app/leads/new" className={buttonClass("primary")}>
+              <Link href="/app/leads/new" className={optimusCreateButtonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -180,44 +188,48 @@ export default async function LeadsPage({
           href: `/app/leads${buildQueryString({}, { view: v.key === "active" ? null : v.key })}`,
         }))}
       />
-      <Card>
-        <LeadListView
-          rows={rows}
-          columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          bulkActions={bulkActions}
-          timezone={ctx.organization.timezone}
-          exportHref={can(ctx, "leads.export") ? "/api/export/leads" : undefined}
-          filters={[
-            { key: "status", label: t("status"), options: statusOptions },
-            {
-              key: "source",
-              label: t("source"),
-              options: sources.map((s) => ({ value: s.id, label: localizedName(s, locale) })),
-            },
-            { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
-            {
-              key: "priority",
-              label: tc("priority"),
-              options: LEAD_PRIORITIES.map((p) => ({ value: p, label: tp(p) })),
-            },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
-          emptyAction={
-            canWrite(ctx, "leads.create") ? (
-              <Link href="/app/leads/new" className={buttonClass("primary")}>
-                <Plus />
-                {t("new")}
-              </Link>
-            ) : undefined
-          }
-        />
-      </Card>
-    </>
+      {error ? (
+        <ErrorState title={locale === "ar" ? "تعذر تحميل السجلات" : "Could not load records"} />
+      ) : (
+        <Card>
+          <LeadListView
+            rows={rows}
+            columns={columns}
+            total={count ?? 0}
+            page={list.page}
+            pageSize={list.pageSize}
+            sort={list.sort}
+            direction={list.direction}
+            bulkActions={bulkActions}
+            timezone={ctx.organization.timezone}
+            exportHref={can(ctx, "leads.export") ? "/api/export/leads" : undefined}
+            filters={[
+              { key: "status", label: t("status"), options: statusOptions },
+              {
+                key: "source",
+                label: t("source"),
+                options: sources.map((s) => ({ value: s.id, label: localizedName(s, locale) })),
+              },
+              { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
+              {
+                key: "priority",
+                label: tc("priority"),
+                options: LEAD_PRIORITIES.map((p) => ({ value: p, label: tp(p) })),
+              },
+            ]}
+            emptyTitle={t("emptyTitle")}
+            emptyBody={t("emptyBody")}
+            emptyAction={
+              canWrite(ctx, "leads.create") ? (
+                <Link href="/app/leads/new" className={optimusCreateButtonClass()}>
+                  <Plus />
+                  {t("new")}
+                </Link>
+              ) : undefined
+            }
+          />
+        </Card>
+      )}
+    </OptimusCommercialScreen>
   );
 }

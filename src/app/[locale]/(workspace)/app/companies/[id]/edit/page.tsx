@@ -1,7 +1,7 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
 import { saveCompany } from "@/features/contacts/actions";
 import { companyFormSections } from "@/features/contacts/form";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -30,28 +30,31 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ lo
   const address = ((company.addresses as { line1?: string; city?: string; country?: string }[]) ?? [])[0] ?? {};
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="companies"
+        mode="form"
         title={t("edit")}
         breadcrumbs={[
           { label: tn("companies"), href: "/app/companies" },
           { label: company.name, href: `/app/companies/${id}` },
           { label: tc("edit") },
         ]}
-      />
-      <RecordForm
-        schema="company"
-        sections={sections}
-        defaultValues={redactFields(ctx, "company", {
-          ...company,
-          address: address.line1 ?? "",
-          city: address.city ?? "",
-          country: address.country ?? "",
-        })}
-        action={update}
-        submitLabel={tc("saveChanges")}
-        redirectTo={`/app/companies/${id}`}
-        cancelHref={`/app/companies/${id}`}
-      />
+      >
+        <RecordForm
+          schema="company"
+          sections={sections}
+          defaultValues={redactFields(ctx, "company", {
+            ...company,
+            address: address.line1 ?? "",
+            city: address.city ?? "",
+            country: address.country ?? "",
+          })}
+          action={update}
+          submitLabel={tc("saveChanges")}
+          redirectTo={`/app/companies/${id}`}
+          cancelHref={`/app/companies/${id}`}
+        />
+      </WorkspaceDirectoryFrame>
     </div>
   );
 }

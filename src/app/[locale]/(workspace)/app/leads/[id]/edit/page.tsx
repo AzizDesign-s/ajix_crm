@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { saveLead } from "@/features/leads/actions";
 import { leadFormSections } from "@/features/leads/form";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -25,15 +26,19 @@ export default async function EditLeadPage({ params }: { params: Promise<{ local
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader
-        title={t("edit")}
-        breadcrumbs={[
-          { label: tn("leads"), href: "/app/leads" },
-          { label: lead.full_name, href: `/app/leads/${id}` },
-          { label: tc("edit") },
-        ]}
-      />
+    <OptimusCreateFrame
+      className="mx-auto max-w-5xl"
+      title={t("edit")}
+      breadcrumbs={
+        <Breadcrumb
+          items={[
+            { label: tn("leads"), href: "/app/leads" },
+            { label: lead.full_name, href: `/app/leads/${id}` },
+            { label: tc("edit") },
+          ]}
+        />
+      }
+    >
       <RecordForm
         schema="lead"
         sections={sections}
@@ -43,6 +48,6 @@ export default async function EditLeadPage({ params }: { params: Promise<{ local
         redirectTo={`/app/leads/${id}`}
         cancelHref={`/app/leads/${id}`}
       />
-    </div>
+    </OptimusCreateFrame>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, useTransition } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,7 @@ export function SavedViewSync({ area, query, locale }: { area: SavedViewArea; qu
           saved: "تمت مزامنة العروض.",
         }
       : {
-          title: "Saved views across your devices",
+          title: "Across devices",
           local: "Sync is not configured. You can still save views in this browser.",
           load: "Checking sync…",
           issue: "Sync is unavailable. Refresh to retry.",
@@ -84,12 +85,14 @@ export function SavedViewSync({ area, query, locale }: { area: SavedViewArea; qu
           <ul className="flex flex-wrap gap-2">
             {data.views.map((view, index) => (
               <li key={view.name + index} className="flex items-center gap-1">
-                <Link
-                  href={"/admin/" + area + "?" + new URLSearchParams(view.filters)}
-                  className={buttonClass("outline", "sm")}
-                >
-                  {view.name}
-                </Link>
+                <Dialog.Close asChild>
+                  <Link
+                    href={"/admin/" + area + "?" + new URLSearchParams(view.filters)}
+                    className={buttonClass("outline", "sm")}
+                  >
+                    {view.name}
+                  </Link>
+                </Dialog.Close>
                 <Button
                   type="button"
                   size="sm"

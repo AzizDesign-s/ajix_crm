@@ -1,3 +1,4 @@
+import "@/styles/optimus-platform.css";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layouts/app-shell";
@@ -98,24 +99,26 @@ export default async function WorkspaceLayout({
     );
 
   return (
-    <AppShell
-      portal="workspace"
-      nav={nav}
-      user={{
-        name: summary.full_name ?? summary.email,
-        email: summary.email,
-        isPlatform: summary.platform?.status === "active",
-        hasWorkspace: true,
-      }}
-      organizations={summary.organizations
-        .filter((o) => o.membership_status === "active")
-        .map((o) => ({ id: o.id, name: o.name, role: o.role_name }))}
-      currentOrg={{ id: ctx.organization.id, name: ctx.organization.name }}
-      notifications={notifications ?? []}
-      quickCreate={quickCreate}
-      banner={banners.length ? <div>{banners}</div> : undefined}
-    >
-      {children}
-    </AppShell>
+    <div data-workspace-buttons>
+      <AppShell
+        portal="workspace"
+        nav={nav}
+        user={{
+          name: summary.full_name ?? summary.email,
+          email: summary.email,
+          isPlatform: summary.platform?.status === "active",
+          hasWorkspace: true,
+        }}
+        organizations={summary.organizations
+          .filter((o) => o.membership_status === "active")
+          .map((o) => ({ id: o.id, name: o.name, role: o.role_name }))}
+        currentOrg={{ id: ctx.organization.id, name: ctx.organization.name }}
+        notifications={notifications ?? []}
+        quickCreate={quickCreate}
+        banner={banners.length ? <div>{banners}</div> : undefined}
+      >
+        {children}
+      </AppShell>
+    </div>
   );
 }

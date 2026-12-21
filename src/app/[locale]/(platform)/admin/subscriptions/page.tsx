@@ -2,6 +2,7 @@ import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/compone
 import { getTranslations } from "next-intl/server";
 
 import { StatusBadge } from "@/components/ui/badge";
+import { provisioningJourney } from "@/features/platform/provisioning-journey-copy";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
@@ -9,10 +10,12 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
+  OptimusListMetrics,
 } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
+import { countMetricDays, metricDayWindow } from "@/features/platform/list-kpi-chart";
 import { subscriptionDeadline, subscriptionDeadlineOptions } from "@/features/platform/subscription-deadlines";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { Link } from "@/i18n/navigation";
@@ -55,6 +58,8 @@ export default async function SubscriptionsPage({
   const { locale } = await params;
   const access = await requirePlatform("subscriptions.read");
   const canViewOrg = canPlatform(access, "organizations.read");
+  const canCreateOrg = canPlatform(access, "organizations.manage");
+  const journey = provisioningJourney(locale);
   const raw = await searchParams;
   const t = await getTranslations("admin");
   const tn = await getTranslations("nav");
@@ -109,7 +114,29 @@ export default async function SubscriptionsPage({
   if (status) query = query.eq("status", status);
   if (cycle) query = query.eq("billing_cycle", cycle);
   if (deadline) query = query.or(deadline.filter);
-  const { data, count, error } = await query;
+  const overviewCount = () => db.from("subscriptions").select("id", { count: "exact", head: true });
+  const { start: trendStart, end: trendEnd } = metricDayWindow(new Date());
+  const trendLimit = 501;
+  const [{ data, count, error }, totalSubs, activeSubs, trialSubs, recentSubs] = await Promise.all([
+    query,
+    overviewCount(),
+    overviewCount().eq("status", "active"),
+    overviewCount().eq("status", "trialing"),
+    db
+      .from("subscriptions")
+      .select("created_at")
+      .gte("created_at", new Date(trendStart).toISOString())
+      .lt("created_at", new Date(trendEnd).toISOString())
+      .limit(trendLimit),
+  ]);
+  const recent = recentSubs.data;
+  const trend =
+    !recentSubs.error && recent && recent.length < trendLimit
+      ? countMetricDays(
+          recent.map(({ created_at }) => created_at),
+          trendStart,
+        )
+      : undefined;
   const rows = (data ?? []) as unknown as Row[];
   if (lp.page > 1 && (error?.code === "PGRST103" || (!error && (count ?? 0) > 0 && rows.length === 0))) {
     const next = new URLSearchParams();
@@ -137,6 +164,10 @@ export default async function SubscriptionsPage({
 
   const toolbar = (
     <AdminListToolbar
+      savedViews={
+        <PlatformSavedViews area="subscriptions" query={savedQuery} scopeKey={access.userId} locale={locale} />
+      }
+      resultCount={error ? undefined : (count ?? 0)}
       searchable={canViewOrg}
       searchPlaceholder={c.organizationSearch}
       filters={[
@@ -166,11 +197,17 @@ export default async function SubscriptionsPage({
   return (
     <>
       <PageHeader
+        list
         area="subscriptions"
         title={tn("subscriptions")}
-        description={c.subscriptionsIntro}
+        description={journey.subscriptionIntro}
         actions={
           <div className="flex flex-wrap gap-2">
+            {canCreateOrg ? (
+              <Link href="/admin/organizations/new" className={buttonClass("primary")}>
+                {journey.newWorkspace}
+              </Link>
+            ) : null}
             {canViewOrg ? orgs : null}
             <Link href="/admin/automation" className={buttonClass("outline")}>
               {locale === "ar" ? "معاينة الأتمتة" : "Automation preview"}
@@ -178,7 +215,18 @@ export default async function SubscriptionsPage({
           </div>
         }
       />
-      <PlatformSavedViews area="subscriptions" query={savedQuery} scopeKey={access.userId} locale={locale} />
+      <OptimusListMetrics
+        locale={locale}
+        items={[
+          {
+            label: locale === "ar" ? "إجمالي الاشتراكات" : "Total subscriptions",
+            value: totalSubs.error ? null : totalSubs.count,
+            trend,
+          },
+          { label: t("subStatus.active"), value: activeSubs.error ? null : activeSubs.count },
+          { label: t("subStatus.trialing"), value: trialSubs.error ? null : trialSubs.count },
+        ]}
+      />
       <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>
         {!error && !rows.length ? <div className="p-4">{toolbar}</div> : null}
         {error ? (
@@ -209,6 +257,7 @@ export default async function SubscriptionsPage({
           <>
             <OptimusTable
               id="commercial-subscriptions"
+              allowExport={canPlatform(access, "subscriptions.manage")}
               sync={{ table: "subscriptions", account: access.userId }}
               toolbar={toolbar}
               columns={[

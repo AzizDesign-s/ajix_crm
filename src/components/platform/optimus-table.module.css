@@ -216,3 +216,102 @@
   box-shadow: inset 0 2px 0 var(--primary);
   background: var(--surface-muted);
 }
+
+.directory {
+  min-width: 0;
+}
+.directory .toolbar {
+  border: 0;
+  padding: 0;
+  min-height: 2.5rem;
+  margin-block-end: 1.2rem;
+  flex-wrap: wrap;
+}
+.directory .tools {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: transparent;
+}
+.directory .table {
+  background: var(--surface);
+}
+.directory .table thead {
+  background: var(--surface);
+  color: var(--muted);
+}
+.directory .table thead th {
+  height: 2.5rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.045em;
+}
+.directory .table tbody :is(th, td) {
+  height: 3.95rem;
+}
+.directory .table tbody tr:is(:hover, :focus-within) {
+  background: var(--surface-muted);
+}
+@media (max-width: 40rem) {
+  .directory .toolbarContent {
+    flex-basis: 100%;
+  }
+}
+
+/* Keep compact row actions within the visible edge on phones, independent of saved desktop pinning. */
+@media (max-width: 639px) {
+  .table .mobileActions {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 2;
+    inline-size: 3.25rem;
+    padding: 0.25rem;
+    text-align: center;
+    background: var(--surface);
+    border-inline-start: 1px solid var(--border);
+  }
+  .table thead .mobileActions {
+    background: var(--surface-muted);
+  }
+  .table tbody tr:is(:hover, :focus-within) .mobileActions {
+    background: var(--surface-muted);
+  }
+  .actionDisclosure > summary {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    margin-inline: auto;
+    border-radius: 0.55rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .actionDisclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .actionDisclosure > summary:is(:hover, :focus-visible) {
+    background: var(--surface-elevated);
+  }
+  .actionItems {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    /* Give expanded controls real inline space so they do not spill past the sticky cell in RTL. */
+    inline-size: min(11rem, 53vw);
+    padding-block: 0.25rem;
+    text-align: start;
+  }
+  .actionItems > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+  .actionItems :is(a, button) {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

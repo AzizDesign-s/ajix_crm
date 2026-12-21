@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { ImportWizard } from "@/features/imports/import-wizard";
 import { requirePermission } from "@/lib/auth/workspace";
 
@@ -8,12 +9,12 @@ export default async function ImportLeadsPage() {
   const t = await getTranslations("leads");
   const tn = await getTranslations("nav");
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader
-        title={t("import")}
-        breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: t("import") }]}
-      />
+    <OptimusCreateFrame
+      className="mx-auto max-w-5xl"
+      title={t("import")}
+      breadcrumbs={<Breadcrumb items={[{ label: tn("leads"), href: "/app/leads" }, { label: t("import") }]} />}
+    >
       <ImportWizard entity="lead" doneHref="/app/leads" />
-    </div>
+    </OptimusCreateFrame>
   );
 }

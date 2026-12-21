@@ -1,11 +1,10 @@
-import { Download } from "lucide-react";
+import { Download, Pencil, ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, ErrorState } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
 import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
 import { InvoiceActions } from "@/features/platform/invoice-actions";
 import { invoiceReviewCopy } from "@/features/platform/invoice-review-copy";
@@ -37,6 +36,10 @@ export default async function InvoiceDetail({
   const c = operationsCopy(locale),
     ui = commercialCopy(locale);
   const review = invoiceReviewCopy(locale);
+  const ar = locale === "ar";
+  const detail = ar
+    ? { billedTo: "إلى", summary: "ملخص الدفع", actions: "إجراءات الفاتورة" }
+    : { billedTo: "Bill to", summary: "Payment summary", actions: "Invoice actions" };
   const editing = first((await searchParams).view) === "edit";
   const manage = canPlatform(access, "billing.manage");
   const path = "/admin/billing/" + id;
@@ -131,12 +134,13 @@ export default async function InvoiceDetail({
         actions={
           <div className="flex flex-wrap gap-2">
             {manage && inv.status === "draft" ? (
-              <Link href={path + "?view=edit"} className={buttonClass()}>
+              <Link href={path + "?view=edit"} className={buttonClass("primary", "md")}>
+                <Pencil aria-hidden="true" />
                 {c.editDraft}
               </Link>
             ) : null}
-            <a href={"/api/invoices/" + inv.id + "/pdf?locale=" + locale} className={buttonClass("outline")}>
-              <Download />
+            <a href={"/api/invoices/" + inv.id + "/pdf?locale=" + locale} className={buttonClass("outline", "md")}>
+              <Download aria-hidden="true" />
               {inv.status === "draft" ? c.pdfPreview : c.pdf}
             </a>
           </div>
@@ -152,33 +156,65 @@ export default async function InvoiceDetail({
           {inv.void_reason}
         </Alert>
       ) : null}
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="min-w-0">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="min-w-0 overflow-hidden">
+          <div className="border-b border-border bg-surface-muted/40 px-5 py-5 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
+                  <ReceiptText size={19} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted">{detail.billedTo}</p>
+                  <Link
+                    href={"/admin/organizations/" + inv.organization_id + "?tab=billing"}
+                    className="text-base font-semibold break-words hover:underline"
+                  >
+                    {orgName}
+                  </Link>
+                </div>
+              </div>
+              <StatusBadge status={inv.status} label={t(("invoiceStatus." + inv.status) as "invoiceStatus.paid")} />
+            </div>
+            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+              {[
+                { label: tq("issueDate"), value: formatDate(inv.issue_date, locale) },
+                { label: t("dueDate"), value: formatDate(inv.due_date, locale) },
+                { label: tc("currency"), value: inv.currency },
+              ].map(({ label, value }) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="mt-1 font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <CardHeader title={tq("lineItems")} className="border-b-0 px-5 sm:px-6" />
           <div
             className="max-w-full overflow-x-auto focus-visible:outline"
             role="region"
             aria-label={tq("lineItems")}
             tabIndex={0}
           >
-            <table className="w-full text-sm">
-              <thead className="bg-surface-muted/60 text-xs text-muted">
+            <table className="w-full min-w-[36rem] text-sm">
+              <thead className="border-y border-border bg-surface-muted/60 text-xs text-muted">
                 <tr>
-                  <th scope="col" className="px-4 py-2 text-start font-medium">
+                  <th scope="col" className="py-3 ps-5 pe-4 text-start font-medium sm:ps-6">
                     {tq("item")}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-end font-medium">
+                  <th scope="col" className="px-4 py-3 text-end font-medium">
                     {tq("quantity")}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-end font-medium">
+                  <th scope="col" className="px-4 py-3 text-end font-medium">
                     {tq("unitPrice")}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-end font-medium">
+                  <th scope="col" className="px-4 py-3 text-end font-medium">
                     {ui.discountAmount}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-end font-medium">
+                  <th scope="col" className="px-4 py-3 text-end font-medium">
                     {tq("tax")}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-end font-medium">
+                  <th scope="col" className="py-3 ps-4 pe-5 text-end font-medium sm:pe-6">
                     {tq("lineTotal")}
                   </th>
                 </tr>
@@ -186,19 +222,23 @@ export default async function InvoiceDetail({
               <tbody className="divide-y divide-border">
                 {(items ?? []).map((i) => (
                   <tr key={i.id}>
-                    <td className="px-4 py-2">{i.description}</td>
-                    <td className="tabular px-4 py-2 text-end">{Number(i.quantity)}</td>
-                    <td className="tabular px-4 py-2 text-end">{money(i.unit_price)}</td>
-                    <td className="tabular px-4 py-2 text-end">{money(i.discount_amount)}</td>
-                    <td className="tabular px-4 py-2 text-end">{Number(i.tax_rate)}%</td>
-                    <td className="tabular px-4 py-2 text-end">{money(i.line_total)}</td>
+                    <td className="min-w-40 py-3 ps-5 pe-4 font-medium [overflow-wrap:anywhere] sm:ps-6">
+                      {i.description}
+                    </td>
+                    <td className="tabular px-4 py-3 text-end whitespace-nowrap">{Number(i.quantity)}</td>
+                    <td className="tabular px-4 py-3 text-end whitespace-nowrap">{money(i.unit_price)}</td>
+                    <td className="tabular px-4 py-3 text-end whitespace-nowrap">{money(i.discount_amount)}</td>
+                    <td className="tabular px-4 py-3 text-end whitespace-nowrap">{Number(i.tax_rate)}%</td>
+                    <td className="tabular py-3 ps-4 pe-5 text-end font-semibold whitespace-nowrap sm:pe-6">
+                      {money(i.line_total)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <CardBody>
-            <dl className="ms-auto max-w-xs space-y-1 text-sm">
+          <CardBody className="border-t border-border px-5 py-5 sm:px-6">
+            <dl className="ms-auto max-w-xs space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">{tq("subtotal")}</dt>
                 <dd className="tabular">{money(inv.subtotal)}</dd>
@@ -211,45 +251,62 @@ export default async function InvoiceDetail({
                 <dt className="text-muted">{tq("taxTotal")}</dt>
                 <dd className="tabular">{money(inv.tax_total)}</dd>
               </div>
-              <div className="flex justify-between font-semibold">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-base font-semibold">
                 <dt>{tq("grandTotal")}</dt>
                 <dd className="tabular">{money(inv.total)}</dd>
               </div>
             </dl>
+            {inv.notes ? (
+              <section className="mt-6 border-t border-border pt-4">
+                <h2 className="text-sm font-semibold">{tc("notes")}</h2>
+                <p className="mt-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-muted">{inv.notes}</p>
+              </section>
+            ) : null}
           </CardBody>
         </Card>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-5">
           <Card>
-            <CardHeader title={tc("details")} />
+            <CardHeader title={detail.summary} />
             <CardBody className="space-y-4">
-              <DescriptionList
-                columns={1}
-                items={[
-                  {
-                    label: tc("status"),
-                    value: (
-                      <StatusBadge
-                        status={inv.status}
-                        label={t(`invoiceStatus.${inv.status}` as "invoiceStatus.paid")}
-                      />
-                    ),
-                  },
-                  {
-                    label: t("organization"),
-                    value: (
-                      <Link
-                        href={`/admin/organizations/${inv.organization_id}?tab=billing`}
-                        className="hover:underline"
-                      >
-                        {orgName}
-                      </Link>
-                    ),
-                  },
-                  { label: tq("issueDate"), value: formatDate(inv.issue_date, locale) },
-                  { label: t("dueDate"), value: formatDate(inv.due_date, locale) },
-                  { label: review.delivery, value: inv.status === "draft" ? review.notIssued : review.manual },
-                ]}
-              />
+              <div className="rounded-lg border border-border bg-surface-muted/50 p-4">
+                <p className="text-xs font-medium text-muted">{review.outstanding}</p>
+                <p
+                  className={
+                    inv.status === "void"
+                      ? "mt-2 text-sm font-semibold"
+                      : "tabular mt-2 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+                  }
+                >
+                  {inv.status === "void" ? review.void : money(inv.balance_due)}
+                </p>
+              </div>
+              <dl className="space-y-2.5 text-sm">
+                {[
+                  { label: review.total, value: money(inv.total) },
+                  { label: review.payments, value: money(inv.amount_paid) },
+                  { label: review.credits, value: money(inv.credit_total) },
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="tabular font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p
+                className={
+                  settlement === "mismatch"
+                    ? "border-t border-border pt-3 text-sm font-medium text-danger"
+                    : "border-t border-border pt-3 text-xs text-muted"
+                }
+              >
+                {review[settlement]}
+              </p>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={manage ? detail.actions : review.delivery} />
+            <CardBody className="space-y-4">
+              <p className="text-sm text-muted">{inv.status === "draft" ? review.notIssued : review.manual}</p>
               {manage ? (
                 <InvoiceActions
                   invoiceId={inv.id}
@@ -266,49 +323,32 @@ export default async function InvoiceDetail({
               ) : null}
             </CardBody>
           </Card>
-          <Card>
-            <CardHeader title={review.settlement} />
-            <CardBody className="space-y-3">
-              <DescriptionList
-                columns={1}
-                items={[
-                  { label: review.total, value: money(inv.total) },
-                  { label: review.payments, value: money(inv.amount_paid) },
-                  { label: review.credits, value: money(inv.credit_total) },
-                  { label: review.outstanding, value: inv.status === "void" ? review.void : money(inv.balance_due) },
-                ]}
-              />
-              <p className={settlement === "mismatch" ? "text-sm font-medium text-danger" : "text-xs text-muted"}>
-                {review[settlement]}
-              </p>
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title={c.paymentCreditHistory} />
-            <ul className="divide-y divide-border text-sm">
-              {(payments ?? []).length === 0 && (credits ?? []).length === 0 ? (
-                <li className="px-5 py-4 text-center text-muted">{c.noPaymentHistory}</li>
-              ) : null}
-              {(payments ?? []).map((p) => (
-                <li key={p.id} className="flex justify-between px-5 py-2">
-                  <span>
-                    {review.payment} · {formatDate(p.paid_on, locale)} · {c[p.method as "bank_transfer"] ?? p.method}
-                    {p.reference ? ` · ${p.reference}` : ""}
-                  </span>
-                  <span className="tabular">{money(p.amount)}</span>
-                </li>
-              ))}
-              {(credits ?? []).map((c) => (
-                <li key={c.id} className="flex justify-between px-5 py-2">
-                  <span>
-                    {review.credit} · {formatDate(c.created_at, locale)} · {c.reason}
-                  </span>
-                  <span className="tabular">{money(c.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
         </div>
+        <Card className="min-w-0 xl:col-span-2">
+          <CardHeader title={c.paymentCreditHistory} />
+          <ul className="divide-y divide-border text-sm">
+            {(payments ?? []).length === 0 && (credits ?? []).length === 0 ? (
+              <li className="px-5 py-4 text-center text-muted">{c.noPaymentHistory}</li>
+            ) : null}
+            {(payments ?? []).map((p) => (
+              <li key={p.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
+                <span>
+                  {review.payment} · {formatDate(p.paid_on, locale)} · {c[p.method as "bank_transfer"] ?? p.method}
+                  {p.reference ? ` · ${p.reference}` : ""}
+                </span>
+                <span className="tabular">{money(p.amount)}</span>
+              </li>
+            ))}
+            {(credits ?? []).map((c) => (
+              <li key={c.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
+                <span>
+                  {review.credit} · {formatDate(c.created_at, locale)} · {c.reason}
+                </span>
+                <span className="tabular">{money(c.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
     </>
   );

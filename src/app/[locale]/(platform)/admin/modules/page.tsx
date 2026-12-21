@@ -11,6 +11,7 @@ import { OptimusTable } from "@/components/platform/optimus-table";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
+  OptimusListMetrics,
 } from "@/features/platform/optimus-commercial-ui";
 
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -104,6 +105,7 @@ export default async function ModulesPage({
   const toolbar = (
     <AdminListToolbar
       searchPlaceholder={c.searchModules}
+      resultCount={catalog.error ? undefined : matches.length}
       filters={[
         { key: "category", label: c.category, options: categories.map((value) => ({ value, label: c[value] })) },
         {
@@ -117,7 +119,17 @@ export default async function ModulesPage({
   );
   return (
     <>
-      <PageHeader area="modules" title={t("modules")} description={c.modulesIntro} />
+      <PageHeader list area="modules" title={t("modules")} description={c.modulesIntro} />
+      {!catalog.error ? (
+        <OptimusListMetrics
+          locale={locale}
+          items={[
+            { label: t("modules"), value: modules.length },
+            { label: c.required, value: modules.filter((m) => m.category === "system").length },
+            { label: c.available, value: modules.filter((m) => m.category !== "system" && m.is_available).length },
+          ]}
+        />
+      ) : null}
       {selected && selectedInfo ? (
         <Card id="module-details">
           <CardHeader
@@ -207,6 +219,7 @@ export default async function ModulesPage({
             ) : (
               <OptimusTable
                 id="commercial-modules"
+                allowExport={manage}
                 sync={{ table: "modules", account: access.userId }}
                 toolbar={toolbar}
                 columns={[

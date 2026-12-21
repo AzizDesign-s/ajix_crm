@@ -4,7 +4,7 @@ import { organizationProfileSchema } from "@/lib/validation/schemas";
 
 export const organizationStatuses = ["active", "suspended", "archived", "offboarding"] as const;
 const currentStates = new Set(["trialing", "active", "grace", "suspended"]);
-export type OrganizationTab = "overview" | "subscription" | "modules" | "billing" | "audit" | "edit";
+export type OrganizationTab = "overview" | "onboarding" | "subscription" | "modules" | "billing" | "audit" | "edit";
 
 export function organizationTab(value: string | undefined, allowed: OrganizationTab[]): OrganizationTab {
   return allowed.find((tab) => tab === value) ?? "overview";

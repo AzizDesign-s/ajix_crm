@@ -1,4 +1,5 @@
 "use client";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useState, useSyncExternalStore } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ export function PlatformSavedViews({
         failed: "تعذر الحفظ في هذا المتصفح.",
       }
     : {
-        title: "Saved filters on this browser",
+        title: "This browser",
         name: "Filter name",
         save: "Save filter",
         remove: "Remove",
@@ -109,14 +110,16 @@ export function PlatformSavedViews({
       setName("");
   };
   return (
-    <section className="space-y-2 border-b border-border px-4 py-3" aria-label={copy.title}>
+    <section className="space-y-2" aria-label={copy.title}>
       <p className="text-sm font-medium">{copy.title}</p>
       <ul className="flex flex-wrap gap-2">
         {saved.map((item) => (
           <li key={item.name} className="flex items-center gap-1">
-            <Link href={"/admin/" + area + item.query} className={buttonClass("outline", "sm")}>
-              {item.name}
-            </Link>
+            <Dialog.Close asChild>
+              <Link href={"/admin/" + area + item.query} className={buttonClass("outline", "sm")}>
+                {item.name}
+              </Link>
+            </Dialog.Close>
             <Button
               size="sm"
               variant="ghost"

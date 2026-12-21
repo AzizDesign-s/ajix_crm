@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { PageHeader } from "@/components/ui/page-header";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { getPipelines } from "@/features/crm/lookups";
 import { saveDeal } from "@/features/deals/actions";
 import { dealFormSections } from "@/features/deals/form";
@@ -39,8 +40,11 @@ export default async function NewDealPage({
     return saveDeal(values);
   }
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title={t("new")} breadcrumbs={[{ label: tn("deals"), href: "/app/deals" }, { label: t("new") }]} />
+    <OptimusCreateFrame
+      className="mx-auto max-w-5xl"
+      title={t("new")}
+      breadcrumbs={<Breadcrumb items={[{ label: tn("deals"), href: "/app/deals" }, { label: t("new") }]} />}
+    >
       <RecordForm
         schema="deal"
         sections={sections}
@@ -57,6 +61,6 @@ export default async function NewDealPage({
         redirectTo="/app/deals/:id"
         cancelHref="/app/deals"
       />
-    </div>
+    </OptimusCreateFrame>
   );
 }

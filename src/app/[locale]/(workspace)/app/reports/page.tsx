@@ -3,9 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { BarChartView, DonutChartView } from "@/components/charts";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardBody, ChartCard } from "@/components/ui/card";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getLeadSources, getPipelines, localizedName, memberOptions } from "@/features/crm/lookups";
 import { ReportFilters, SavedViews, SaveViewButton } from "@/features/reports/components";
 import { Link } from "@/i18n/navigation";
@@ -102,7 +102,9 @@ export default async function ReportsPage({
 
   return (
     <>
-      <PageHeader
+      <OptimusCommercialHeader
+        list
+        area="analytics"
         title={t("title")}
         description={t("subtitle")}
         actions={
@@ -118,26 +120,31 @@ export default async function ReportsPage({
           </>
         }
       />
-      <div className="mb-4 space-y-3">
-        <SavedViews
-          views={(views ?? []) as { id: string; name: string; query: Record<string, string> }[]}
-          basePath="/app/reports"
-        />
-        <ReportFilters
-          owners={owners}
-          pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))}
-          sources={sources.map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
-        />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <nav aria-label={t("title")} className="flex gap-1 overflow-x-auto lg:flex-col">
+      <Card className="mb-4 min-w-0">
+        <CardBody className="space-y-3">
+          <SavedViews
+            views={(views ?? []) as { id: string; name: string; query: Record<string, string> }[]}
+            basePath="/app/reports"
+          />
+          <ReportFilters
+            owners={owners}
+            pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))}
+            sources={sources.map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
+          />
+        </CardBody>
+      </Card>
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+        <nav
+          aria-label={t("title")}
+          className="flex min-w-0 flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-2 xl:flex-col xl:self-start"
+        >
           {REPORTS.map((r) => (
             <Link
               key={r}
               href={`/app/reports${buildQueryString(sp, { report: r })}`}
               aria-current={r === report ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 text-sm whitespace-nowrap",
+                "min-h-10 rounded-md px-3 py-2 text-sm break-words",
                 r === report
                   ? "bg-primary-soft font-medium text-primary-soft-foreground"
                   : "text-muted hover:bg-surface-muted hover:text-foreground",
@@ -149,7 +156,12 @@ export default async function ReportsPage({
         </nav>
         <div className="min-w-0 space-y-4">
           {error ? (
-            <EmptyState title={t(report)} body={error.message} />
+            <Card>
+              <ErrorState
+                title={t(report)}
+                body={locale === "ar" ? "تعذّر تحميل التقرير." : "Could not load this report."}
+              />
+            </Card>
           ) : rows.length === 0 ? (
             <Card>
               <EmptyState title={t(report)} />
@@ -157,9 +169,8 @@ export default async function ReportsPage({
           ) : (
             <>
               {chartKey ? (
-                <Card>
-                  <CardHeader title={t(report)} />
-                  <figure className="p-4">
+                <ChartCard title={t(report)}>
+                  <figure className="min-w-0">
                     {report === "quotations" || report === "activities" ? (
                       <DonutChartView data={chartData} nameKey="label" valueKey={chartKey} height={280} />
                     ) : (
@@ -175,10 +186,10 @@ export default async function ReportsPage({
                       {rows.map((r) => `${r[labelKey ?? "label"]}: ${r[chartKey]}`).join("; ")}
                     </figcaption>
                   </figure>
-                </Card>
+                </ChartCard>
               ) : null}
-              <Card>
-                <div className="overflow-x-auto">
+              <Card className="min-w-0">
+                <div className="overflow-x-auto" role="region" aria-label={t(report)} tabIndex={0}>
                   <table className="w-full text-sm">
                     <caption className="sr-only">{t(report)}</caption>
                     <thead className="bg-surface-muted/60 text-xs text-muted">

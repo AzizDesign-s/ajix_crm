@@ -1,10 +1,10 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { EntityTable } from "@/components/data-table/entity-table";
+import { WorkspaceDirectoryTable } from "@/features/crm/workspace-directory-table";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
 import { getProductCategories } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -73,7 +73,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   ].filter(Boolean) as BulkAction[];
   return (
     <>
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="products"
+        mode="list"
         title={t("title")}
         actions={
           <>
@@ -84,50 +86,55 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Link>
             ) : null}
             {canWrite(ctx, "products.create") ? (
-              <Link href="/app/products/new" className={buttonClass("primary")}>
+              <Link href="/app/products/new" className={buttonClass("gradient")}>
                 <Plus />
                 {t("new")}
               </Link>
             ) : null}
           </>
         }
-      />
-      <Card>
-        <EntityTable
-          entity="products"
-          rows={rows}
-          columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          bulkActions={bulk}
-          timezone={ctx.organization.timezone}
-          exportHref={can(ctx, "products.export") ? "/api/export/products" : undefined}
-          filters={[
-            {
-              key: "type",
-              label: t("itemType"),
-              options: [
-                { value: "product", label: t("product") },
-                { value: "service", label: t("service") },
-              ],
-            },
-            { key: "category", label: t("category"), options: categories.map((c) => ({ value: c.id, label: c.name })) },
-            {
-              key: "status",
-              label: tc("status"),
-              options: [
-                { value: "active", label: tc("active") },
-                { value: "inactive", label: tc("inactive") },
-              ],
-            },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
-        />
-      </Card>
+      >
+        <Card>
+          <WorkspaceDirectoryTable
+            entity="products"
+            rows={rows}
+            columns={columns}
+            total={count ?? 0}
+            page={list.page}
+            pageSize={list.pageSize}
+            sort={list.sort}
+            direction={list.direction}
+            bulkActions={bulk}
+            timezone={ctx.organization.timezone}
+            exportHref={can(ctx, "products.export") ? "/api/export/products" : undefined}
+            filters={[
+              {
+                key: "type",
+                label: t("itemType"),
+                options: [
+                  { value: "product", label: t("product") },
+                  { value: "service", label: t("service") },
+                ],
+              },
+              {
+                key: "category",
+                label: t("category"),
+                options: categories.map((c) => ({ value: c.id, label: c.name })),
+              },
+              {
+                key: "status",
+                label: tc("status"),
+                options: [
+                  { value: "active", label: tc("active") },
+                  { value: "inactive", label: tc("inactive") },
+                ],
+              },
+            ]}
+            emptyTitle={t("emptyTitle")}
+            emptyBody={t("emptyBody")}
+          />
+        </Card>
+      </WorkspaceDirectoryFrame>
     </>
   );
 }

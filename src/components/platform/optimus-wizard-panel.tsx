@@ -12,6 +12,7 @@ export function OptimusWizardPanel({
   description,
   breadcrumbs,
   actions,
+  summary,
   children,
   footer,
 }: {
@@ -22,6 +23,7 @@ export function OptimusWizardPanel({
   description?: string;
   breadcrumbs?: ReactNode;
   actions?: ReactNode;
+  summary?: ReactNode;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -32,16 +34,19 @@ export function OptimusWizardPanel({
     previous.current = current;
   }, [current]);
   const aside = (
-    <OptimusCreateRail
-      label={label}
-      items={steps.map((step, index) => ({
-        key: step.title,
-        title: step.title,
-        description: step.description,
-        current: index === current,
-        completed: index < current,
-      }))}
-    />
+    <div className="grid gap-4">
+      <OptimusCreateRail
+        label={label}
+        items={steps.map((step, index) => ({
+          key: step.title,
+          title: step.title,
+          description: step.description,
+          current: index === current,
+          completed: index < current,
+        }))}
+      />
+      {summary}
+    </div>
   );
   return (
     <OptimusCreateFrame

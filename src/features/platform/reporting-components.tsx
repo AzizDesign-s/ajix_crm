@@ -1,4 +1,5 @@
 import { Table2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/overlay";
 import { Card, CardBody } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -40,10 +41,10 @@ export function ReportData({
         label={title ?? label}
         className="optimus-report-popover"
         trigger={
-          <button type="button" className="optimus-report-trigger">
+          <Button variant="secondary" size="sm">
             <Table2 size={16} aria-hidden="true" />
             {label}
-          </button>
+          </Button>
         }
       >
         <div className="optimus-report-heading">{title ?? label}</div>

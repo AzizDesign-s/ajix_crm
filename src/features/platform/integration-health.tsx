@@ -10,9 +10,12 @@ const en = {
   title: "System Health & Jobs",
   intro:
     "Read-only activity recorded by the database. Known QA fixtures are excluded. This does not verify scheduler uptime or provider connectivity.",
+  scope:
+    "Jobs show current queue and failure states; webhook counts cover the 24 hours before this snapshot. Last recorded times can be older.",
+  correlation: "The Jobs and Webhooks lists can show QA fixtures that are excluded from this health snapshot.",
   retry: "Refresh snapshot",
   error: "The system activity snapshot could not be loaded.",
-  empty: "No worker runs, jobs, or webhook activity have been recorded yet.",
+  empty: "No activity in this health snapshot.",
   asOf: "Snapshot (UTC)",
   queued: "Queued jobs (includes scheduled)",
   due: "Jobs eligible to run now",
@@ -37,9 +40,12 @@ const ar: typeof en = {
   title: "حالة النظام والمهام",
   intro:
     "نشاط للقراءة فقط مسجل في قاعدة البيانات. لا تشمل البيانات عينات الاختبار المعروفة. لا يؤكد هذا العرض تشغيل المجدول أو اتصال موفري الخدمات.",
+  scope:
+    "تعرض المهام حالات قائمة الانتظار والإخفاق الحالية. تغطي أعداد إشعارات الويب آخر 24 ساعة قبل هذه اللقطة، وقد تكون آخر الأوقات المسجلة أقدم من ذلك.",
+  correlation: "قد تعرض قائمتا المهام وإشعارات الويب بيانات الاختبار المستبعدة من لقطة الحالة.",
   retry: "تحديث البيانات",
   error: "تعذر تحميل بيانات نشاط النظام.",
-  empty: "لم يُسجَّل أي تشغيل للعامل أو مهام أو إشعارات ويب حتى الآن.",
+  empty: "لا يوجد نشاط ضمن لقطة الحالة هذه.",
   asOf: "وقت الالتقاط (UTC)",
   queued: "المهام في قائمة الانتظار (بما فيها المجدولة)",
   due: "المهام المؤهلة للتشغيل الآن",
@@ -77,17 +83,28 @@ export async function IntegrationHealth({ locale }: { locale: string }) {
   const date = (value: string | null, fallback = c.none) => (value ? formatDateTime(value, locale, "UTC") : fallback);
   return (
     <Card>
-      <CardHeader title={c.title} description={c.intro} actions={refresh} />
+      <CardHeader
+        title={c.title}
+        description={c.intro}
+        actions={refresh}
+        className="flex-wrap gap-3 px-4 py-4 sm:px-6 sm:py-5"
+      />
+      <div className="space-y-1 px-4 pt-4 pb-3 text-xs text-muted sm:px-6 sm:pt-5">
+        {view.state !== "error" && (
+          <p>
+            {c.asOf}: {date(view.snapshot.as_of)}
+          </p>
+        )}
+        <p>{c.scope}</p>
+        <p>{c.correlation}</p>
+      </div>
       {view.state === "error" ? (
         <ErrorState title={c.error} />
       ) : view.state === "empty" ? (
         <EmptyState title={c.empty} />
       ) : (
         <>
-          <p className="px-5 pb-3 text-xs text-muted">
-            {c.asOf}: {date(view.snapshot.as_of)}
-          </p>
-          <dl className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-6 sm:pb-6 xl:grid-cols-3">
             {(
               [
                 [
@@ -109,7 +126,7 @@ export async function IntegrationHealth({ locale }: { locale: string }) {
                 [c.latest, date(view.snapshot.webhooks.latest_received)],
               ] as const
             ).map(([label, value]) => (
-              <div className="rounded-md bg-surface-muted px-3 py-2" key={label}>
+              <div className="min-w-0 rounded-xl border border-border bg-surface-muted/35 px-4 py-3.5" key={label}>
                 <dt className="text-xs text-muted">{label}</dt>
                 <dd className="mt-1 text-sm font-semibold">
                   {typeof value === "number" ? formatNumber(value, locale) : value}
@@ -119,7 +136,7 @@ export async function IntegrationHealth({ locale }: { locale: string }) {
           </dl>
         </>
       )}
-      <div className="flex flex-wrap gap-2 px-5 pb-5">
+      <div className="flex flex-wrap gap-2 border-t border-border px-4 py-4 sm:px-6">
         <Link href="/admin/integrations?tab=jobs" className={buttonClass("outline", "sm")}>
           {c.jobs}
         </Link>

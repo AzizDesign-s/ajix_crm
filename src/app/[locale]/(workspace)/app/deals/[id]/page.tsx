@@ -1,3 +1,7 @@
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { FilePlus2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -7,7 +11,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList } from "@/components/ui/page-header";
 import { getCustomFields, getPipelines, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { DealProducts, DealStageControl } from "@/features/deals/components";
 import { loadRecordPanels } from "@/features/records/queries";
@@ -83,8 +87,9 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
   const visible = (f: string) => fieldAccess(ctx, "deal", f) !== "hidden";
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="analytics"
         breadcrumbs={[{ label: tn("deals"), href: "/app/deals" }, { label: deal.name }]}
         title={deal.name}
         description={[company?.name, pipeline?.name].filter(Boolean).join(" · ") || undefined}
@@ -260,6 +265,6 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
           <AttachmentsPanel entity="deal" entityId={id} attachments={panels.attachments} canUpload={canEdit} />
         </aside>
       </div>
-    </>
+    </OptimusCommercialScreen>
   );
 }

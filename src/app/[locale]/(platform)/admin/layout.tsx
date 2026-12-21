@@ -36,7 +36,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || canPlatform(access, i.permission)) }))
     .filter((g) => g.items.length > 0);
   return (
-    <div {...platformBrandScope(brand)}>
+    <div data-platform-buttons {...platformBrandScope(brand)}>
       <AppShell
         portal="platform"
         superAdminDashboardChrome={access.roleKey === "super_admin"}

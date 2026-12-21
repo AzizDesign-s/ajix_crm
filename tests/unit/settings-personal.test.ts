@@ -24,13 +24,26 @@ describe("personal platform settings", () => {
       ["ajix-appearance-motion", "reduce"],
       ["ajix-appearance-contrast", "bad"],
     ]);
+    const style = { colorScheme: "" };
+    const document = {
+      documentElement: {
+        style,
+        classList: { toggle: () => {} },
+        setAttribute: (key: string, value: string) => attributes.set(key, value),
+      },
+    };
+    const matchMedia = () => ({ matches: true });
     runInNewContext(appearanceBootScript, {
-      document: { documentElement: { setAttribute: (key: string, value: string) => attributes.set(key, value) } },
+      document,
+      matchMedia,
       localStorage: { getItem: (key: string) => stored.get(key) },
     });
     expect(Object.fromEntries(attributes)).toEqual({ "data-ajix-motion": "reduce" });
+    expect(style.colorScheme).toBe("dark");
     expect(() =>
       runInNewContext(appearanceBootScript, {
+        document,
+        matchMedia,
         localStorage: {
           getItem: () => {
             throw new Error("blocked");

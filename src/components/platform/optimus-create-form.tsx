@@ -6,9 +6,30 @@ import { cn } from "@/lib/utils";
 import styles from "./optimus-create-form.module.css";
 
 export { OptimusField, OptimusFieldsetHelp } from "./optimus-field";
-export const optimusCreateButtonStyle = styles.actionButton;
+
+export function OptimusCreateSummary({
+  title,
+  items,
+}: {
+  title: string;
+  items: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <Card className={styles.summary}>
+      <h2>{title}</h2>
+      <dl>
+        {items.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value || "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
 export function optimusCreateButtonClass(kind: "primary" | "secondary" = "primary") {
-  return buttonClass(kind === "primary" ? "gradient" : "outline", "lg", optimusCreateButtonStyle);
+  return buttonClass(kind === "primary" ? "gradient" : "secondary", "md");
 }
 
 export function OptimusCreateFrame({
@@ -122,7 +143,7 @@ export function OptimusCreateRail({
                     item.current && "border-primary/25 text-primary",
                   )}
                 >
-                  {item.completed ? <Check className="size-3.5" /> : index + 1}
+                  {item.completed ? <Check className="size-3.5" /> : String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0">
                   <span className="block pt-0.5 text-xs font-semibold break-words sm:text-sm">{item.title}</span>

@@ -1,8 +1,12 @@
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { List, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
 import { buttonClass } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
 import { getLeadStatuses, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { LeadBoard } from "@/features/leads/board";
 import { Link } from "@/i18n/navigation";
@@ -60,8 +64,9 @@ export default async function LeadBoardPage({ params }: { params: Promise<{ loca
   }));
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="organizations"
         title={`${t("title")} · ${t("board")}`}
         description={t("kanbanHint")}
         actions={
@@ -71,7 +76,7 @@ export default async function LeadBoardPage({ params }: { params: Promise<{ loca
               {t("list")}
             </Link>
             {canWrite(ctx, "leads.create") ? (
-              <Link href="/app/leads/new" className={buttonClass("primary")}>
+              <Link href="/app/leads/new" className={optimusCreateButtonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -80,6 +85,6 @@ export default async function LeadBoardPage({ params }: { params: Promise<{ loca
         }
       />
       <LeadBoard columns={columns} readOnly={!canWrite(ctx, "leads.update")} />
-    </>
+    </OptimusCommercialScreen>
   );
 }

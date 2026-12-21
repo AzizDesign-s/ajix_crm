@@ -10,7 +10,6 @@ import {
   OptimusCreateRail,
   OptimusCreateSection,
   OptimusField,
-  optimusCreateButtonStyle,
 } from "@/components/platform/optimus-create-form";
 import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
@@ -148,7 +147,6 @@ export function PackageVersionEditor({
               <Button
                 variant="gradient"
                 size="lg"
-                className={optimusCreateButtonStyle}
                 disabled={pending || !modules.length}
                 onClick={() => {
                   if (validate(true)) setReview(true);

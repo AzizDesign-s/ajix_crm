@@ -222,6 +222,22 @@ export function ResetPasswordForm() {
   );
 }
 
+export function InviteLinkUnavailable() {
+  const t = useTranslations("auth");
+  return (
+    <>
+      <p className={s.eyebrow}>{t("invitePanel.portalBadge")}</p>
+      <h1 className={s.title}>{t("acceptInvite")}</h1>
+      <div className={s.form}>
+        <Alert tone="danger">{t("inviteInvalid")}</Alert>
+        <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+          {t("backToLogin")}
+        </Link>
+      </div>
+    </>
+  );
+}
+
 export function AcceptInviteForm({
   token,
   invitation,
@@ -253,17 +269,17 @@ export function AcceptInviteForm({
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">
-        {t("inviteTitle", { organization: invitation.organization_name ?? "AJIX" })}
-      </h1>
-      <p className="mt-1 text-sm text-muted">{t("inviteSubtitle", { role: invitation.role_name })}</p>
+      <p className={s.eyebrow}>{t("invitePanel.portalBadge")}</p>
+      <h1 className={s.title}>{t("inviteTitle", { organization: invitation.organization_name ?? "AJIX" })}</h1>
+      <p className={s.subtitle}>{t("inviteSubtitle", { role: invitation.role_name })}</p>
       <div className="mt-8 space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {wrongAccount ? (
           <Alert tone="warning">{t("inviteWrongAccount", { email: signedInEmail })}</Alert>
         ) : signedInEmail ? (
-          <Button className="h-11 w-full" size="lg" loading={pending} onClick={() => submit({})}>
-            {t("acceptInvite")}
+          <Button className={s.signIn} size="lg" loading={pending} onClick={() => submit({})}>
+            <span>{t("acceptInvite")}</span>
+            {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
           </Button>
         ) : (
           <form
@@ -274,18 +290,24 @@ export function AcceptInviteForm({
               submit({ full_name: f.get("full_name"), password: f.get("password"), confirm: f.get("confirm") });
             }}
           >
-            <p className="text-sm font-medium">{t("inviteAccount", { email: invitation.email })}</p>
+            <p className="text-sm font-medium wrap-anywhere">{t("inviteAccount", { email: invitation.email })}</p>
             <FormField label={t("fullName")} required>
-              <Input name="full_name" defaultValue={invitation.full_name ?? ""} autoComplete="name" />
+              <Input
+                className={s.control}
+                name="full_name"
+                defaultValue={invitation.full_name ?? ""}
+                autoComplete="name"
+              />
             </FormField>
             <FormField label={t("newPassword")} hint={t("passwordRules")} error={fieldErrors.password} required>
-              <PasswordInput name="password" autoComplete="new-password" />
+              <PasswordInput className={s.control} name="password" autoComplete="new-password" />
             </FormField>
             <FormField label={t("confirmPassword")} error={fieldErrors.confirm} required>
-              <PasswordInput name="confirm" autoComplete="new-password" />
+              <PasswordInput className={s.control} name="confirm" autoComplete="new-password" />
             </FormField>
-            <Button type="submit" className="h-11 w-full" size="lg" loading={pending}>
-              {t("acceptInvite")}
+            <Button type="submit" className={s.signIn} size="lg" loading={pending}>
+              <span>{t("acceptInvite")}</span>
+              {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
             </Button>
             <p className="text-center text-xs text-muted">
               <Link

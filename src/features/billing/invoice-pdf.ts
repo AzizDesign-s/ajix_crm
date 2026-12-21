@@ -49,6 +49,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
   const money = (v: number | string) => formatCurrency(v, inv.currency, locale);
   const buffer = await renderPdf({
     locale,
+    treatment: "invoice",
     title: t("invoiceTitle"),
     number: inv.invoice_number,
     status:
@@ -56,7 +57,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
         ? t(`invoiceStatus.${inv.status}` as "invoiceStatus.draft")
         : undefined,
     issuer: {
-      name: issuer.company ?? issuer.name ?? "AJIX",
+      name: issuer.company ?? issuer.name ?? "AJIX Technologies",
       lines: [issuer.website ?? "", issuer.support_email ?? "", issuer.trn ? `TRN: ${issuer.trn}` : ""].filter(Boolean),
     },
     recipient: {
@@ -100,7 +101,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
       { label: t("balanceDue"), value: money(inv.balance_due), strong: true },
     ],
     sections: inv.notes ? [{ title: tc("notes"), body: inv.notes }] : [],
-    footer: `${issuer.name ?? "AJIX CRM"} · ${inv.invoice_number}`,
+    footer: `${issuer.company ?? issuer.name ?? "AJIX Technologies"} · ${inv.invoice_number}`,
   });
   return { buffer, fileName: `${inv.invoice_number}.pdf` };
 }

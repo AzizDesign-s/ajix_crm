@@ -213,7 +213,7 @@ export default async function SubscriptionDetail({
               {events.data.map((event, index) => (
                 <li
                   key={event.created_at + ":" + index}
-                  className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm"
+                  className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm sm:px-6"
                 >
                   <div className="grid gap-1">
                     <p className="font-semibold">{eventLabels[event.event] ?? event.event.replaceAll("_", " ")}</p>
@@ -255,7 +255,7 @@ export default async function SubscriptionDetail({
               />
             </CardBody>
           </Card>
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-5 sm:space-y-6">
             {scheduled ? (
               <Card>
                 <CardHeader title={t("scheduledChange")} />

@@ -1,6 +1,8 @@
+import { ShieldCheck } from "lucide-react";
+import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/page-header";
+
 import { RoleEditor, type FieldRule, type PermissionDef } from "@/features/roles/role-editor";
 import { requirePermission } from "@/lib/auth/workspace";
 import { canWrite, type RecordScope } from "@/lib/permissions";
@@ -43,8 +45,9 @@ export default async function RolePage({ params }: { params: Promise<{ locale: s
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader
+    <div className="mx-auto max-w-6xl min-w-0">
+      <WorkspaceAdminHeader
+        icon={<ShieldCheck />}
         title={isNew ? t("new") : (r?.name ?? "")}
         breadcrumbs={[{ label: tn("roles"), href: "/app/roles" }, { label: isNew ? t("new") : (r?.name ?? "") }]}
       />

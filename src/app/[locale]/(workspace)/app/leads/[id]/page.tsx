@@ -1,3 +1,7 @@
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { AlertTriangle, Mail, MessageCircle, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -5,7 +9,7 @@ import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/compon
 import { Badge, StatusBadge, toneOf } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList, PageHeader } from "@/components/ui/page-header";
+import { DescriptionList } from "@/components/ui/page-header";
 import {
   companyOptions,
   contactOptions,
@@ -66,8 +70,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
   const wa = whatsappLink(lead.whatsapp ?? lead.phone);
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="organizations"
         breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: lead.full_name }]}
         title={lead.full_name}
         description={[lead.job_title, lead.company_name].filter(Boolean).join(" · ") || undefined}
@@ -283,6 +288,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
           <AttachmentsPanel entity="lead" entityId={id} attachments={panels.attachments} canUpload={canEdit} />
         </aside>
       </div>
-    </>
+    </OptimusCommercialScreen>
   );
 }

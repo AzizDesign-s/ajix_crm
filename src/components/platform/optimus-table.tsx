@@ -9,20 +9,35 @@ import {
   Columns3,
   GripVertical,
   MoveHorizontal,
+  FileSpreadsheet,
+  FileText,
+  Ellipsis,
+  RefreshCw,
   Pin,
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
 import { useLocale } from "next-intl";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover } from "@/components/ui/overlay";
+import { DropdownMenu, Popover } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { reorderOptimusColumns, resolveOptimusColumns } from "./optimus-table-model";
 import { syncOptimusTable } from "./optimus-table-sync-action";
 import { preferredTableLayout, type OptimusSyncTable } from "./optimus-table-sync-model";
 import styles from "./optimus-table.module.css";
+
+const mobileActionsQuery = "(max-width: 639px)";
+const subscribeMobileActions = (notify: () => void) => {
+  const query = window.matchMedia(mobileActionsQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const readMobileActions = () => window.matchMedia(mobileActionsQuery).matches;
+const serverMobileActions = () => false;
 
 type Column = {
   key: string;
@@ -75,6 +90,9 @@ export function OptimusTable({
   footer,
   emptyState,
   sync,
+  allowExport = false,
+  csv,
+  csvLink,
 }: {
   id: string;
   columns: Column[];
@@ -83,9 +101,15 @@ export function OptimusTable({
   toolbar?: ReactNode;
   footer?: ReactNode;
   emptyState?: ReactNode;
+  allowExport?: boolean;
+  csv?: { label: string; filename: string; rows: (string | number | null)[][] };
+  csvLink?: { label: string; href: string };
   sync?: { table: OptimusSyncTable; account: string };
 }) {
   const rtl = useLocale() === "ar";
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [exporting, setExporting] = useState(false);
   const legacyKey = "ajix-table-columns:v1:" + id;
   const key = sync ? "ajix-table-columns:v2:" + sync.table + ":" + sync.account : legacyKey;
   const table = sync?.table;
@@ -140,6 +164,15 @@ export function OptimusTable({
       };
   const displayed = pinned ? [pinned, ...order.filter((name) => name !== pinned)] : order;
   const visible = displayed.filter((name) => !hidden.has(name)).map((name) => all.get(name)!);
+  const mobile = useSyncExternalStore(subscribeMobileActions, readMobileActions, serverMobileActions);
+  const mobileActionKey = mobile ? visible.find((c) => c.key === "actions" || c.key === "action")?.key : undefined;
+  const tableColumns = mobileActionKey
+    ? [...visible.filter((c) => c.key !== mobileActionKey), ...visible.filter((c) => c.key === mobileActionKey)]
+    : visible;
+  const cellClass = (column: Column) =>
+    column.key === mobileActionKey
+      ? styles.mobileActions
+      : cn(column.className, column.key === pinned && styles.pinned);
   const dragging = useRef<{ source: string; pointer: number; y: number } | null>(null);
   const reorderHelpId = useId();
   const [dragSource, setDragSource] = useState<string | null>(null);
@@ -197,14 +230,107 @@ export function OptimusTable({
     );
   };
 
+  const exportsCopy = rtl
+    ? {
+        menu: "خيارات الجدول",
+        pdf: "تنزيل PDF لهذه الصفحة",
+        excel: "تنزيل Excel لهذه الصفحة",
+        refresh: "تحديث البيانات",
+        failure: "تعذّر تنزيل الملف.",
+      }
+    : {
+        menu: "Table options",
+        pdf: "Download current page as PDF",
+        excel: "Download current page as Excel",
+        refresh: "Refresh data",
+        failure: "The file could not be downloaded.",
+      };
+  const downloadCsv = async () => {
+    if (!csv || !rows.length || exporting) return;
+    setExporting(true);
+    try {
+      const { downloadListCsv } = await import("./optimus-list-download");
+      downloadListCsv(csv.filename, csv.rows);
+    } catch {
+      toast.error(exportsCopy.failure);
+    } finally {
+      setExporting(false);
+    }
+  };
+  const download = async (format: "pdf" | "xlsx") => {
+    const table = viewport.current?.querySelector("table");
+    if (!table || !allowExport || exporting || !rows.length) return;
+    const headers = Array.from(table.querySelectorAll<HTMLTableCellElement>("thead [data-export-cell]"), (cell) =>
+      cell.innerText.trim(),
+    );
+    const values = Array.from(table.tBodies[0]?.rows ?? [], (row) =>
+      Array.from(row.querySelectorAll<HTMLTableCellElement>("[data-export-cell]"), (cell) => cell.innerText.trim()),
+    );
+    if (!headers.length || !values.length) return;
+    setExporting(true);
+    try {
+      const { downloadListPage } = await import("./optimus-list-download");
+      await downloadListPage({ id, rtl, headers, values, format });
+    } catch {
+      toast.error(exportsCopy.failure);
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
-    <section className={styles.frame}>
+    <section className={styles.directory}>
       <div className={styles.toolbar}>
         {toolbar ? <div className={styles.toolbarContent}>{toolbar}</div> : <div className={styles.toolbarContent} />}
+        <DropdownMenu
+          listStyle
+          dir={rtl ? "rtl" : "ltr"}
+          trigger={
+            <Button
+              variant="outline"
+              size="icon"
+              className={styles.tools}
+              aria-label={exportsCopy.menu}
+              title={exportsCopy.menu}
+            >
+              <Ellipsis aria-hidden="true" />
+            </Button>
+          }
+          items={[
+            { type: "label", label: exportsCopy.menu },
+            ...(csvLink ? [{ ...csvLink, icon: <FileSpreadsheet /> }] : []),
+            ...(csv && rows.length
+              ? [
+                  {
+                    label: csv.label,
+                    icon: <FileSpreadsheet />,
+                    disabled: exporting,
+                    onSelect: () => void downloadCsv(),
+                  },
+                ]
+              : []),
+            ...(allowExport && rows.length
+              ? [
+                  { label: exportsCopy.pdf, icon: <FileText />, disabled: exporting, onSelect: () => download("pdf") },
+                  {
+                    label: exportsCopy.excel,
+                    icon: <FileSpreadsheet />,
+                    disabled: exporting,
+                    onSelect: () => download("xlsx"),
+                  },
+                ]
+              : []),
+            {
+              label: exportsCopy.refresh,
+              icon: <RefreshCw />,
+              disabled: refreshing,
+              onSelect: () => startRefresh(() => router.refresh()),
+            },
+          ]}
+        />
         <Popover
           align="end"
           label={labels.columns}
-          className={styles.popover}
+          className={cn(styles.popover, "platform-list-panel platform-list-columns")}
           trigger={
             <Button
               variant="outline"
@@ -397,109 +523,130 @@ export function OptimusTable({
           ) : null}
         </Popover>
       </div>
-      <div
-        ref={viewport}
-        className={styles.viewport}
-        tabIndex={scroll.width > 1 ? 0 : undefined}
-        role={scroll.width > 1 ? "region" : undefined}
-        aria-label={scroll.width > 1 ? (rtl ? "أعمدة الجدول القابلة للتمرير" : "Scrollable table columns") : undefined}
-      >
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {visible.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={
-                    column.sort?.direction === "asc"
-                      ? "ascending"
-                      : column.sort?.direction === "desc"
-                        ? "descending"
-                        : undefined
-                  }
-                  className={cn(column.className, column.key === pinned && styles.pinned)}
-                >
-                  {column.sort ? (
-                    <Link
-                      href={column.sort.href}
-                      className="inline-flex items-center gap-1 rounded-md hover:text-primary"
-                    >
-                      {column.label}
-                      {column.sort.direction === "asc" ? (
-                        <ArrowUp aria-hidden className="size-3.5" />
-                      ) : column.sort.direction === "desc" ? (
-                        <ArrowDown aria-hidden className="size-3.5" />
-                      ) : (
-                        <ArrowDownUp aria-hidden className="size-3.5" />
-                      )}
-                    </Link>
-                  ) : (
-                    (column.heading ?? column.label)
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length ? (
-              rows.map((row) => (
-                <tr key={row.key}>
-                  {visible.map((column, index) =>
-                    index === 0 && column.required ? (
-                      <th
-                        key={column.key}
-                        scope="row"
-                        className={cn(styles.rowHeading, column.className, column.key === pinned && styles.pinned)}
-                      >
-                        {row.cells[column.key]}
-                      </th>
-                    ) : (
-                      <td key={column.key} className={cn(column.className, column.key === pinned && styles.pinned)}>
-                        {row.cells[column.key]}
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))
-            ) : (
+      <div className={styles.frame}>
+        <div
+          ref={viewport}
+          className={styles.viewport}
+          tabIndex={scroll.width > 1 ? 0 : undefined}
+          role={scroll.width > 1 ? "region" : undefined}
+          aria-label={
+            scroll.width > 1 ? (rtl ? "أعمدة الجدول القابلة للتمرير" : "Scrollable table columns") : undefined
+          }
+        >
+          <table className={styles.table}>
+            <thead>
               <tr>
-                <td colSpan={Math.max(visible.length, 1)} className={styles.empty}>
-                  {emptyState ?? labels.empty}
-                </td>
+                {tableColumns.map((column) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    data-export-cell={column.key === "actions" ? undefined : ""}
+                    aria-sort={
+                      column.sort?.direction === "asc"
+                        ? "ascending"
+                        : column.sort?.direction === "desc"
+                          ? "descending"
+                          : undefined
+                    }
+                    className={cellClass(column)}
+                  >
+                    {column.sort ? (
+                      <Link
+                        href={column.sort.href}
+                        className="inline-flex items-center gap-1 rounded-md hover:text-primary"
+                      >
+                        {column.label}
+                        {column.sort.direction === "asc" ? (
+                          <ArrowUp aria-hidden className="size-3.5" />
+                        ) : column.sort.direction === "desc" ? (
+                          <ArrowDown aria-hidden className="size-3.5" />
+                        ) : (
+                          <ArrowDownUp aria-hidden className="size-3.5" />
+                        )}
+                      </Link>
+                    ) : (
+                      (column.heading ?? column.label)
+                    )}
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {scroll.width > 1 ? (
-        <div className={styles.scroll}>
-          <MoveHorizontal size={15} aria-hidden />
-          <span>{rtl ? "تمرير الأعمدة" : "Scroll columns"}</span>
-          <div className={styles.scrollTrack} aria-hidden>
-            <span style={{ insetInlineStart: Math.min(84, (scroll.offset / scroll.width) * 84) + "%" }} />
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => scrollBy(-1)}
-            disabled={scroll.offset <= 1}
-            aria-label={rtl ? "إلى الأعمدة السابقة" : "Previous columns"}
-          >
-            <ChevronLeft className="rtl:rotate-180" aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => scrollBy(1)}
-            disabled={scroll.offset >= scroll.width - 1}
-            aria-label={rtl ? "إلى الأعمدة التالية" : "Next columns"}
-          >
-            <ChevronRight className="rtl:rotate-180" aria-hidden />
-          </Button>
+            </thead>
+            <tbody>
+              {rows.length ? (
+                rows.map((row) => (
+                  <tr key={row.key}>
+                    {tableColumns.map((column, index) =>
+                      index === 0 && column.required ? (
+                        <th
+                          key={column.key}
+                          scope="row"
+                          data-export-cell={column.key === "actions" ? undefined : ""}
+                          className={cn(styles.rowHeading, column.className, column.key === pinned && styles.pinned)}
+                        >
+                          {row.cells[column.key]}
+                        </th>
+                      ) : (
+                        <td
+                          key={column.key}
+                          data-export-cell={column.key === "actions" ? undefined : ""}
+                          className={cellClass(column)}
+                        >
+                          {column.key === mobileActionKey &&
+                          row.cells[column.key] != null &&
+                          row.cells[column.key] !== "-" ? (
+                            <details className={styles.actionDisclosure}>
+                              <summary aria-label={column.label}>
+                                <Ellipsis size={18} aria-hidden />
+                              </summary>
+                              <div className={styles.actionItems}>{row.cells[column.key]}</div>
+                            </details>
+                          ) : (
+                            row.cells[column.key]
+                          )}
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={Math.max(visible.length, 1)} className={styles.empty}>
+                    {emptyState ?? labels.empty}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : null}
-      {footer ? <div className={styles.footer}>{footer}</div> : null}
+        {scroll.width > 1 ? (
+          <div className={styles.scroll}>
+            <MoveHorizontal size={15} aria-hidden />
+            <span>{rtl ? "تمرير الأعمدة" : "Scroll columns"}</span>
+            <div className={styles.scrollTrack} aria-hidden>
+              <span style={{ insetInlineStart: Math.min(84, (scroll.offset / scroll.width) * 84) + "%" }} />
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => scrollBy(-1)}
+              disabled={scroll.offset <= 1}
+              aria-label={rtl ? "إلى الأعمدة السابقة" : "Previous columns"}
+            >
+              <ChevronLeft className="rtl:rotate-180" aria-hidden />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => scrollBy(1)}
+              disabled={scroll.offset >= scroll.width - 1}
+              aria-label={rtl ? "إلى الأعمدة التالية" : "Next columns"}
+            >
+              <ChevronRight className="rtl:rotate-180" aria-hidden />
+            </Button>
+          </div>
+        ) : null}
+        {footer ? <div className={styles.footer}>{footer}</div> : null}
+      </div>
     </section>
   );
 }

@@ -1,8 +1,11 @@
+import { OptimusTable } from "@/components/platform/optimus-table";
+import { ErrorState } from "@/components/ui/feedback";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { LinkTabs } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
 import { memberNameMap } from "@/features/crm/lookups";
 import { saveEmailTemplate } from "@/features/communication/actions";
@@ -170,7 +173,7 @@ export default async function CommunicationPage({
       </div>
     );
   } else {
-    const [{ data: logs }, names] = await Promise.all([
+    const [{ data: logs, error }, names] = await Promise.all([
       supabase
         .from("email_logs")
         .select("id, to_email, subject, status, error, created_at, sent_by")
@@ -179,73 +182,58 @@ export default async function CommunicationPage({
         .limit(100),
       memberNameMap(orgId),
     ]);
-    content = (
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-muted/60 text-xs text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("date")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {t("to")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {t("subject")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("status")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("owner")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {(logs ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted">
-                    —
-                  </td>
-                </tr>
-              ) : null}
-              {(logs ?? []).map((l) => (
-                <tr key={l.id}>
-                  <td className="px-4 py-2 whitespace-nowrap text-muted">
-                    {formatDateTime(l.created_at, locale, ctx.organization.timezone)}
-                  </td>
-                  <td className="px-4 py-2" dir="ltr">
-                    {l.to_email}
-                  </td>
-                  <td className="max-w-64 truncate px-4 py-2">{l.subject}</td>
-                  <td className="px-4 py-2">
-                    <StatusBadge
-                      status={
-                        l.status === "sent" ? "succeeded" : l.status === "not_configured" ? "not_configured" : "failed"
-                      }
-                      label={
-                        l.status === "sent"
-                          ? t("sent")
-                          : l.status === "not_configured"
-                            ? t("notConfiguredStatus")
-                            : t("failed")
-                      }
-                    />
-                  </td>
-                  <td className="px-4 py-2">{l.sent_by ? names.get(l.sent_by) : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+    const errors = await getTranslations("errors");
+    content = error ? (
+      <ErrorState title={errors("errorTitle")} body={errors("errorBody")} />
+    ) : (
+      <OptimusTable
+        id="workspace-communication-log"
+        labels={{
+          empty: tc("noData"),
+          columns: locale === "ar" ? "الأعمدة" : "Columns",
+          reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+        }}
+        columns={[
+          { key: "subject", label: t("subject"), required: true },
+          { key: "date", label: tc("date") },
+          { key: "to", label: t("to") },
+          { key: "status", label: tc("status") },
+          { key: "owner", label: tc("owner") },
+        ]}
+        rows={(logs ?? []).map((l) => ({
+          key: l.id,
+          cells: {
+            subject: (
+              <span dir="auto" className="block max-w-sm font-medium break-words whitespace-normal">
+                {l.subject}
+              </span>
+            ),
+            date: (
+              <time dateTime={l.created_at}>{formatDateTime(l.created_at, locale, ctx.organization.timezone)}</time>
+            ),
+            to: <bdi dir="ltr">{l.to_email}</bdi>,
+            status: (
+              <StatusBadge
+                status={l.status === "sent" ? "succeeded" : l.status === "not_configured" ? "not_configured" : "failed"}
+                label={
+                  l.status === "sent"
+                    ? t("sent")
+                    : l.status === "not_configured"
+                      ? t("notConfiguredStatus")
+                      : t("failed")
+                }
+              />
+            ),
+            owner: l.sent_by ? names.get(l.sent_by) : "-",
+          },
+        }))}
+      />
     );
   }
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("whatsappManual")} />
+      <OptimusCommercialHeader list area="announcements" title={t("title")} description={t("whatsappManual")} />
       <LinkTabs active={tab} tabs={tabs} />
       {content}
     </>

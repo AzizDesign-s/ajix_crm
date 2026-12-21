@@ -9,7 +9,6 @@ import {
   OptimusCreateSection,
   OptimusField,
   optimusCreateButtonClass,
-  optimusCreateButtonStyle,
 } from "@/components/platform/optimus-create-form";
 import { Alert } from "@/components/ui/feedback";
 import { Breadcrumb } from "@/components/ui/page-header";
@@ -225,7 +224,7 @@ export function InvoiceBuilder({
             >
               {tc("cancel")}
             </Link>
-            <Button variant="gradient" size="lg" className={optimusCreateButtonStyle} type="submit" loading={pending}>
+            <Button variant="gradient" size="lg" type="submit" loading={pending}>
               {c.saveDraft}
             </Button>
           </>

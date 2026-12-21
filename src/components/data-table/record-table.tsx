@@ -244,6 +244,8 @@ export function RecordTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [columns, sort, direction, locale, selectable, params]);
 
+  // TanStack Table returns live methods that cannot be safely memoized by React Compiler.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: rows,
     columns: columnDefs,

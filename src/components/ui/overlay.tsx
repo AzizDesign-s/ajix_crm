@@ -216,16 +216,25 @@ export function DropdownMenu({
   trigger,
   items,
   align = "end",
+  listStyle = false,
+  dir,
 }: {
   trigger: ReactNode;
   items: MenuItem[];
   align?: "start" | "end";
+  listStyle?: boolean;
+  dir?: "ltr" | "rtl";
 }) {
   return (
-    <RDropdown.Root>
+    <RDropdown.Root dir={dir}>
       <RDropdown.Trigger asChild>{trigger}</RDropdown.Trigger>
       <RDropdown.Portal>
-        <RDropdown.Content align={align} sideOffset={6} className={menuContentClass}>
+        <RDropdown.Content
+          align={align}
+          sideOffset={8}
+          collisionPadding={12}
+          className={cn(menuContentClass, listStyle && "platform-list-panel platform-list-menu")}
+        >
           {items.map((item, i) => {
             if (item.type === "separator") return <RDropdown.Separator key={i} className="my-1 h-px bg-border" />;
             if (item.type === "label")
@@ -236,7 +245,13 @@ export function DropdownMenu({
               );
             const content = (
               <>
-                {item.icon}
+                {listStyle && item.icon ? (
+                  <span aria-hidden="true" className="platform-list-menu-icon">
+                    {item.icon}
+                  </span>
+                ) : (
+                  item.icon
+                )}
                 <span className="flex-1">{item.label}</span>
               </>
             );

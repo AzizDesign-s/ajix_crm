@@ -24,8 +24,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
-import { usePathname as useNextPathname, useRouter } from "next/navigation";
+import { useTheme } from "@/components/theme-runtime";
+import { useRouter } from "next/navigation";
+import { navigateToDocumentLocale } from "@/i18n/document-locale";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { NavGroup } from "@/config/navigation";
@@ -41,8 +42,10 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn, formatRelative } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
 import { CommandPalette, type QuickCreateItem } from "./command-palette";
+import { platformSearchCopy } from "@/features/platform/platform-record-search";
 import { NavIcon } from "./nav-icon";
 import { PoweredByBrand } from "./powered-by-brand";
+import { PlatformStatus } from "./platform-status";
 import { BrandMark as ProductMark } from "./brand-lockup";
 import dashboardShell from "./dashboard-shell.module.css";
 
@@ -119,9 +122,17 @@ function NavList({
     if (href === "/app/deals" && pathname.startsWith("/app/deals/board")) return false;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+  const activeHref = optimus
+    ? nav
+        .flatMap((group) => group.items)
+        .reduce<string | undefined>((best, item) => {
+          return isActive(item.href) && (!best || item.href.length > best.length) ? item.href : best;
+        }, undefined)
+    : undefined;
   return (
     <nav
       aria-label="Main"
+      data-collapsed={optimus ? collapsed : undefined}
       className={cn("scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
     >
       {nav.map((group) => (
@@ -133,7 +144,7 @@ function NavList({
           ) : null}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
-              const active = isActive(item.href);
+              const active = optimus ? item.href === activeHref : isActive(item.href);
               const link = (
                 <Link
                   href={item.href}
@@ -193,16 +204,23 @@ function subscribeOnline(callback: () => void) {
   };
 }
 
-function ThemeSwitcher() {
+function ThemeSwitcher({ optimus = false }: { optimus?: boolean }) {
   const t = useTranslations("nav");
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useHydrated();
-  const Icon = !mounted ? Monitor : theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const activeTheme = optimus ? resolvedTheme : theme;
+  const Icon = !mounted ? Monitor : activeTheme === "dark" ? Moon : activeTheme === "light" ? Sun : Monitor;
   return (
     <DropdownMenu
       trigger={
         <Button variant="ghost" size="icon" aria-label={t("theme")} title={t("theme")}>
-          <Icon />
+          {optimus ? (
+            <span key={activeTheme} className={dashboardShell.toolIcon}>
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+          ) : (
+            <Icon />
+          )}
         </Button>
       }
       items={[
@@ -217,13 +235,7 @@ function ThemeSwitcher() {
 function LanguageSwitcher() {
   const t = useTranslations("nav");
   const locale = useLocale();
-  const pathname = useNextPathname();
-  const router = useRouter();
-  const switchTo = (next: "en" | "ar") => {
-    const rest = pathname.replace(/^\/(en|ar)/, "");
-    document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
-    router.push(`/${next}${rest}${window.location.search}`);
-  };
+  const switchTo = (next: "en" | "ar") => navigateToDocumentLocale(next);
   return (
     <DropdownMenu
       trigger={
@@ -250,9 +262,11 @@ function LanguageSwitcher() {
 function NotificationCenter({
   notifications,
   viewAllHref,
+  optimus = false,
 }: {
   notifications: ShellNotification[];
   viewAllHref: string;
+  optimus?: boolean;
 }) {
   const t = useTranslations("notifications");
   const locale = useLocale();
@@ -263,7 +277,8 @@ function NotificationCenter({
   return (
     <Popover
       align="end"
-      className="w-80 p-0"
+      label={t("title")}
+      className={optimus ? cn("p-0", dashboardShell.notificationPopover) : "w-80 p-0"}
       trigger={
         <Button
           variant="ghost"
@@ -271,9 +286,14 @@ function NotificationCenter({
           aria-label={`${t("title")}${unread ? ` — ${t("unread", { count: unread })}` : ""}`}
           className="relative"
         >
-          <Bell />
+          <Bell className={optimus ? "size-4" : undefined} aria-hidden="true" />
           {unread > 0 ? (
-            <span className="absolute end-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
+            <span
+              className={cn(
+                "absolute end-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white",
+                optimus && dashboardShell.unreadCount,
+              )}
+            >
               {unread > 9 ? "9+" : unread}
             </span>
           ) : null}
@@ -298,7 +318,12 @@ function NotificationCenter({
           </Button>
         ) : null}
       </div>
-      <ul className="max-h-96 divide-y divide-border overflow-y-auto" aria-live="polite">
+      <ul
+        className={cn("max-h-96 divide-y divide-border overflow-y-auto", optimus && dashboardShell.notificationList)}
+        tabIndex={optimus && notifications.length > 0 ? 0 : undefined}
+        aria-label={t("title")}
+        aria-live="polite"
+      >
         {notifications.length === 0 ? <li className="px-4 py-8 text-center text-sm text-muted">{t("empty")}</li> : null}
         {notifications.map((n) => (
           <li key={n.id}>
@@ -376,19 +401,32 @@ export function AppShell({
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const optimus =
+  const workspace = portal === "workspace";
+  const platformChrome =
     portal === "platform" && superAdminDashboardChrome && (pathname === "/admin" || pathname.startsWith("/admin/"));
+  const optimus = workspace || platformChrome;
+  const contextLabel = workspace ? (currentOrg?.name ?? t("groupWorkspace")) : t("superAdmin");
+  const accountRole = workspace
+    ? (organizations.find((org) => org.id === currentOrg?.id)?.role ?? t("groupWorkspace"))
+    : t("superAdmin");
+  const searchLabel = workspace ? t("searchPlaceholder") : platformSearchCopy(locale).search;
   let chromeTitle = "";
   if (optimus) {
     const current = nav
       .flatMap((group) => group.items)
       .reduce<(typeof nav)[number]["items"][number] | undefined>((best, item) => {
-        const matched = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
+        const matched =
+          pathname === item.href ||
+          (item.href !== "/admin" && item.href !== "/app" && pathname.startsWith(item.href + "/"));
         return matched && (!best || item.href.length > best.href.length) ? item : best;
       }, undefined);
     if (current) chromeTitle = t(current.labelKey);
+    else if (workspace) chromeTitle = t("groupWorkspace");
     else {
       switch (pathname.split("/")[2]) {
+        case "search":
+          chromeTitle = t("platformRecordSearch");
+          break;
         case "usage":
           chromeTitle = platformUsageCopy(locale).title;
           break;
@@ -439,16 +477,19 @@ export function AppShell({
         trigger={
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-start text-sm hover:bg-surface-muted"
+            className={cn(
+              dashboardShell.organizationSwitcher,
+              isCollapsed && !mobile && dashboardShell.organizationSwitcherCompact,
+            )}
             aria-label={t("switchOrg")}
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+            <span className={dashboardShell.organizationIcon}>
               <Building2 className="size-3.5" />
             </span>
             {!isCollapsed || mobile ? (
               <>
                 <span className="min-w-0 flex-1 truncate font-medium">{currentOrg.name}</span>
-                <ChevronsUpDown className="size-3.5 text-muted" />
+                <ChevronsUpDown className="size-3.5 shrink-0" aria-hidden />
               </>
             ) : null}
           </button>
@@ -464,9 +505,14 @@ export function AppShell({
       />
     ) : null;
 
-  const profileHref = "/admin/settings?tab=profile";
+  const profileHref = workspace ? "/app/profile" : "/admin/settings?tab=profile";
   const platformAvatar = <Avatar name={user.name} src={user.avatarUrl} className={dashboardShell.profileAvatar} />;
 
+  const leaveSession = async () => {
+    await signOut();
+    router.push("/" + locale + "/login");
+    router.refresh();
+  };
   const sidebarContent = (mobile: boolean) => (
     <>
       <div
@@ -526,26 +572,39 @@ export function AppShell({
             compact={isCollapsed && !mobile}
             className={cn(dashboardShell.poweredBy, isCollapsed && !mobile && dashboardShell.poweredByCompact)}
           />
-          <Link
-            href={profileHref}
-            onClick={mobile ? () => setMobileOpen(false) : undefined}
-            aria-label={t("profile")}
+          <div
             className={cn(
               dashboardShell.sidebarProfile,
               isCollapsed && !mobile && dashboardShell.sidebarProfileCompact,
             )}
           >
-            {platformAvatar}
-            {!isCollapsed || mobile ? (
-              <>
-                <span className={dashboardShell.sidebarProfileText}>
-                  <span>{user.name}</span>
-                  <small>{t("superAdmin")}</small>
-                </span>
-                <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              </>
-            ) : null}
-          </Link>
+            <Link
+              href={profileHref}
+              onClick={mobile ? () => setMobileOpen(false) : undefined}
+              aria-label={t("profile")}
+              className={dashboardShell.sidebarProfileLink}
+            >
+              {platformAvatar}
+              {!isCollapsed || mobile ? (
+                <>
+                  <span className={dashboardShell.sidebarProfileText}>
+                    <span>{user.name}</span>
+                    <small>{accountRole}</small>
+                  </span>
+                </>
+              ) : null}
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={dashboardShell.sidebarLogout}
+              onClick={leaveSession}
+              aria-label={t("signOut")}
+              title={t("signOut")}
+            >
+              <LogOut className="size-4 rtl:rotate-180" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       ) : null}
       {!mobile && !optimus ? (
@@ -569,10 +628,11 @@ export function AppShell({
     <>
       <NotificationCenter
         notifications={notifications}
+        optimus={optimus}
         viewAllHref={portal === "platform" ? "/admin/notifications" : "/app/notifications"}
       />
       <LanguageSwitcher />
-      <ThemeSwitcher />
+      <ThemeSwitcher optimus={optimus} />
     </>
   );
 
@@ -585,6 +645,7 @@ export function AppShell({
         {tc("skipToContent")}
       </a>
       <aside
+        data-collapsed={optimus ? isCollapsed : undefined}
         className={cn(
           "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-sidebar transition-[width] duration-200 lg:flex",
           isCollapsed ? "w-16" : "w-64",
@@ -628,6 +689,7 @@ export function AppShell({
           className={cn(
             "sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border px-3 sm:px-5",
             optimus ? dashboardShell.topbar : "glass",
+            workspace && dashboardShell.workspaceTopbar,
           )}
         >
           <Button
@@ -639,34 +701,34 @@ export function AppShell({
           >
             <Menu />
           </Button>
-          {portal === "workspace" ? (
+          {!optimus ? (
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
               className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-surface-muted/60 px-3 text-sm text-subtle hover:border-border-strong"
-              aria-label={t("searchPlaceholder")}
+              aria-label={portal === "platform" ? platformSearchCopy(locale).search : t("searchPlaceholder")}
             >
               <Search className="size-4" />
-              <span className="truncate">{t("searchPlaceholder")}</span>
+              <span className="truncate">
+                {portal === "platform" ? platformSearchCopy(locale).search : t("searchPlaceholder")}
+              </span>
               <kbd className="ms-auto hidden rounded border border-border bg-surface px-1.5 font-sans text-2xs text-muted sm:inline">
                 Ctrl / ⌘ K
               </kbd>
             </button>
-          ) : optimus ? (
-            <div className={dashboardShell.context}>
-              <span className={dashboardShell.contextLabel}>{t("superAdmin")}</span>
-              <span className={dashboardShell.contextTitle}>{chromeTitle}</span>
-            </div>
           ) : (
-            <div className="flex-1" />
+            <div className={dashboardShell.context}>
+              <span className={dashboardShell.contextTitle}>{chromeTitle}</span>
+              <span className={dashboardShell.contextLabel}>{contextLabel}</span>
+            </div>
           )}
           <div className={cn("ms-auto flex items-center gap-1", optimus && dashboardShell.actions)}>
             {portal === "workspace" && quickCreate.length > 0 ? (
               <DropdownMenu
                 trigger={
-                  <Button size="sm" className="size-9 px-0 sm:h-8 sm:w-auto sm:px-3" aria-label={t("quickCreate")}>
+                  <Button size="sm" className={dashboardShell.workspaceCreate} aria-label={t("quickCreate")}>
                     <Plus aria-hidden />
-                    <span className="hidden sm:inline">{t("quickCreate")}</span>
+                    <span>{t("quickCreate")}</span>
                   </Button>
                 }
                 items={quickCreate.map((q) => ({ label: q.label, href: `/${locale}${q.href}` }))}
@@ -677,14 +739,19 @@ export function AppShell({
                 <button
                   type="button"
                   className={dashboardShell.platformSearch}
+                  data-shell-search=""
+                  aria-haspopup="dialog"
                   onClick={() => setCommandOpen(true)}
-                  aria-label={locale === "ar" ? "ابحث في صفحات المنصة" : "Search platform pages"}
+                  aria-label={searchLabel}
                 >
                   <Search size={17} aria-hidden="true" />
-                  <span>{locale === "ar" ? "ابحث في صفحات المنصة" : "Search platform pages"}</span>
+                  <span>{searchLabel}</span>
                   <kbd aria-hidden="true">Ctrl K</kbd>
                 </button>
-                <div className={dashboardShell.utility}>{toolbarActions}</div>
+                <div className={dashboardShell.utility}>
+                  {platformChrome ? <PlatformStatus /> : null}
+                  {toolbarActions}
+                </div>
               </>
             ) : (
               toolbarActions
@@ -701,7 +768,7 @@ export function AppShell({
                   {optimus ? (
                     <span className={dashboardShell.profileText} aria-hidden="true">
                       <span>{user.name}</span>
-                      <small>{t("superAdmin")}</small>
+                      <small>{accountRole}</small>
                     </span>
                   ) : null}
                   {optimus ? <ChevronDown className={dashboardShell.profileChevron} aria-hidden="true" /> : null}
@@ -728,11 +795,7 @@ export function AppShell({
                 {
                   label: t("signOut"),
                   icon: <LogOut />,
-                  onSelect: async () => {
-                    await signOut();
-                    router.push(`/${locale}/login`);
-                    router.refresh();
-                  },
+                  onSelect: leaveSession,
                 },
               ]}
             />
@@ -740,7 +803,9 @@ export function AppShell({
         </header>
         <main
           id="main"
-          data-optimus-content={optimus ? (pathname === "/admin" ? "dashboard" : "module") : undefined}
+          data-optimus-content={
+            optimus ? (platformChrome && pathname === "/admin" ? "dashboard" : "module") : undefined
+          }
           className={cn(
             "flex-1 py-6 lg:py-8",
             optimus ? dashboardShell.main : "mx-auto w-full max-w-[1536px] px-4 sm:px-7 lg:px-9",
@@ -751,7 +816,7 @@ export function AppShell({
         </main>
       </div>
       {portal === "workspace" || optimus ? (
-        <CommandPalette nav={nav} quickCreate={quickCreate} navigationOnly={optimus} />
+        <CommandPalette nav={nav} quickCreate={quickCreate} navigationOnly={!workspace} />
       ) : null}
     </div>
   );

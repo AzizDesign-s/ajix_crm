@@ -19,22 +19,24 @@ export default async function UnavailablePage({ searchParams }: { searchParams: 
   const moduleKey = /^[a-z_]{2,40}$/.test(raw) ? raw : "";
   const canManage = can(ctx, "settings.manage");
   return (
-    <EmptyState
-      icon={<Lock />}
-      title={t("moduleUnavailableTitle", { module: moduleKey || "—" })}
-      body={t("moduleUnavailableBody")}
-      action={
-        <div className="flex gap-2">
-          <Link href="/app" className={buttonClass("outline")}>
-            {t("goHome")}
-          </Link>
-          {canManage ? (
-            <Link href="/app/settings/modules" className={buttonClass()}>
-              {t("manageModules")}
+    <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-border bg-surface shadow-xs sm:mt-10">
+      <EmptyState
+        icon={<Lock />}
+        title={t("moduleUnavailableTitle", { module: moduleKey || "—" })}
+        body={t("moduleUnavailableBody")}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/app" className={buttonClass("outline")}>
+              {t("goHome")}
             </Link>
-          ) : null}
-        </div>
-      }
-    />
+            {canManage ? (
+              <Link href="/app/settings/modules" className={buttonClass()}>
+                {t("manageModules")}
+              </Link>
+            ) : null}
+          </div>
+        }
+      />
+    </div>
   );
 }

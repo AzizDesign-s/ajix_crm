@@ -1,4 +1,6 @@
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
+import { Plus } from "lucide-react";
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { getTranslations } from "next-intl/server";
 
 import { OptimusPackageForm } from "@/features/platform/optimus-package-form";
@@ -9,6 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
+  OptimusListMetrics,
 } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -60,7 +63,8 @@ export default async function PackagesPage({
   const rows = list.slice((page - 1) * lp.pageSize, page * lp.pageSize);
   const filtered = Boolean(first(search.q) || first(search.status) || first(search.tier));
   const newPackage = (
-    <Link className={buttonClass()} href={path + "?new=1"}>
+    <Link className={optimusCreateButtonClass()} href={path + "?new=1"}>
+      <Plus aria-hidden="true" />
       {t("packageNew")}
     </Link>
   );
@@ -68,6 +72,7 @@ export default async function PackagesPage({
 
   const toolbar = (
     <AdminListToolbar
+      resultCount={error ? undefined : list.length}
       filters={[
         {
           key: "status",
@@ -107,7 +112,17 @@ export default async function PackagesPage({
   );
   return (
     <>
-      <PageHeader area="packages" title={tn("packages")} description={c.catalog} actions={newPackage} />
+      <PageHeader list area="packages" title={tn("packages")} description={c.catalog} actions={newPackage} />
+      {!error ? (
+        <OptimusListMetrics
+          locale={locale}
+          items={[
+            { label: locale === "ar" ? "إجمالي الباقات" : "Total packages", value: (data ?? []).length },
+            { label: c.live, value: (data ?? []).filter((p) => packageStatus(p) === "live").length },
+            { label: c.draft, value: (data ?? []).filter((p) => packageStatus(p) === "draft").length },
+          ]}
+        />
+      ) : null}
       <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>
         {!error && !rows.length ? <div className="p-4">{toolbar}</div> : null}
         {error ? (
@@ -137,6 +152,7 @@ export default async function PackagesPage({
         ) : (
           <OptimusTable
             id="commercial-packages"
+            allowExport
             toolbar={toolbar}
             columns={[
               {

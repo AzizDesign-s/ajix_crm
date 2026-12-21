@@ -193,6 +193,17 @@
     "goToAdmin": "Open Super Admin"
   },
   "auth": {
+    "invitePanel": {
+      "portalBadge": "Workspace invitation",
+      "heroEyebrow": "YOU’RE INVITED",
+      "heroTitle": "Join your ",
+      "heroAccent": "workspace.",
+      "description": "Accept your invitation to get started with your team in AJIX CRM.",
+      "first": { "title": "Your organization", "description": "Join the organization that invited you." },
+      "second": { "title": "Your assigned role", "description": "Your invitation shows the role assigned to you." },
+      "third": { "title": "Secure access", "description": "Use the email address the invitation was sent to." },
+      "checking": "Checking your invitation…"
+    },
     "recoveryPanel": {
       "portalBadge": "Password reset",
       "heroEyebrow": "Account recovery",

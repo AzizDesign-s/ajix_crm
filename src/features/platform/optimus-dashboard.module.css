@@ -415,7 +415,7 @@
 .dashboard {
   font-family: var(--font-inter);
 }
-:global(html[lang="ar"]) .dashboard {
+:global(html[data-ajix-locale="ar"]) .dashboard {
   font-family: var(--font-arabic);
 }
 .chartHelp {

@@ -1,7 +1,7 @@
 export function organizationOnboardingCopy(locale: string) {
   return locale === "ar"
     ? {
-        handover: "مراجعة تسليم مساحة العمل",
+        handover: "الخطوات التالية للمراجعة",
         handoverNote: "مؤشرات آلية للمراجعة فقط؛ لا تعني اكتمال التسليم أو تعيين مهام.",
         handoverReady: "المؤشرات الأساسية متاحة",
         handoverUnknown: "يتعذر التحقق من بعض المؤشرات",
@@ -13,7 +13,7 @@ export function organizationOnboardingCopy(locale: string) {
         awaitOwner: "تابع الدعوة المعلقة وتحقق من وجود مالك نشط بعد قبولها.",
         reviewOwner: "تحقق من تعيين مالك نشط؛ قبول الدعوة وحده لا يكفي.",
         verifySignals: "تحقق من المؤشرات غير المتاحة مع مسؤول لديه الصلاحيات اللازمة.",
-        title: "قائمة إعداد مساحة العمل",
+        title: "جاهزية مساحة العمل",
         description: "راجع حالة الإعداد الحالية. قبول الدعوة لا يؤكد وجود مالك نشط.",
         workspace: "حالة مساحة العمل",
         subscription: "الاشتراك والباقة",
@@ -38,7 +38,7 @@ export function organizationOnboardingCopy(locale: string) {
         reviewModules: "عرض الوحدات",
       }
     : {
-        handover: "Workspace handover review",
+        handover: "What to check next",
         handoverNote: "These checks suggest next steps. They do not assign tasks or confirm a completed handover.",
         handoverReady: "Basic checks passed",
         handoverUnknown: "Some checks are unavailable",
@@ -50,7 +50,7 @@ export function organizationOnboardingCopy(locale: string) {
         awaitOwner: "Follow up on the pending invitation and confirm an active owner after acceptance.",
         reviewOwner: "Check that an active owner is assigned. Invitation acceptance alone is not enough.",
         verifySignals: "Ask an authorized platform admin to verify the unavailable checks.",
-        title: "Workspace onboarding checklist",
+        title: "Workspace readiness",
         description: "Review the current setup. An accepted invitation does not confirm an active owner.",
         workspace: "Workspace status",
         subscription: "Subscription and package",

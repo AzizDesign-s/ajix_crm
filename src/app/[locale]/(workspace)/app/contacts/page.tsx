@@ -1,10 +1,10 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { EntityTable } from "@/components/data-table/entity-table";
+import { WorkspaceDirectoryTable } from "@/features/crm/workspace-directory-table";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
 import { companyOptions, memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -72,7 +72,9 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="contacts"
+        mode="list"
         title={t("title")}
         actions={
           <>
@@ -83,35 +85,36 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               </Link>
             ) : null}
             {canWrite(ctx, "contacts.create") ? (
-              <Link href="/app/contacts/new" className={buttonClass("primary")}>
+              <Link href="/app/contacts/new" className={buttonClass("gradient")}>
                 <Plus />
                 {t("new")}
               </Link>
             ) : null}
           </>
         }
-      />
-      <Card>
-        <EntityTable
-          entity="contacts"
-          rows={rows}
-          columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          bulkActions={bulk}
-          timezone={ctx.organization.timezone}
-          exportHref={can(ctx, "contacts.export") ? "/api/export/contacts" : undefined}
-          filters={[
-            { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
-            { key: "company", label: tc("company"), options: companies },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
-        />
-      </Card>
+      >
+        <Card>
+          <WorkspaceDirectoryTable
+            entity="contacts"
+            rows={rows}
+            columns={columns}
+            total={count ?? 0}
+            page={list.page}
+            pageSize={list.pageSize}
+            sort={list.sort}
+            direction={list.direction}
+            bulkActions={bulk}
+            timezone={ctx.organization.timezone}
+            exportHref={can(ctx, "contacts.export") ? "/api/export/contacts" : undefined}
+            filters={[
+              { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
+              { key: "company", label: tc("company"), options: companies },
+            ]}
+            emptyTitle={t("emptyTitle")}
+            emptyBody={t("emptyBody")}
+          />
+        </Card>
+      </WorkspaceDirectoryFrame>
     </>
   );
 }

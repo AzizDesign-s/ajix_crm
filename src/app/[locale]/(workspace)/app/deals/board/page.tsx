@@ -1,9 +1,13 @@
+import {
+  OptimusCommercialHeader as PageHeader,
+  OptimusCommercialScreen,
+} from "@/features/platform/optimus-commercial-ui";
 import { List, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { LinkTabs } from "@/components/ui/page-header";
 import { getPipelines, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { DealBoard } from "@/features/deals/components";
 import { Link } from "@/i18n/navigation";
@@ -70,8 +74,9 @@ export default async function DealBoardPage({
   });
 
   return (
-    <>
+    <OptimusCommercialScreen>
       <PageHeader
+        area="analytics"
         title={tn("pipeline")}
         description={t("kanbanHint")}
         actions={
@@ -96,6 +101,6 @@ export default async function DealBoardPage({
         />
       ) : null}
       <DealBoard columns={columns} readOnly={!canWrite(ctx, "deals.update")} />
-    </>
+    </OptimusCommercialScreen>
   );
 }

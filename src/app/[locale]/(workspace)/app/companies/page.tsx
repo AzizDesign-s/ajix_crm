@@ -1,10 +1,10 @@
+import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { EntityTable } from "@/components/data-table/entity-table";
+import { WorkspaceDirectoryTable } from "@/features/crm/workspace-directory-table";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
 import { memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -85,7 +85,9 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader
+      <WorkspaceDirectoryFrame
+        kind="companies"
+        mode="list"
         title={t("title")}
         actions={
           <>
@@ -96,39 +98,43 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
               </Link>
             ) : null}
             {canWrite(ctx, "companies.create") ? (
-              <Link href="/app/companies/new" className={buttonClass("primary")}>
+              <Link href="/app/companies/new" className={buttonClass("gradient")}>
                 <Plus />
                 {t("new")}
               </Link>
             ) : null}
           </>
         }
-      />
-      <Card>
-        <EntityTable
-          entity="companies"
-          rows={rows}
-          columns={columns}
-          total={count ?? 0}
-          page={list.page}
-          pageSize={list.pageSize}
-          sort={list.sort}
-          direction={list.direction}
-          bulkActions={bulk}
-          timezone={ctx.organization.timezone}
-          exportHref={can(ctx, "companies.export") ? "/api/export/companies" : undefined}
-          filters={[
-            { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
-            {
-              key: "size",
-              label: t("size"),
-              options: ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((s) => ({ value: s, label: s })),
-            },
-          ]}
-          emptyTitle={t("emptyTitle")}
-          emptyBody={t("emptyBody")}
-        />
-      </Card>
+      >
+        <Card>
+          <WorkspaceDirectoryTable
+            entity="companies"
+            rows={rows}
+            columns={columns}
+            total={count ?? 0}
+            page={list.page}
+            pageSize={list.pageSize}
+            sort={list.sort}
+            direction={list.direction}
+            bulkActions={bulk}
+            timezone={ctx.organization.timezone}
+            exportHref={can(ctx, "companies.export") ? "/api/export/companies" : undefined}
+            filters={[
+              { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },
+              {
+                key: "size",
+                label: t("size"),
+                options: ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((s) => ({
+                  value: s,
+                  label: s,
+                })),
+              },
+            ]}
+            emptyTitle={t("emptyTitle")}
+            emptyBody={t("emptyBody")}
+          />
+        </Card>
+      </WorkspaceDirectoryFrame>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { siteConfig } from "@/config/site";
 import { QuotationBuilder, type BuilderItem } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
@@ -25,8 +25,9 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
   if (!version) notFound();
   const editable = !version.is_locked && ["draft", "changes_requested"].includes(version.status);
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
+    <div className="mx-auto max-w-6xl min-w-0 space-y-4">
+      <OptimusCommercialHeader
+        area="billing"
         title={`${q.quote_number} · ${tc("edit")}`}
         breadcrumbs={[
           { label: tn("quotations"), href: "/app/quotations" },

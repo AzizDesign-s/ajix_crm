@@ -1,5 +1,5 @@
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
@@ -11,7 +11,9 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   OptimusCommercialHeader as PageHeader,
   commercialTableLabels,
+  OptimusListMetrics,
 } from "@/features/platform/optimus-commercial-ui";
+import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
@@ -91,7 +93,12 @@ export default async function BillingPage({
     },
   );
   const db = await createClient();
-  const { data, count, error } = await billingRegisterQuery(db, filters, true).range(lp.from, lp.to);
+  const [{ data, count, error }, totalInvoices, draftInvoices, paidInvoices] = await Promise.all([
+    billingRegisterQuery(db, filters, true).range(lp.from, lp.to),
+    db.from("billing_invoices").select("id", { count: "exact", head: true }),
+    db.from("billing_invoices").select("id", { count: "exact", head: true }).eq("status", "draft"),
+    db.from("billing_invoices").select("id", { count: "exact", head: true }).eq("status", "paid"),
+  ]);
   const rows = (data ?? []) as unknown as InvoiceRow[];
   if (lp.page > 1 && (error?.code === "PGRST103" || (!error && (count ?? 0) > 0 && rows.length === 0))) {
     const queryString = new URLSearchParams();
@@ -102,7 +109,7 @@ export default async function BillingPage({
     redirect("/" + locale + path + (queryString.size ? "?" + queryString.toString() : ""));
   }
   const newInvoice = canPlatform(access, "billing.manage") ? (
-    <Link href={path + "/new"} className={buttonClass()}>
+    <Link href={path + "/new"} className={optimusCreateButtonClass()}>
       <Plus />
       {t("invoiceNew")}
     </Link>
@@ -119,7 +126,9 @@ export default async function BillingPage({
   ] as const;
   const toolbar = (
     <AdminListToolbar
+      savedViews={<PlatformSavedViews area="billing" query={savedQuery} scopeKey={access.userId} locale={locale} />}
       searchPlaceholder={byOrg ? t("organization") : c.invoiceRef}
+      resultCount={error ? undefined : (count ?? 0)}
       filters={[
         ...(canSearchOrg
           ? [
@@ -161,25 +170,12 @@ export default async function BillingPage({
   return (
     <>
       <PageHeader
+        list
         area="billing"
         title={tn("billing")}
         description={t("manualBilling")}
         actions={
           <>
-            {canPlatform(access, "billing.manage") && !error && (count ?? 0) > 0 ? (
-              <a
-                href={
-                  "/api/admin/billing.csv" +
-                  buildQueryString(
-                    {},
-                    { q: lp.q, status, aging: aging?.key, order: sort, field: byOrg ? "organization" : null },
-                  )
-                }
-                className={buttonClass("outline")}
-              >
-                <Download aria-hidden /> {locale === "ar" ? "\u062a\u0635\u062f\u064a\u0631 CSV" : "Export CSV"}
-              </a>
-            ) : null}
             <Link href="/admin/billing/payments" className={buttonClass("outline")}>
               {locale === "ar" ? "سجل الدفعات" : "Payment register"}
             </Link>
@@ -187,9 +183,18 @@ export default async function BillingPage({
           </>
         }
       />
-      <PlatformSavedViews area="billing" query={savedQuery} scopeKey={access.userId} locale={locale} />
-      <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>
-        {!error && !rows.length ? <div className="p-4">{toolbar}</div> : null}
+      <OptimusListMetrics
+        locale={locale}
+        items={[
+          {
+            label: locale === "ar" ? "إجمالي الفواتير" : "Total invoices",
+            value: totalInvoices.error ? null : totalInvoices.count,
+          },
+          { label: t("invoiceStatus.draft"), value: draftInvoices.error ? null : draftInvoices.count },
+          { label: t("invoiceStatus.paid"), value: paidInvoices.error ? null : paidInvoices.count },
+        ]}
+      />
+      <Card className={!error ? "border-0 bg-transparent shadow-none" : undefined}>
         {error ? (
           <ErrorState
             title={ui.loadFailed}
@@ -200,94 +205,111 @@ export default async function BillingPage({
               </a>
             }
           />
-        ) : !rows.length ? (
-          <EmptyState
-            title={filtered ? ui.noMatches : c.noInvoices}
-            body={filtered ? undefined : c.noInvoicesBody}
-            action={
-              filtered ? (
-                <Link href={path} className={buttonClass("outline")}>
-                  {ui.clear}
-                </Link>
-              ) : (
-                newInvoice
+        ) : (
+          <OptimusTable
+            id="commercial-billing"
+            allowExport={canPlatform(access, "billing.manage")}
+            sync={{ table: "billing", account: access.userId }}
+            toolbar={toolbar}
+            csvLink={
+              canPlatform(access, "billing.manage") && (count ?? 0) > 0
+                ? {
+                    label: locale === "ar" ? "تصدير الفواتير المطابقة (CSV)" : "Export matching invoices (CSV)",
+                    href:
+                      "/api/admin/billing.csv" +
+                      buildQueryString(
+                        {},
+                        { q: lp.q, status, aging: aging?.key, order: sort, field: byOrg ? "organization" : null },
+                      ),
+                  }
+                : undefined
+            }
+            emptyState={
+              !!rows.length ? undefined : (
+                <EmptyState
+                  title={filtered ? ui.noMatches : c.noInvoices}
+                  body={filtered ? undefined : c.noInvoicesBody}
+                  action={
+                    filtered ? (
+                      <Link href={path} className={buttonClass("outline")}>
+                        {ui.clear}
+                      </Link>
+                    ) : (
+                      newInvoice
+                    )
+                  }
+                />
               )
             }
+            columns={[
+              { key: "invoice", label: headers[0], required: true },
+              { key: "workspace", label: headers[1], required: false },
+              { key: "status", label: headers[2], required: false },
+              { key: "total", label: headers[3], required: false, className: "whitespace-nowrap" },
+              {
+                key: "balance",
+                label: headers[4],
+                className: "whitespace-nowrap",
+                sort: {
+                  direction: sort === "balance" ? "desc" : undefined,
+                  href: path + buildQueryString(raw, { order: "balance", page: null }),
+                },
+              },
+              {
+                key: "issue",
+                label: headers[5],
+                className: "whitespace-nowrap",
+                sort: {
+                  direction: sort === "due" || sort === "balance" ? undefined : "desc",
+                  href: path + buildQueryString(raw, { order: "issued", page: null }),
+                },
+              },
+              {
+                key: "due",
+                label: headers[6],
+                className: "whitespace-nowrap",
+                sort: {
+                  direction: sort === "due" ? "asc" : undefined,
+                  href: path + buildQueryString(raw, { order: "due", page: null }),
+                },
+              },
+              { key: "actions", label: headers[7], required: true },
+            ]}
+            labels={commercialTableLabels(locale, c.noInvoices)}
+            rows={rows.map((i) => {
+              const href = path + "/" + i.id;
+              return {
+                key: i.id,
+                cells: {
+                  invoice: (
+                    <>
+                      <Link href={href} className="font-semibold hover:underline">
+                        {i.invoice_number}
+                      </Link>
+                    </>
+                  ),
+                  workspace: <>{i.organizations?.name ?? "—"}</>,
+                  status: (
+                    <>
+                      <StatusBadge status={i.status} label={t("invoiceStatus." + i.status)} />
+                    </>
+                  ),
+                  total: <>{formatCurrency(i.total, i.currency, locale)}</>,
+                  balance: <>{i.status === "void" ? "—" : formatCurrency(i.balance_due, i.currency, locale)}</>,
+                  issue: <>{formatDate(i.issue_date, locale)}</>,
+                  due: <>{formatDate(i.due_date, locale)}</>,
+                  actions: (
+                    <>
+                      <AdminRowAction href={href} label={c.openInvoice} kind="view" />
+                    </>
+                  ),
+                },
+              };
+            })}
+            footer={
+              rows.length ? <AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count ?? 0} /> : undefined
+            }
           />
-        ) : (
-          <>
-            <OptimusTable
-              id="commercial-billing"
-              sync={{ table: "billing", account: access.userId }}
-              toolbar={toolbar}
-              columns={[
-                { key: "invoice", label: headers[0], required: true },
-                { key: "workspace", label: headers[1], required: false },
-                { key: "status", label: headers[2], required: false },
-                { key: "total", label: headers[3], required: false, className: "whitespace-nowrap" },
-                {
-                  key: "balance",
-                  label: headers[4],
-                  className: "whitespace-nowrap",
-                  sort: {
-                    direction: sort === "balance" ? "desc" : undefined,
-                    href: path + buildQueryString(raw, { order: "balance", page: null }),
-                  },
-                },
-                {
-                  key: "issue",
-                  label: headers[5],
-                  className: "whitespace-nowrap",
-                  sort: {
-                    direction: sort === "due" || sort === "balance" ? undefined : "desc",
-                    href: path + buildQueryString(raw, { order: "issued", page: null }),
-                  },
-                },
-                {
-                  key: "due",
-                  label: headers[6],
-                  className: "whitespace-nowrap",
-                  sort: {
-                    direction: sort === "due" ? "asc" : undefined,
-                    href: path + buildQueryString(raw, { order: "due", page: null }),
-                  },
-                },
-                { key: "actions", label: headers[7], required: true },
-              ]}
-              labels={commercialTableLabels(locale, c.noInvoices)}
-              rows={rows.map((i) => {
-                const href = path + "/" + i.id;
-                return {
-                  key: i.id,
-                  cells: {
-                    invoice: (
-                      <>
-                        <Link href={href} className="font-semibold hover:underline">
-                          {i.invoice_number}
-                        </Link>
-                      </>
-                    ),
-                    workspace: <>{i.organizations?.name ?? "—"}</>,
-                    status: (
-                      <>
-                        <StatusBadge status={i.status} label={t("invoiceStatus." + i.status)} />
-                      </>
-                    ),
-                    total: <>{formatCurrency(i.total, i.currency, locale)}</>,
-                    balance: <>{i.status === "void" ? "—" : formatCurrency(i.balance_due, i.currency, locale)}</>,
-                    issue: <>{formatDate(i.issue_date, locale)}</>,
-                    due: <>{formatDate(i.due_date, locale)}</>,
-                    actions: (
-                      <>
-                        <AdminRowAction href={href} label={c.openInvoice} kind="view" />
-                      </>
-                    ),
-                  },
-                };
-              })}
-              footer={<AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count ?? 0} />}
-            />
-          </>
         )}
       </Card>
     </>

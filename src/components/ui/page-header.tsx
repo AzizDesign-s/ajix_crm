@@ -83,12 +83,19 @@ export function SectionHeader({
 export function LinkTabs({
   tabs,
   active,
+  className,
+  itemClassName,
 }: {
   tabs: { key: string; label: string; href: string; count?: number }[];
   active: string;
+  className?: string;
+  itemClassName?: string;
 }) {
   return (
-    <nav className="mb-5 flex scrollbar-thin gap-1 overflow-x-auto border-b border-border" aria-label="Sections">
+    <nav
+      className={cn("mb-5 flex scrollbar-thin gap-1 overflow-x-auto border-b border-border", className)}
+      aria-label="Sections"
+    >
       {tabs.map((t) => (
         <Link
           key={t.key}
@@ -99,6 +106,7 @@ export function LinkTabs({
             t.key === active
               ? "border-primary font-medium text-foreground"
               : "border-transparent text-muted hover:text-foreground",
+            itemClassName,
           )}
         >
           {t.label}

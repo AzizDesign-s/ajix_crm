@@ -1,9 +1,11 @@
-import { Activity, BarChart3, Boxes, Building2, DollarSign, Download } from "lucide-react";
+import { Activity, Boxes, Building2, ChevronDown, DollarSign, Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AreaChartView, BarChartView } from "@/components/charts";
 import { Card, CardHeader, ChartCard } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/input";
+import { DropdownMenu } from "@/components/ui/overlay";
+import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import {
   analyticsCurrencyCopy,
   analyticsCurrencyResult,
@@ -16,7 +18,7 @@ import { AnalyticsDrilldownView } from "@/features/platform/analytics-drilldown"
 import { analyticsDrilldownCopy } from "@/features/platform/analytics-drilldown-copy";
 import { analyticsDrilldownResult } from "@/features/platform/analytics-drilldown-model";
 import { ReportData, ReportUnavailable } from "@/features/platform/reporting-components";
-import { OptimusChartHelp, OptimusDashboardHero, OptimusMetricTile } from "@/features/platform/optimus-dashboard-ui";
+import { OptimusChartHelp, OptimusMetricTile } from "@/features/platform/optimus-dashboard-ui";
 import skin from "@/features/platform/optimus-dashboard.module.css";
 import { reportingCopy } from "@/features/platform/reporting-copy";
 import { reportMonthLabel, reportMonths, REPORT_MONTHS } from "@/features/platform/reporting";
@@ -77,7 +79,7 @@ export default async function AnalyticsPage({
   if (analytics.error || moneyResult.error || !a || !scope.success || !scopedMonthly)
     return (
       <>
-        <PageHeader title={tn("analytics")} />
+        <OptimusCommercialHeader list area="analytics" title={tn("analytics")} />
         <ReportUnavailable message={c.unavailable} retry={c.retry} href={page} />
       </>
     );
@@ -110,38 +112,105 @@ export default async function AnalyticsPage({
     }),
     { collected: 0, invoiced: 0, newOrgs: 0, joined: 0 },
   );
+  const ar = locale === "ar";
+  const periodLabel = (n: number) => {
+    const number = formatNumber(n, locale);
+    return ar ? "آخر " + number + (n <= 10 ? " أشهر" : " شهرًا") : "Last " + number + " months";
+  };
+  const firstMonth = monthly[0]?.month;
+  const lastMonth = monthly.at(-1)?.month;
+  const periodCaption =
+    firstMonth && lastMonth && firstMonth !== lastMonth ? firstMonth + " – " + lastMonth : periodLabel(pMonths);
+
   return (
     <div className={skin.dashboard}>
-      <OptimusDashboardHero
+      <OptimusCommercialHeader
+        list
+        area="analytics"
         title={tn("analytics")}
-        eyebrow={locale === "ar" ? "تحليلات المنصة" : "Platform analytics"}
         description={
-          locale === "ar"
-            ? "راجع نمو المنصة والإيرادات واعتماد الوحدات."
-            : "Track platform growth, revenue, and module adoption."
+          ar
+            ? "تابع الإيرادات ونمو المؤسسات واستخدام الوحدات."
+            : "Track revenue, organization growth, and module adoption."
         }
-        icon={<BarChart3 />}
-        badge={<Activity size={14} aria-hidden="true" />}
+        actions={
+          <DropdownMenu
+            trigger={
+              <Button variant="outline" size="lg">
+                {ar ? "التقارير" : "Reports"} <ChevronDown aria-hidden="true" />
+              </Button>
+            }
+            items={[
+              {
+                label: ar ? "تقرير بنطاق زمني مخصص" : "Custom date-range report",
+                href: `/${locale}/admin/analytics/range?currency=${currency}`,
+              },
+              {
+                label: t("exportReport"),
+                href: "/api/admin/analytics.csv?" + analyticsReportQuery(pMonths, currency),
+                icon: <Download size={16} aria-hidden="true" />,
+              },
+              ...(["organizations.read", "subscriptions.read", "billing.read"].every((permission) =>
+                canPlatform(access, permission),
+              )
+                ? [
+                    {
+                      label: ar ? "صحة العملاء ونجاحهم" : "Customer Health & Success",
+                      href: `/${locale}/admin/customer-success`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        }
       />
-      <section className={skin.group} aria-label={c.months}>
+      <Card className="min-w-0 p-4 sm:p-5">
+        <form
+          method="get"
+          className="flex min-w-0 flex-wrap items-end gap-3 sm:gap-4"
+          aria-describedby="analytics-period-note"
+        >
+          <label className="min-w-0 flex-1 sm:max-w-56">
+            <span className="mb-1.5 block text-sm font-medium">{ar ? "فترة التقرير" : "Reporting period"}</span>
+            <select name="months" defaultValue={pMonths} className={fieldClass + " h-10 pe-8"}>
+              {REPORT_MONTHS.map((n) => (
+                <option key={n} value={n}>
+                  {periodLabel(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {currencies.length > 1 ? (
+            <label className="min-w-0 sm:min-w-28">
+              <span className="mb-1.5 block text-sm font-medium">{currencyCopy.label}</span>
+              <select name="currency" defaultValue={currency} className={fieldClass + " h-10 pe-8"}>
+                {currencies.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <input type="hidden" name="currency" value={currency} />
+          )}
+          <Button type="submit" size="lg">
+            {ar ? "تطبيق" : "Apply"}
+          </Button>
+        </form>
+        <p id="analytics-period-note" className="mt-3 text-sm leading-relaxed text-muted">
+          {ar
+            ? "يشمل الإجمالي والرسوم الشهر الحالي حتى اليوم. المقارنة أدناه تعرض شهرين مكتملين فقط."
+            : "Totals and trends include the current month to date. The comparison below uses completed months only."}
+        </p>
+        {requestedCurrency !== currency ? (
+          <p className="mt-2 text-sm text-muted">{currencyCopy.fallback(currency)}</p>
+        ) : null}
+      </Card>
+      <section className={skin.group} aria-label={ar ? "إجماليات الفترة" : "Period totals"}>
         <div className={skin.sectionLabel}>
-          <h2>{c.months}</h2>
-          {["organizations.read", "subscriptions.read", "billing.read"].every((permission) =>
-            canPlatform(access, permission),
-          ) ? (
-            <Link href="/admin/customer-success" className={buttonClass("outline", "sm")}>
-              {locale === "ar" ? "صحة العملاء ونجاحهم" : "Customer Health & Success"}
-            </Link>
-          ) : null}
-          <Link href={"/admin/analytics/range?currency=" + currency} className={buttonClass("outline", "sm")}>
-            {locale === "ar" ? "نطاق تاريخ مخصص" : "Custom date range"}
-          </Link>
-          <a
-            href={"/api/admin/analytics.csv?" + analyticsReportQuery(pMonths, currency)}
-            className={buttonClass("primary", "sm")}
-          >
-            <Download size={16} aria-hidden="true" /> {t("exportReport")}
-          </a>
+          <h2>{ar ? "إجماليات الفترة" : "Period totals"}</h2>
+          <span>{periodCaption}</span>
         </div>
         <div className={skin.metrics}>
           <OptimusMetricTile label={t("collected")} value={money(sums.collected)} icon={<DollarSign />} />
@@ -155,47 +224,7 @@ export default async function AnalyticsPage({
           <OptimusMetricTile label={c.joined} value={formatNumber(sums.joined, locale)} icon={<Activity />} />
         </div>
       </section>
-      <AnalyticsMonthComparison rows={scopedMonthly} currency={currency} locale={locale} />
-      <div className="mb-4 flex flex-wrap items-center gap-2" aria-label={c.months} role="group">
-        <span className="me-2 text-sm text-muted">{c.months}</span>
-        {REPORT_MONTHS.map((n) => (
-          <Link
-            key={n}
-            href={"/admin/analytics?" + analyticsReportQuery(n, currency)}
-            aria-current={n === pMonths ? "true" : undefined}
-            className={buttonClass(n === pMonths ? "primary" : "outline", "sm")}
-          >
-            {formatNumber(n, locale)}
-          </Link>
-        ))}
-      </div>
-      {currencies.length > 1 ? (
-        <form method="get" className="mb-4 flex flex-wrap items-center gap-2">
-          <input type="hidden" name="months" value={pMonths} />
-          <label htmlFor="analytics-currency" className="text-sm font-medium">
-            {currencyCopy.label}
-          </label>
-          <select
-            id="analytics-currency"
-            name="currency"
-            defaultValue={currency}
-            className="rounded-md border border-border bg-surface px-3 py-2 text-sm"
-          >
-            {currencies.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={buttonClass("outline", "sm")}>
-            {currencyCopy.apply}
-          </button>
-        </form>
-      ) : null}
-      {requestedCurrency !== currency ? (
-        <p className="mb-4 text-sm text-muted">{currencyCopy.fallback(currency)}</p>
-      ) : null}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <ChartCard title={t("revenueTrend")} description={currencyCopy.scope(currency)}>
           <AreaChartView
             data={monthly}
@@ -215,7 +244,7 @@ export default async function AnalyticsPage({
             empty={tc("noData")}
           />
         </ChartCard>
-        <ChartCard title={t("growth")} description={c.months}>
+        <ChartCard title={t("growth")} description={periodCaption}>
           <BarChartView
             data={monthly}
             xKey="month"
@@ -273,7 +302,7 @@ export default async function AnalyticsPage({
             empty={tc("noData")}
           />
         </ChartCard>
-        <ChartCard title={`${t("renew")} / ${t("cancelSubscription")}`} description={c.months}>
+        <ChartCard title={`${t("renew")} / ${t("cancelSubscription")}`} description={periodCaption}>
           <BarChartView
             data={monthly}
             xKey="month"
@@ -291,19 +320,20 @@ export default async function AnalyticsPage({
           />
         </ChartCard>
       </div>
+      <AnalyticsMonthComparison rows={scopedMonthly} currency={currency} locale={locale} />
       <AnalyticsDrilldownView
         data={breakdown.success ? breakdown.data : null}
         locale={locale}
         currency={currency}
         canSeeWorkspace={canSeeDrilldownWorkspaces}
       />
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader title={t("engagement")} description={c.engagement} />
           <ul className="divide-y divide-border text-sm">
             {!a.engagement.length ? <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li> : null}
             {a.engagement.slice(0, 15).map((e) => (
-              <li key={e.id} className="flex justify-between px-5 py-2">
+              <li key={e.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
                 {canReadOrganizations ? (
                   <Link href={`/admin/organizations/${e.id}`} className="hover:underline">
                     {e.name}
@@ -324,7 +354,7 @@ export default async function AnalyticsPage({
           <ul className="divide-y divide-border text-sm">
             {a.churn_risk.length === 0 ? <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li> : null}
             {a.churn_risk.map((c) => (
-              <li key={c.id} className="flex justify-between px-5 py-2">
+              <li key={c.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
                 {canReadOrganizations ? (
                   <Link href={`/admin/organizations/${c.id}`} className="hover:underline">
                     {c.name}
