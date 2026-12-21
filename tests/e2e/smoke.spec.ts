@@ -30,15 +30,10 @@ test.describe("public pages", () => {
     await expect(password).toHaveAttribute("type", "text");
     await page.getByRole("button", { name: "Hide password" }).click();
     await expect(password).toHaveAttribute("type", "password");
-    await page
-      .getByRole("group", { name: "Theme", exact: true })
-      .getByRole("button", { name: "Dark", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Theme: Light", exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await page
-      .getByRole("group", { name: "Language", exact: true })
-      .getByRole("button", { name: "العربية", exact: true })
-      .click();
+    await expect(page.getByRole("button", { name: "Theme: Dark", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Language: English", exact: true }).click();
     await expect(page).toHaveURL(/\/ar\/login\?next=/);
     expect(new URL(page.url()).searchParams.get("next")).toBe("/en/app");
     expect(new URL(page.url()).hash).toBe("#resume");
