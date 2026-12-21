@@ -133,7 +133,7 @@ function NavList({
     <nav
       aria-label="Main"
       data-collapsed={optimus ? collapsed : undefined}
-      className={cn("scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
+      className={cn("flex-1 scrollbar-thin space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
     >
       {nav.map((group) => (
         <div key={group.key}>
