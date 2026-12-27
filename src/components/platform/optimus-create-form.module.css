@@ -45,7 +45,7 @@
 }
 .footer {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--float-gap);
   z-index: 8;
   display: flex;
   flex-wrap: wrap;
@@ -56,7 +56,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--surface);
-  box-shadow: 0 -8px 20px -12px hsl(var(--shadow-color) / 0.18);
+  box-shadow: var(--shadow-float);
 }
 .field {
   display: grid;

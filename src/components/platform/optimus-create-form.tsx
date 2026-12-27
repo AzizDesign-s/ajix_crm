@@ -43,6 +43,7 @@ export function OptimusCreateFrame({
   actions,
   titleLevel = 1,
   className,
+  hero,
 }: {
   title: string;
   description?: string;
@@ -53,11 +54,19 @@ export function OptimusCreateFrame({
   actions?: ReactNode;
   titleLevel?: 1 | 2;
   className?: string;
+  hero?: boolean;
 }) {
   return (
     <div className={cn(styles.frame, className)}>
       {breadcrumbs}
-      <PageHeader title={title} description={description} actions={actions} titleLevel={titleLevel} className="mb-0" />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={actions}
+        titleLevel={titleLevel}
+        hero={hero}
+        className="mb-0"
+      />
       <div className={cn(styles.body, aside && styles.hasAside)}>
         {aside ? <aside className={styles.aside}>{aside}</aside> : null}
         <div className={styles.content}>{children}</div>

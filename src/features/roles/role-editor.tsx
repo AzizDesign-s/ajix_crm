@@ -468,7 +468,7 @@ export function RoleEditor({
       )}
 
       {!disabled ? (
-        <div className="sticky bottom-0 z-20 -mx-(--page-gutter) flex justify-between gap-2 border-t border-border bg-surface px-(--page-gutter) py-3">
+        <div className="action-dock flex justify-between gap-2 px-4 py-2.5">
           {roleId && !initial.isSystem ? (
             <Button
               variant="danger-outline"

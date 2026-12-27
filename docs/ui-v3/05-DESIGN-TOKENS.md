@@ -18,7 +18,10 @@ Order of files: `primitives.css` (raw scales) → `semantic.css` (jobs, light an
 | `primary`, `primary-hover`, `primary-foreground` | Links and accent text |
 | `primary-soft`, `primary-soft-foreground` | Selected chips and gentle emphasis |
 | `action-fill`, `action-fill-hover`, `action-fill-foreground` | The one main button |
-| `action-gradient`, `action-gradient-hover` | Brand gradient kept for sign-in |
+| `action-gradient`, `action-gradient-hover` | The main action button |
+| `rail-gradient`, `hero-gradient`, `tip-gradient`, `canvas-glow` | Navigation, home greeting, tooltips and the light behind a page |
+| `float-gap`, `float-radius`, `shadow-float` | Everything that floats: rail, top bar, dialogs, side panels, save bars |
+| `falcon-*` | The AJIX falcon |
 | `success`, `warning`, `danger`, `info` and `-soft` | Status text and its background |
 | `danger-fill` | Destructive button |
 | `rail`, `rail-raised`, `rail-border`, `rail-control`, `rail-control-hover`, `rail-badge` | Navigation rail surfaces and lines |

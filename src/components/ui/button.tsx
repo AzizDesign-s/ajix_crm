@@ -6,7 +6,7 @@ import { Spinner } from "./spinner";
 /** One filled action per view (primary); everything beside it is outline or ghost. */
 const variants = {
   primary:
-    "border border-transparent bg-action text-action-foreground shadow-xs hover:bg-action-hover aria-disabled:opacity-50",
+    "border border-transparent bg-action bg-(image:--action-gradient) text-action-foreground shadow-xs hover:bg-action-hover hover:bg-(image:--action-gradient-hover) hover:shadow-md aria-disabled:opacity-50",
   secondary: "border border-transparent bg-surface-muted text-foreground hover:bg-surface-sunken",
   outline:
     "border border-control bg-surface text-foreground shadow-xs hover:border-border-strong hover:bg-surface-muted data-[state=open]:bg-surface-muted",
@@ -39,7 +39,7 @@ export function buttonClass(
   className?: string,
 ) {
   return cn(
-    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[background-color,border-color,color,filter] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-disabled:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[background-color,border-color,color,filter,box-shadow,transform] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-disabled:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
     "crm-button",
     sizes[size],
     variants[variant],

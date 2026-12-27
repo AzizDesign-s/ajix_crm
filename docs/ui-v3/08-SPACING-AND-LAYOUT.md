@@ -14,3 +14,10 @@ Spacing steps by 4 px.
 | Corners | 6, 8, 10 and 12 px |
 
 Cards use a border. Shadows are for things that float: menus, dialogs, popovers.
+
+## Floating layout (owner's request, 27 December)
+
+- The rail, top bar, dialogs, side panels and save bars float with a 0.75rem gap, a rounded edge and a soft shadow.
+- `--topbar-height` is the space the bar takes including its gaps. Sticky parts below it must use that token.
+- The save bar of a long form uses the `action-dock` class.
+- Side panels use `deck-start` or `deck-end`, so they slide from the correct edge in Arabic.

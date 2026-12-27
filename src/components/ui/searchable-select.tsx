@@ -104,7 +104,7 @@ export function SearchableSelect({
           align="start"
           sideOffset={4}
           aria-label={label}
-          className="z-50 w-[var(--radix-popover-trigger-width)] min-w-56 rounded-lg border border-border bg-surface-elevated p-2 shadow-lg"
+          className="floating-pop z-50 w-[var(--radix-popover-trigger-width)] min-w-56 rounded-xl border border-border bg-surface-elevated p-2 shadow-lg"
         >
           <Input
             type="search"

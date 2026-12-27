@@ -570,7 +570,7 @@ export function RecordForm({
       )}
       {footer}
       {!readOnly ? (
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/90 px-1 py-3 backdrop-blur">
+        <div className="action-dock flex flex-wrap items-center justify-end gap-2 px-3 py-2.5">
           {cancelAction()}
           {allowCreateAnother ? (
             <Button type="button" variant="outline" disabled={pending} onClick={() => void createAnother()}>

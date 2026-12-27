@@ -123,3 +123,141 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Side panels float inside the window and slide from their own edge, in both reading directions. */
+.deck-end {
+  --deck-from: 105%;
+}
+.deck-start {
+  --deck-from: -105%;
+}
+[dir="rtl"] .deck-end,
+.deck-end[dir="rtl"] {
+  --deck-from: -105%;
+}
+[dir="rtl"] .deck-start {
+  --deck-from: 105%;
+}
+
+/* The save bar of a long form, floating at the bottom of the window. */
+.action-dock {
+  position: sticky;
+  inset-block-end: var(--float-gap);
+  z-index: 20;
+  border: 1px solid var(--border);
+  border-radius: var(--float-radius);
+  background: var(--topbar);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* A greeting on midnight. It carries the dark tokens, so every control inside keeps its contrast. */
+.hero {
+  --muted: var(--hero-muted);
+  --surface: rgb(255 255 255 / 0.12);
+  --surface-muted: rgb(255 255 255 / 0.14);
+  --surface-sunken: rgb(2 8 26 / 0.5);
+  --control-border: rgb(198 212 236 / 0.42);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--float-radius);
+  background-color: var(--feature-panel-deep);
+  background-image: var(--hero-gradient);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+}
+/* The light drifts across once and rests: nothing keeps moving beside the work. */
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: -40% -20%;
+  background:
+    radial-gradient(28% 40% at 30% 45%, rgb(77 127 214 / 0.34), transparent 70%),
+    radial-gradient(22% 34% at 72% 40%, rgb(242 201 61 / 0.2), transparent 70%);
+  content: "";
+  animation: hero-drift 4.6s var(--ease-standard) both;
+}
+@keyframes hero-drift {
+  from {
+    transform: translate3d(-9%, 8%, 0) rotate(-7deg);
+    opacity: 0.2;
+  }
+}
+
+/* Pages settle in; the figures follow one after another. */
+#main > * {
+  animation: page-in 320ms var(--ease-standard);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.stat-card {
+  background-image: linear-gradient(160deg, var(--stat-tint), transparent 58%);
+  transition:
+    transform var(--motion-panel) var(--ease-standard),
+    box-shadow var(--motion-panel) ease,
+    border-color var(--motion-hover) ease;
+}
+:root {
+  --stat-tint: rgb(235 184 17 / 0.09);
+}
+.dark {
+  --stat-tint: rgb(77 127 214 / 0.13);
+}
+a.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.metric-strip a.stat-card:hover {
+  transform: none;
+}
+
+@media print {
+  .hero {
+    background: none;
+    box-shadow: none;
+  }
+  .hero,
+  .hero * {
+    color: #000;
+  }
+  .action-dock {
+    display: none;
+  }
+}
+
+/* Menus, popovers and tips grow out of the control that opened them. */
+.floating-pop {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, var(--radix-context-menu-content-transform-origin, top))
+  );
+}
+.floating-pop[data-state="open"] {
+  animation: var(--animate-pop-in);
+}
+.floating-pop[data-state="closed"] {
+  animation: var(--animate-pop-out);
+}
+.tooltip-pop {
+  background: var(--tip-gradient);
+  color: var(--tip-foreground);
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation: tip-in 260ms var(--ease-spring);
+}
+.tooltip-pop[data-state="closed"] {
+  animation: var(--animate-pop-out);
+}
+.tooltip-arrow {
+  fill: #0e1c47;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-2deg);
+  }
+}

@@ -447,3 +447,7 @@ Rehearsed locally in the same order as GitHub: translations, types, lint, 1,025 
 ### Interface redesign, first checkpoint (27 December, branch `ui-update`)
 
 Local test copy only. Passed: 1,025 unit tests, translations (5,973 keys), types, lint, 47 signed-in desktop journeys, 6 Arabic phone journeys and the page sweep for all 8 people. Ten reference screens have no sideways overflow from 320 to 3840 px in English and Arabic. Automated accessibility rules report one accepted finding on them; this is not a conformance claim. Database tests were not repeated because no database code changed. Details and open points: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.
+
+### Interface redesign, second round (28 December, branch `ui-update`)
+
+Local test copy only. Passed: 1,025 unit tests, types, lint, 47 signed-in desktop journeys and 3 Arabic phone journeys. Automated accessibility rules found nothing on the reference screens; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.

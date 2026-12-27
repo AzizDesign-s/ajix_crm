@@ -453,3 +453,7 @@ Ledger: 780 implemented of 882 (88.4%): 780 partly tested signed in, 0 not run; 
 ### Interface redesign, first checkpoint (27 December, branch `ui-update`)
 
 One shared design system and ten redesigned reference screens are ready for the owner's review. The other 123 pages use the shared parts but have not been redesigned. No feature status and no ledger entry changed: 780 of 882 implemented, 102 gaps. See `docs/ui-v3/`.
+
+### Interface redesign, second round (28 December, branch `ui-update`)
+
+Floating layout, gradients and motion are in the shared parts. No feature status and no ledger entry changed. Which sales problems are solved, partly solved or waiting is in `docs/ui-v3/25-CRM-PROBLEM-MAP.md`.

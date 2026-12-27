@@ -81,7 +81,8 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
-  --radius-xl: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 
   /* Cards sit on a border; shadows are kept for things that float. */
   --shadow-xs: 0 1px 1px hsl(var(--shadow-color) / 0.04);
@@ -89,9 +90,69 @@
   --shadow-md: 0 6px 16px -6px hsl(var(--shadow-color) / 0.16), 0 1px 3px hsl(var(--shadow-color) / 0.08);
   --shadow-lg: 0 18px 44px -12px hsl(var(--shadow-color) / 0.28), 0 3px 10px -3px hsl(var(--shadow-color) / 0.12);
 
+  /* Things that float free of the page: rail, top bar, dialogs, side panels, docks. */
+  --shadow-float: 0 14px 34px -16px hsl(var(--shadow-color) / 0.3), 0 2px 8px -3px hsl(var(--shadow-color) / 0.1);
+
   --ease-out-soft: var(--ease-standard);
   --animate-fade-in: fade-in var(--motion-menu) var(--ease-out-soft);
   --animate-slide-up: slide-up var(--motion-panel) var(--ease-out-soft);
+  --animate-fade-out: fade-out 140ms ease-in forwards;
+  --animate-dialog-in: dialog-in 300ms var(--ease-spring);
+  --animate-dialog-out: dialog-out 140ms ease-in forwards;
+  --animate-pop-in: pop-in 220ms var(--ease-spring);
+  --animate-pop-out: pop-out 110ms ease-in forwards;
+  --animate-deck-in: deck-in 380ms var(--ease-out-soft);
+  --animate-deck-out: deck-out 180ms ease-in forwards;
+  --animate-deck-up: deck-up 360ms var(--ease-out-soft);
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.95);
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  /* --deck-from points off the edge the panel lives on, so it also mirrors in Arabic. */
+  @keyframes deck-in {
+    from {
+      opacity: 0.4;
+      transform: translateX(var(--deck-from));
+    }
+  }
+  @keyframes deck-out {
+    to {
+      opacity: 0;
+      transform: translateX(var(--deck-from));
+    }
+  }
+  @keyframes deck-up {
+    from {
+      opacity: 0.4;
+      transform: translateY(105%);
+    }
+  }
 
   @keyframes fade-in {
     from {

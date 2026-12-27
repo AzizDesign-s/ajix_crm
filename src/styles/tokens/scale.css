@@ -7,7 +7,11 @@
 
   --sidebar-width: 16rem;
   --sidebar-width-collapsed: 4.25rem;
-  --topbar-height: 3.75rem;
+  /* Floating shell: the gap around the rail and top bar, and the height the bar takes with its gaps. */
+  --float-gap: 0.75rem;
+  --float-radius: 1.125rem;
+  --topbar-size: 3.5rem;
+  --topbar-height: 4.75rem;
   --page-gutter: 1rem;
   --content-form: 60rem;
   --content-max: 100rem;
@@ -17,6 +21,7 @@
   --motion-menu: 180ms;
   --motion-panel: 220ms;
   --motion-drawer: 260ms;
+  --ease-spring: cubic-bezier(0.3, 1.45, 0.5, 1);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (min-width: 40rem) {

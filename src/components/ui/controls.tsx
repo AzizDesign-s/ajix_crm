@@ -168,7 +168,7 @@ export function MultiSelect({
         <Popover.Content
           align="start"
           sideOffset={4}
-          className="z-50 max-h-72 w-[var(--radix-popover-trigger-width)] min-w-48 overflow-auto rounded-lg border border-border bg-surface-elevated p-1 shadow-lg"
+          className="floating-pop z-50 max-h-72 w-[var(--radix-popover-trigger-width)] min-w-48 overflow-auto rounded-xl border border-border bg-surface-elevated p-1 shadow-lg"
         >
           {options.map((o) => {
             const checked = value.includes(o.value);

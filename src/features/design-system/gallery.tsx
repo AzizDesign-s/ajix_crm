@@ -4,6 +4,7 @@ import { Building2, Mail, Moon, Plus, Search, Settings, Sun, Trash2, Users, Wall
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { AreaChartView, BarChartView } from "@/components/charts";
+import { Falcon } from "@/components/motion/falcon";
 import { Avatar, AvatarGroup } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ export function DesignSystemGallery({ locale }: { locale: string }) {
     ["charts", t("Charts", "المخططات")],
     ["feedback", t("Feedback and states", "الرسائل والحالات")],
     ["overlays", t("Overlays", "النوافذ")],
+    ["motion", t("Gradient and motion", "التدرجات والحركة")],
   ];
   return (
     <main id="main" className="mx-auto max-w-(--content-max) px-(--page-gutter) py-8">
@@ -566,6 +568,45 @@ export function DesignSystemGallery({ locale }: { locale: string }) {
                 },
               ]}
             />
+          </div>,
+        )}
+        {part(
+          "motion",
+          t("Gradient and motion", "التدرجات والحركة"),
+          t(
+            "Gradients mark the navigation, a home greeting and the main action. The falcon plays one short scene, then rests; point at it to see it again. Everything stands still when reduced motion is on.",
+            "التدرجات للتنقل وترحيب الصفحة الرئيسية والإجراء الرئيسي. يؤدي الصقر مشهدًا قصيرًا ثم يتوقف، ويعيده عند تمرير المؤشر. تتوقف كل الحركة عند تفعيل تقليل الحركة.",
+          ),
+          <div className="space-y-4">
+            <PageHeader
+              titleLevel={2}
+              hero
+              title={t("Good morning, Layla", "صباح الخير يا ليلى")}
+              description={t("Three follow-ups are due today.", "ثلاث متابعات مستحقة اليوم.")}
+              actions={
+                <Tooltip content={t("Opens today's list", "يفتح قائمة اليوم")}>
+                  <Button variant="outline">{t("See today", "عرض اليوم")}</Button>
+                </Tooltip>
+              }
+            />
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {(
+                [
+                  ["greet", t("Welcome", "ترحيب")],
+                  ["search", t("Nothing found", "لا نتائج")],
+                  ["alert", t("Something failed", "حدث خطأ")],
+                  ["done", t("Finished", "اكتمل")],
+                ] as const
+              ).map(([mood, label]) => (
+                <li
+                  key={mood}
+                  className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface p-4"
+                >
+                  <Falcon mood={mood} />
+                  <span className="text-13 text-muted">{label}</span>
+                </li>
+              ))}
+            </ul>
           </div>,
         )}
       </div>

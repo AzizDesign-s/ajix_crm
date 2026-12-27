@@ -253,7 +253,8 @@ export default async function DashboardPage({
             <DataRefreshButton />
           </>
         }
-        className="mb-1"
+        hero
+        className="mb-3"
       />
       <p className="mb-4 text-13 text-muted">
         {copy(visibility.scope)} · {t("scopeNote")}

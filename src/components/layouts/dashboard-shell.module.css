@@ -1,7 +1,8 @@
-/* One shell for Super Admin and organization workspaces: midnight rail, quiet top bar, open canvas. */
+/* One shell for Super Admin and organization workspaces: a midnight rail and a glass top bar that both float. */
 .chrome {
   display: flex;
   min-block-size: 100dvh;
+  background: var(--canvas-glow);
 }
 
 /* ---------------------------------- Rail ---------------------------------- */
@@ -21,16 +22,21 @@
   display: flex;
   flex-direction: column;
   color: var(--rail-text);
-  background: var(--rail);
+  background: var(--rail-gradient), var(--rail);
 }
 .sidebar {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--float-gap);
   display: none;
   flex-shrink: 0;
   inline-size: var(--sidebar-width);
-  block-size: 100dvh;
-  border-inline-end: 1px solid var(--rail-border);
+  block-size: calc(100dvh - 2 * var(--float-gap));
+  margin-block: var(--float-gap);
+  margin-inline-start: var(--float-gap);
+  overflow: hidden;
+  border: 1px solid var(--rail-border);
+  border-radius: var(--float-radius);
+  box-shadow: var(--shadow-float);
   transition: inline-size var(--motion-panel) var(--ease-standard);
 }
 .sidebar[data-collapsed="true"] {
@@ -54,13 +60,15 @@
   --ring: var(--rail-focus);
   color: var(--rail-foreground);
   background: var(--rail);
+  border-color: var(--rail-border);
 }
 
 .brand {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  block-size: var(--topbar-height);
+  block-size: var(--topbar-size);
+  margin-block-start: 0.25rem;
   padding-inline: 1.125rem;
 }
 .brandCompact {
@@ -177,8 +185,18 @@ button.navigationGroupHeading:hover {
   background: var(--rail-raised);
   color: var(--rail-foreground);
 }
+.navigationLink > * {
+  position: relative;
+}
+/* Slides between pages; the link's own colour and weight still mark the page without it. */
+.activePill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, rgb(235 184 17 / 0.24), rgb(235 184 17 / 0.06));
+  box-shadow: inset 0 0 0 1px rgb(246 212 105 / 0.2);
+}
 .navigationLink[aria-current="page"] {
-  background: var(--rail-active-surface);
   color: var(--rail-active);
   font-weight: 600;
 }
@@ -266,7 +284,7 @@ button.navigationGroupHeading:hover {
 .profileAvatar {
   --tw-ring-color: transparent;
   color: var(--action-fill-foreground);
-  background: var(--action-fill);
+  background: var(--action-gradient);
 }
 :is(.navigationLink, .navigationGroupHeading, .organizationSwitcher, .sidebarProfileLink):focus-visible {
   outline: 2px solid var(--rail-focus);
@@ -276,16 +294,53 @@ button.navigationGroupHeading:hover {
 /* --------------------------------- Top bar -------------------------------- */
 .topbar {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--float-gap);
   z-index: 30;
   display: flex;
-  block-size: var(--topbar-height);
+  block-size: var(--topbar-size);
+  margin: var(--float-gap) var(--page-gutter) 0;
   flex-shrink: 0;
   align-items: center;
   gap: 0.75rem;
-  padding-inline: var(--page-gutter);
-  border-block-end: 1px solid var(--topbar-border);
+  padding-inline: 0.75rem;
+}
+/* Content fades out behind the bar instead of showing in the gap above it. */
+.topbar::before {
+  position: absolute;
+  z-index: -2;
+  inset: calc(-1 * var(--float-gap)) calc(-1 * var(--page-gutter)) -0.5rem;
+  background: linear-gradient(var(--background) 62%, transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: reveal linear both;
+  animation-timeline: scroll();
+  animation-range: 0 3rem;
+}
+@supports not (animation-timeline: scroll()) {
+  .topbar::before {
+    opacity: 1;
+    animation: none;
+  }
+}
+@keyframes reveal {
+  to {
+    opacity: 1;
+  }
+}
+.topbar::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--topbar-border);
+  border-radius: var(--float-radius);
   background: var(--topbar);
+  box-shadow:
+    inset 0 1px 0 var(--float-edge),
+    var(--shadow-float);
+  content: "";
+  pointer-events: none;
+  backdrop-filter: blur(14px) saturate(1.4);
 }
 .contextLabel {
   min-inline-size: 0;
@@ -392,6 +447,10 @@ button.navigationGroupHeading:hover {
   line-height: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
+/* Drawn, not text: the button already says the exact number, and two different ones would confuse. */
+.unreadCount::before {
+  content: attr(data-count);
+}
 .notificationList {
   max-block-size: min(24rem, max(5rem, calc(var(--radix-popover-content-available-height, 75dvh) - 6rem)));
   overscroll-behavior: contain;
@@ -447,8 +506,7 @@ button.navigationGroupHeading:hover {
 /* --------------------------------- Content -------------------------------- */
 .sectionNav {
   padding-inline: var(--page-gutter);
-  border-block-end: 1px solid var(--topbar-border);
-  background: var(--topbar);
+  margin-block-start: 0.5rem;
 }
 .main {
   inline-size: 100%;
@@ -456,7 +514,7 @@ button.navigationGroupHeading:hover {
   min-inline-size: 0;
   flex: 1;
   margin-inline: auto;
-  padding: 1.5rem var(--page-gutter) 3rem;
+  padding: 1.25rem var(--page-gutter) 3rem;
 }
 .main:focus {
   outline: none;

@@ -1,4 +1,3 @@
-import { FileQuestion } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -9,7 +8,6 @@ export default async function NotFound() {
   return (
     <div className="flex min-h-[70dvh] items-center justify-center">
       <EmptyState
-        icon={<FileQuestion />}
         title={t("notFoundTitle")}
         body={t("notFoundBody")}
         action={

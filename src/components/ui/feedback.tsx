@@ -1,5 +1,6 @@
-import { AlertTriangle, CheckCircle2, Inbox, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import type { ReactNode } from "react";
+import { Falcon } from "@/components/motion/falcon";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className?: string }) {
@@ -59,9 +60,13 @@ export function EmptyState({
     );
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-surface-muted text-muted [&_svg]:size-5">
-        {icon ?? <Inbox />}
-      </div>
+      {icon ? (
+        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-surface-muted text-muted [&_svg]:size-5">
+          {icon}
+        </div>
+      ) : (
+        <Falcon mood="search" className="mb-3" />
+      )}
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       {body ? <p className="mt-1 max-w-md text-sm text-muted">{body}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
@@ -76,9 +81,7 @@ export function ErrorState({ title, body, action }: { title: string; body?: stri
       role="alert"
       data-feedback="error"
     >
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger">
-        <AlertTriangle className="size-6" />
-      </div>
+      <Falcon mood="alert" className="mb-3" />
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       {body ? <p className="mt-1 max-w-md text-sm text-muted">{body}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}

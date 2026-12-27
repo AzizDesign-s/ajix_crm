@@ -26,3 +26,13 @@ No pricing, permission, calculation, database or integration rule changed.
 ## Decisions wanted later
 
 One personalization centre, joining the two table engines, and the sign-in pages.
+
+## 28 December: direction approved, second round done
+
+The owner approved the direction and asked for a floating layout, gradients and animation. These are in the shared parts, so every page has them:
+
+- Floating rail, glass top bar, dialogs, side panels and save bars.
+- Gradients on the rail, home greeting, main action, tooltips and figures.
+- An animated falcon on the dashboards, My Day, empty lists, errors and a clean import.
+
+The other 123 pages still need their own redesign. The problem map for the CRM is in 25. New images: `screens/floating-*.png`; the before and after images show the first round.

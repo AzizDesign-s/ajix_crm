@@ -28,13 +28,14 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
+import * as m from "motion/react-m";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "@/components/theme-runtime";
 import { requestUnsavedNavigation } from "@/components/forms/unsaved-navigation-request";
 import { useRouter } from "next/navigation";
 import { NavigationProgress } from "./navigation-progress";
 import { navigateToDocumentLocale } from "@/i18n/document-locale";
-import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useId, useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { NavGroup } from "@/config/navigation";
 import { WORKSPACE_ENTRY } from "@/features/profile/workspace-landing-model";
@@ -126,6 +127,7 @@ function NavList({
   const order = useNavigationOrder(workspaceFavoriteScope, availableNav);
   const nav = order.nav;
   const favorites = useWorkspaceFavorites(workspaceFavoriteScope, nav);
+  const pill = useId();
   const [filter, setFilter] = useState("");
   const filtering = workspace && !collapsed && Boolean(filter.trim());
   const grouped = groupFavorites(nav, favorites.items);
@@ -141,7 +143,7 @@ function NavList({
       return isActive(item.href) && (!best || item.href.length > best.length) ? item.href : best;
     }, undefined);
   return (
-    <nav aria-label={t("mainMenu")} data-collapsed={collapsed} className={dashboardShell.navigation}>
+    <m.nav layoutScroll aria-label={t("mainMenu")} data-collapsed={collapsed} className={dashboardShell.navigation}>
       {workspace && !collapsed ? (
         <Input
           type="search"
@@ -183,7 +185,15 @@ function NavList({
                   aria-current={active ? "page" : undefined}
                   className={dashboardShell.navigationLink}
                 >
-                  <NavIcon name={item.icon} className="size-4 shrink-0" />
+                  {active ? (
+                    <m.span
+                      aria-hidden="true"
+                      layoutId={pill}
+                      className={dashboardShell.activePill}
+                      transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    />
+                  ) : null}
+                  <NavIcon name={item.icon} className="relative size-4 shrink-0" />
                   {collapsed ? (
                     <span className="sr-only">{t(item.labelKey)}</span>
                   ) : (
@@ -235,7 +245,7 @@ function NavList({
           </div>
         );
       })}
-    </nav>
+    </m.nav>
   );
 }
 
@@ -336,7 +346,9 @@ function NotificationCenter({
           className="relative"
         >
           <Bell aria-hidden="true" />
-          {unread > 0 ? <span className={dashboardShell.unreadCount}>{unread > 9 ? "9+" : unread}</span> : null}
+          {unread > 0 ? (
+            <span aria-hidden="true" data-count={unread > 9 ? "9+" : unread} className={dashboardShell.unreadCount} />
+          ) : null}
         </Button>
       }
     >
@@ -700,13 +712,14 @@ export function AppShell({
       >
         {tc("skipToContent")}
       </a>
-      <aside
+      <m.aside
+        layoutRoot
         data-collapsed={isCollapsed}
         style={!isCollapsed && sidebarWidth !== null ? { width: sidebarWidth } : undefined}
         className={dashboardShell.sidebar}
       >
         {sidebarContent(false)}
-      </aside>
+      </m.aside>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen} side="start" title={productName}>
         <div className={dashboardShell.drawer}>{sidebarContent(true)}</div>
       </Sheet>

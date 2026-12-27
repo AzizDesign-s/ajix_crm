@@ -194,6 +194,7 @@ export default async function MyDay({
   ];
   return (
     <OptimusCreateFrame
+      hero
       title={nav("myDay")}
       description={
         (name ? overview("greetingName", { greeting, name }) : greeting) +

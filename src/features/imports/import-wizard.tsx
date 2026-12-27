@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/badge";
+import { Falcon } from "@/components/motion/falcon";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/controls";
@@ -335,6 +336,7 @@ export function ImportWizard({
                 <p className="text-xs text-muted">{t("runCount", { done: progress.done, total: progress.total })}</p>
               </div>
             ) : null}
+            {result?.imported && !result.failed ? <Falcon mood="done" className="mx-auto" /> : null}
             {result ? (
               <Alert
                 tone={result.failed ? "warning" : "success"}

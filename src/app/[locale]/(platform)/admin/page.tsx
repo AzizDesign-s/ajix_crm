@@ -98,6 +98,7 @@ export default async function AdminDashboard({
           title={t("dashboardTitle")}
           description={t("dashboardSubtitle")}
           actions={<DashboardCustomizeButton locale={locale} />}
+          hero
           className="mb-0"
         />
         <section aria-label={copy.metrics} className={skin.group}>

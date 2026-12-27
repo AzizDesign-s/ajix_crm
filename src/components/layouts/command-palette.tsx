@@ -269,10 +269,10 @@ export function CommandPalette({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[3px] data-[state=open]:animate-fade-in" />
         <Dialog.Content
           {...returnFocus}
-          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up"
+          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-dialog-in"
         >
           <Dialog.Title className="sr-only">{searchLabel}</Dialog.Title>
           <Dialog.Description className="sr-only">{searchLabel}</Dialog.Description>

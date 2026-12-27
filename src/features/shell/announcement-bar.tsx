@@ -50,7 +50,7 @@ export function AnnouncementBar({
     <div
       role="status"
       className={cn(
-        "flex min-h-10 items-center gap-3 border-b px-(--page-gutter) text-13",
+        "mx-(--page-gutter) mt-(--float-gap) flex min-h-10 items-center gap-3 rounded-xl border px-4 text-13 shadow-xs",
         maintenance ? "border-warning/30 bg-warning-soft" : "border-border bg-surface",
       )}
     >

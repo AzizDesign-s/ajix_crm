@@ -22,3 +22,8 @@ Fixed in this phase: spoken names that did not contain the visible words (worksp
 - Review with a screen reader by a person.
 - Full keyboard walk-through by a person.
 - Any page outside the reference set.
+
+## Second round (27 December)
+
+- The bell's "9+" is now drawn, so its spoken name (the exact number) no longer conflicts with visible text.
+- Text on the banner gradient was measured on the bare banner at its lightest point: white 6.7:1 or more, secondary text 5.1:1 or more, a hovered button 4.7:1 or more.

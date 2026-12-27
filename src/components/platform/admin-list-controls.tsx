@@ -169,10 +169,10 @@ export function AdminListToolbar({
               </Button>
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[3px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
               <Dialog.Content
                 dir={ar ? "rtl" : "ltr"}
-                className="platform-list-filter fixed inset-y-0 end-0 z-50 flex w-full max-w-[460px] min-w-0 flex-col overflow-hidden border-s border-border bg-background shadow-2xl data-[state=open]:animate-fade-in motion-reduce:animate-none"
+                className="platform-list-filter deck-end fixed inset-y-(--float-gap) end-(--float-gap) z-50 flex w-[calc(100vw-2*var(--float-gap))] max-w-[460px] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-lg data-[state=closed]:animate-deck-out data-[state=open]:animate-deck-in"
               >
                 <header className="flex items-start gap-3 border-b border-border bg-surface p-4 sm:p-5">
                   <span aria-hidden="true" className="platform-list-filter-icon">

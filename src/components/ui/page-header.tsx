@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Falcon } from "@/components/motion/falcon";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export function PageHeader({
   count,
   titleLevel = 1,
   className,
+  hero,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -53,13 +55,27 @@ export function PageHeader({
   count?: string | number;
   titleLevel?: 1 | 2;
   className?: string;
+  /** The greeting of a home page: midnight gradient with the falcon. Never on a working list or form. */
+  hero?: boolean;
 }) {
   const Heading = titleLevel === 1 ? "h1" : "h2";
   return (
-    <header className={cn("mb-5", className)}>
+    <header
+      className={cn(
+        "mb-5",
+        hero && "hero dark flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:gap-x-5 sm:px-6 md:flex-nowrap",
+        className,
+      )}
+    >
+      {hero ? <Falcon className="-ms-1 size-16 sm:size-24" /> : null}
       {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-        <div className="min-w-0 md:min-w-64 md:flex-1">
+      <div
+        className={cn(
+          "flex flex-col gap-3 md:flex-row md:justify-between md:gap-6",
+          hero ? "contents" : "md:items-start",
+        )}
+      >
+        <div className={cn("min-w-0 md:min-w-64 md:flex-1", hero && "flex-1")}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Heading className="min-w-0 text-[1.5rem] leading-8 font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-page rtl:tracking-normal">
               {title}
@@ -70,7 +86,14 @@ export function PageHeader({
           {description ? <p className="mt-1 max-w-[70ch] text-sm text-muted">{description}</p> : null}
         </div>
         {actions ? (
-          <div className="flex flex-wrap items-center gap-2 md:max-w-[68%] md:justify-end">{actions}</div>
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2 md:max-w-[68%] md:justify-end",
+              hero && "max-w-full min-w-0 max-md:basis-full",
+            )}
+          >
+            {actions}
+          </div>
         ) : null}
       </div>
     </header>

@@ -44,11 +44,11 @@ export function Modal({
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <RDialog.Trigger asChild>{trigger}</RDialog.Trigger> : null}
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[3px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <RDialog.Content
           {...returnFocus}
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up",
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border bg-surface-elevated shadow-lg data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
             widths[size],
           )}
         >
@@ -104,19 +104,21 @@ export function Sheet({
   const t = useTranslations("common");
   const returnFocus = useReturnFocus();
   const position = {
-    end: "inset-y-0 end-0 h-full w-full max-w-md border-s",
-    start: "inset-y-0 start-0 h-full w-full max-w-xs border-e",
-    bottom: "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-2xl border-t",
+    end: "deck-end inset-y-(--float-gap) end-(--float-gap) w-[calc(100vw-2*var(--float-gap))] max-w-md data-[state=closed]:animate-deck-out data-[state=open]:animate-deck-in",
+    start:
+      "deck-start inset-y-(--float-gap) start-(--float-gap) w-[calc(100vw-2*var(--float-gap))] max-w-xs data-[state=closed]:animate-deck-out data-[state=open]:animate-deck-in",
+    bottom:
+      "inset-x-(--float-gap) bottom-(--float-gap) max-h-[85dvh] data-[state=closed]:animate-fade-out data-[state=open]:animate-deck-up",
   }[side];
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <RDialog.Trigger asChild>{trigger}</RDialog.Trigger> : null}
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
+        <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[3px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <RDialog.Content
           {...returnFocus}
           className={cn(
-            "fixed z-50 flex flex-col border-border bg-surface-elevated shadow-lg data-[state=open]:animate-fade-in",
+            "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-lg",
             position,
           )}
         >
@@ -221,7 +223,7 @@ export type MenuItem =
   | { type: "label"; label: string };
 
 const menuContentClass =
-  "z-50 min-w-48 overflow-hidden rounded-lg border border-border bg-surface-elevated p-1 text-sm shadow-lg data-[state=open]:animate-fade-in";
+  "floating-pop z-50 min-w-48 overflow-hidden rounded-xl border border-border bg-surface-elevated p-1.5 text-sm shadow-lg";
 const menuItemClass =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 min-h-9 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted";
 
@@ -355,12 +357,10 @@ export function Tooltip({
         <RTooltip.Content
           side={side}
           sideOffset={6}
-          className={cn(
-            "z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md",
-            className,
-          )}
+          className={cn("tooltip-pop z-50 max-w-xs rounded-lg px-3 py-2 text-xs font-medium shadow-lg", className)}
         >
           {content}
+          <RTooltip.Arrow className="tooltip-arrow" width={12} height={6} />
         </RTooltip.Content>
       </RTooltip.Portal>
     </RTooltip.Root>
@@ -394,7 +394,10 @@ export function Popover({
           aria-label={label}
           align={align}
           sideOffset={6}
-          className={cn("z-50 rounded-lg border border-border bg-surface-elevated p-3 shadow-lg", className)}
+          className={cn(
+            "floating-pop z-50 rounded-xl border border-border bg-surface-elevated p-3 shadow-lg",
+            className,
+          )}
         >
           {children}
         </RPopover.Content>
