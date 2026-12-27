@@ -1,0 +1,24 @@
+# Workflow execution provenance
+
+New queued executions copy the exact trigger, conditions, actions and run limit into a private snapshot. Execution history identifies whether a snapshot exists without exposing its payload. An unchanged, enabled workflow runs from its pinned snapshot; edits, disabled rules, unavailable modules and unversioned legacy queued rows are skipped. Previously failed rows are not automatically retried. Existing provider workers were not modified.
+
+Manual retry remains disabled. A safe implementation must authorize the current workspace manager, lock the execution and matching immutable definition, check the same live workflow and record scope, reject any external or unknown action, and prove the failed attempt rolled back its effects. It must use an atomic bounded attempt transition and an idempotency key for each allowed internal action, record the authorization/audit event, and test concurrent retries and configuration changes. Historical rows cannot be safely backfilled from current rule definitions.
+
+## Workspace timing drafts are inactive by default
+
+An MFA-verified workspace automation manager can save bounded daily or weekly timing drafts for internal-only rules, using the workspace time zone. The displayed timestamp is a **candidate time**, not a planned execution. Each draft pins a private version of the stored rule. Changes to the rule or time zone make the draft stale. A missing DST wall time is skipped; repeated times use the database's standard-time interpretation.
+
+The explicit **Preview matching tasks** action is read-only and applies only to a current saved revision of an internal-only `task.overdue` rule. It samples up to 200 oldest open/in-progress overdue tasks owned by the current authorized actor and returns up to 20 matching records. It uses the worker's condition evaluator on the task-specific owner, priority and type fields; hidden fields or unsupported conditions/events are rejected. This does not preview future records or guarantee that any action could execute. No provider is called and no execution is queued.
+
+## Personal overdue-task schedules
+
+The only supported live schedule is an explicit, MFA-verified opt-in for a Full workspace superuser, using the latest timing draft of an **inactive** `task.overdue` rule with exactly one notification action. There is at most one schedule per workspace. The activating actor is the only recipient; the app uses its own in-app notice text and ignores the rule's configured notification copy or recipients. It cannot call providers, execute any generic workflow action, or send email.
+
+A service-only maintenance function checks the pinned draft, exact live rule, time zone, verified factor, current Full administrator, workspace status, module entitlement and subscription before it evaluates the actor's own visible overdue tasks. It samples at most the 200 oldest tasks and uses the existing condition evaluator and a cap of 20 notices (or a lower pinned run limit). Locked records are skipped. An occurrence and each emitted task are claimed transactionally. Missed checks more than 30 minutes old are skipped, and the schedule expires after 30 days. Disable is explicit and audited. Configuration or authority loss revokes the schedule at the next check. Schedule storage is empty by default; no scheduler is provisioned by this change.
+
+General-purpose activation, arbitrary actions, shared recipients, outbound messages, deferred lifecycle events and retries are not available through timing drafts. They would require a separately approved target and authorization contract and idempotent action implementations.
+## Personal lead-assignment event notices
+
+A Full workspace administrator with verified MFA may enable personal in-app notices for newly assigned leads using an inactive `lead.assigned` workflow with exactly one Notify action. Supported condition fields are owner, priority and score. There is only one opt-in per workspace, it expires after 30 days, and it cannot overlap another active lead-assignment notifier. It remains off until explicitly activated. Activation and disable actions are audited.
+
+The lead owner-change trigger observes genuine new assignments only. It marks pending intermediate assignments stale and does not change lead data. The separate maintenance consumer accepts only the frozen rule, exact active owner and current subscription and module access; it does not execute generic workflow actions or reuse configured recipients or message text. Notices use fixed in-app copy and go only to the activating assignee. Task creation, email, external recipients and prior assignment backfill are not available. Pending effects expire after 30 minutes, and the lower of the pinned rule cap or 20 per hour applies. Event claim and notification commit together.

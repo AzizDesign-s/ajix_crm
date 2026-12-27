@@ -98,6 +98,8 @@ export default async function UsagePage({
     getTranslations("admin"),
   ]);
   const c = platformUsageCopy(locale);
+  const legacySeats = locale === "ar" ? "المقاعد النشطة / حد الخطة القديم" : "Active seats / legacy plan limit";
+  const legacyCap = locale === "ar" ? "حد المقاعد في الخطة القديمة" : "Legacy plan seat limit";
   const lp = usageListParams(sp);
   const historyWorkspace = usageWorkspaceId.safeParse(sp.workspace);
   const client = await createClient();
@@ -134,7 +136,7 @@ export default async function UsagePage({
   const columns = [
     { key: "workspace", label: c.workspace, required: true, className: "min-w-44" },
     { key: "subscription", label: c.currentPlan },
-    { key: "seats", label: c.seats },
+    { key: "seats", label: legacySeats },
     { key: "storage", label: c.storage },
     { key: "status", label: c.quotaStatus },
     { key: "action", label: ui.action },
@@ -181,7 +183,7 @@ export default async function UsagePage({
                 tc("status"),
                 c.currentPlan,
                 c.seats,
-                locale === "ar" ? "حد المقاعد" : "Seat limit",
+                legacyCap,
                 locale === "ar" ? "التخزين المستخدم (بايت)" : "Storage used (bytes)",
                 locale === "ar" ? "حد التخزين (بايت)" : "Storage limit (bytes)",
                 c.quotaStatus,
@@ -224,7 +226,7 @@ export default async function UsagePage({
                 <QuotaValue
                   used={row.active_seats}
                   max={row.seat_limit}
-                  label={c.seats}
+                  label={legacySeats}
                   format={(value) => number.format(value)}
                   percent={percent}
                   fallback={row.subscription_status ? c.quota : c.noPlan}
@@ -262,6 +264,11 @@ export default async function UsagePage({
                   <time dateTime={report.data.measured_at}>{date.format(new Date(report.data.measured_at))} UTC</time>
                 </p>
                 <p>{c.thresholds}</p>
+                <p>
+                  {locale === "ar"
+                    ? "يعرض هذا الجدول استخدام المقاعد النشطة مقابل حد الخطة القديم. افتح سجل مساحة العمل لرؤية السعة الفعلية والحجوزات."
+                    : "This directory compares active seats with the legacy plan limit. Open Workspace history for effective capacity, including reservations."}
+                </p>
               </div>
             </>
           }

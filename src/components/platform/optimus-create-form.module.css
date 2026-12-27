@@ -1,5 +1,6 @@
 .frame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 1.1rem;
   padding-block-end: 0.35rem;
@@ -42,12 +43,14 @@
 }
 .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 1rem;
   align-items: start;
 }
 .content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 1rem;
 }

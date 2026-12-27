@@ -2,7 +2,9 @@ import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-fram
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
+import { workspaceEditRevision } from "@/features/records/workspace-record-revision";
 import { saveCompany } from "@/features/contacts/actions";
+import { companyAddressAccess, companyAddressDefaults } from "@/features/contacts/company-addresses-model";
 import { companyFormSections } from "@/features/contacts/form";
 import { requirePermission } from "@/lib/auth/workspace";
 import { redactFields } from "@/lib/permissions";
@@ -17,17 +19,25 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ lo
   const supabase = await createClient();
   const { data: company } = await supabase
     .from("companies")
-    .select("*")
+    .select(
+      "name,legal_name,industry,segment,website,email,phone,size_range,annual_revenue,tax_registration_number,addresses,owner_id,description,updated_at",
+    )
     .eq("id", id)
+    .eq("organization_id", ctx.organization.id)
     .is("deleted_at", null)
+    .is("archived_at", null)
     .maybeSingle();
   if (!company) notFound();
-  const sections = await companyFormSections(ctx, locale);
+  const loadedRevision = workspaceEditRevision.safeParse(company.updated_at);
+  if (!loadedRevision.success) notFound();
+  const expectedUpdatedAt = loadedRevision.data;
+  const addressDefaults = companyAddressAccess(ctx) === "hidden" ? null : companyAddressDefaults(company.addresses);
+  const sections = await companyFormSections(ctx, locale, false, addressDefaults !== null);
   async function update(values: Record<string, unknown>) {
     "use server";
-    return saveCompany(values, id);
+    return saveCompany(values, id, expectedUpdatedAt);
   }
-  const address = ((company.addresses as { line1?: string; city?: string; country?: string }[]) ?? [])[0] ?? {};
+  const { updated_at: _loadedTimestamp, addresses: _addresses, ...standard } = company;
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
@@ -44,13 +54,12 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ lo
           schema="company"
           sections={sections}
           defaultValues={redactFields(ctx, "company", {
-            ...company,
-            address: address.line1 ?? "",
-            city: address.city ?? "",
-            country: address.country ?? "",
+            ...standard,
+            ...(addressDefaults ?? {}),
           })}
           action={update}
           submitLabel={tc("saveChanges")}
+          allowContinue
           redirectTo={`/app/companies/${id}`}
           cancelHref={`/app/companies/${id}`}
         />

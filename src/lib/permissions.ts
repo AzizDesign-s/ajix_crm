@@ -34,6 +34,7 @@ export type WorkspaceContext = {
       validity_days?: number;
       prefix?: string;
       default_terms?: string;
+      design?: unknown;
     };
   };
   subscription: {
@@ -100,7 +101,13 @@ export function fieldAccess(
   field: string,
 ): FieldAccess {
   if (ctx.role.is_superuser) return "edit";
-  return ctx.fieldPermissions.find((f) => f.entity === entity && f.field === field)?.access ?? "edit";
+  const canonical =
+    entity === "contact" && ["emails", "extra_emails", "email_normalized"].includes(field)
+      ? "email"
+      : entity === "contact" && ["phones", "extra_phones", "phone_normalized"].includes(field)
+        ? "phone"
+        : field;
+  return ctx.fieldPermissions.find((f) => f.entity === entity && f.field === canonical)?.access ?? "edit";
 }
 
 /** Removes hidden fields from a record before it is sent to the client. */
@@ -111,9 +118,22 @@ export function redactFields<T extends Record<string, unknown>>(
 ): T {
   if (ctx.role.is_superuser) return record;
   const copy: Record<string, unknown> = { ...record };
-  for (const rule of ctx.fieldPermissions) {
-    if (rule.entity === entity && rule.access === "hidden" && rule.field in copy) delete copy[rule.field];
+  const hidden = new Set(
+    ctx.fieldPermissions.filter((rule) => rule.entity === entity && rule.access === "hidden").map((rule) => rule.field),
+  );
+  // Derived table cells must not reveal values removed from the original record.
+  const addDerived = (inputs: string[], outputs: string[]) => {
+    if (inputs.some((field) => hidden.has(field))) for (const field of outputs) hidden.add(field);
+  };
+  if (entity === "lead" || entity === "contact") {
+    addDerived(["email", "phone"], ["contact"]);
+    addDerived(["email"], ["emails", "extra_emails", "email_normalized"]);
+    addDerived(["phone"], ["phones", "extra_phones", "phone_normalized"]);
+    addDerived(["full_name", "first_name", "last_name"], ["full_name", "first_name", "last_name"]);
   }
+  if (entity === "deal") addDerived(["value", "probability"], ["weighted", "weighted_value", "weighted_revenue"]);
+  addDerived(["owner_id"], ["owner_name"]);
+  for (const field of hidden) delete copy[field];
   return copy as T;
 }
 
@@ -126,7 +146,19 @@ export function stripReadOnlyFields<T extends Record<string, unknown>>(
   if (ctx.role.is_superuser) return payload;
   const copy: Record<string, unknown> = { ...payload };
   for (const rule of ctx.fieldPermissions) {
-    if (rule.entity === entity && rule.access !== "edit" && rule.field in copy) delete copy[rule.field];
+    if (rule.entity === entity && rule.access !== "edit") {
+      delete copy[rule.field];
+      if (entity === "contact") {
+        if (rule.field === "email") {
+          delete copy.emails;
+          delete copy.extra_emails;
+        }
+        if (rule.field === "phone") {
+          delete copy.phones;
+          delete copy.extra_phones;
+        }
+      }
+    }
   }
   return copy as Partial<T>;
 }

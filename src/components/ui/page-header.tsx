@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -6,9 +7,10 @@ import { cn } from "@/lib/utils";
 export type Crumb = { label: string; href?: string };
 
 export function Breadcrumb({ items }: { items: Crumb[] }) {
+  const t = useTranslations("sectionNav");
   if (items.length === 0) return null;
   return (
-    <nav aria-label="Breadcrumb" className="mb-2">
+    <nav aria-label={t("breadcrumb")} className="mb-2">
       <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
         {items.map((item, i) => (
           <li key={`${item.label}-${i}`} className="flex items-center gap-1">
@@ -91,27 +93,28 @@ export function LinkTabs({
   className?: string;
   itemClassName?: string;
 }) {
+  const t = useTranslations("sectionNav");
   return (
     <nav
       className={cn("mb-5 flex scrollbar-thin gap-1 overflow-x-auto border-b border-border", className)}
-      aria-label="Sections"
+      aria-label={t("sections")}
     >
-      {tabs.map((t) => (
+      {tabs.map((tab) => (
         <Link
-          key={t.key}
-          href={t.href}
-          aria-current={t.key === active ? "page" : undefined}
+          key={tab.key}
+          href={tab.href}
+          aria-current={tab.key === active ? "page" : undefined}
           className={cn(
             "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
-            t.key === active
+            tab.key === active
               ? "border-primary font-medium text-foreground"
               : "border-transparent text-muted hover:text-foreground",
             itemClassName,
           )}
         >
-          {t.label}
-          {t.count !== undefined ? (
-            <span className="rounded bg-surface-muted px-1.5 text-xs text-muted">{t.count}</span>
+          {tab.label}
+          {tab.count !== undefined ? (
+            <span className="rounded bg-surface-muted px-1.5 text-xs text-muted">{tab.count}</span>
           ) : null}
         </Link>
       ))}

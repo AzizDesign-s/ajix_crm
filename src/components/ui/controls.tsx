@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { Checkbox as RCheckbox, Popover, RadioGroup as RRadioGroup, Switch as RSwitch } from "radix-ui";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import { fieldClass } from "./input";
 
@@ -112,6 +112,12 @@ export function MultiSelect({
   onChange,
   placeholder,
   label,
+  disabled = false,
+  id,
+  triggerRef,
+  onBlur,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   name?: string;
   options: { value: string; label: string }[];
@@ -119,15 +125,30 @@ export function MultiSelect({
   onChange: (value: string[]) => void;
   placeholder: string;
   label: string;
+  disabled?: boolean;
+  id?: string;
+  triggerRef?: Ref<HTMLButtonElement>;
+  onBlur?: () => void;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   const selected = options.filter((o) => value.includes(o.value));
   return (
-    <Popover.Root>
+    <Popover.Root
+      onOpenChange={(open) => {
+        if (!open) onBlur?.();
+      }}
+    >
       <Popover.Trigger asChild>
         <button
           type="button"
           className={cn(fieldClass, "flex h-auto min-h-9 items-center justify-between gap-2 py-1.5 text-start")}
           aria-label={label}
+          id={id}
+          ref={triggerRef}
+          data-invalid={ariaInvalid ? true : undefined}
+          aria-describedby={ariaDescribedBy}
+          disabled={disabled}
         >
           <span className="flex flex-wrap gap-1">
             {selected.length === 0 ? <span className="text-subtle">{placeholder}</span> : null}
@@ -160,6 +181,7 @@ export function MultiSelect({
                   checked={checked}
                   onCheckedChange={(c) => onChange(c ? [...value, o.value] : value.filter((v) => v !== o.value))}
                   aria-label={o.label}
+                  disabled={disabled}
                 />
                 {o.label}
               </label>

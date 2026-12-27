@@ -97,6 +97,10 @@
 }
 
 @layer base {
+  /* Browsers never let a fieldset shrink below its longest line, which pushed forms off narrow screens. */
+  fieldset {
+    min-width: 0;
+  }
   * {
     border-color: var(--border);
   }

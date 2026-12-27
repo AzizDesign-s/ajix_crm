@@ -1,3 +1,4 @@
+import { CampaignPerformance } from "@/features/marketing/campaign-performance";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { workspaceListCopy } from "../workspace-marketing-automation-copy";
 import { getTranslations } from "next-intl/server";
@@ -9,13 +10,15 @@ import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { publicEnv } from "@/config/env";
 import { integrations } from "@/config/server-env";
 import { getCampaigns, memberOptions } from "@/features/crm/lookups";
+import { LeadIntakeHealth } from "@/features/marketing/lead-intake-health";
 import { saveCampaign, saveWebForm } from "@/features/marketing/actions";
+import { campaignOptions } from "@/features/marketing/campaign-lifecycle-model";
 import { CopyField, FormToggle, MetaConnectForm, MetaPageRow } from "@/features/marketing/components";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can, canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime, formatNumber } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("marketing");
@@ -34,15 +37,28 @@ export default async function MarketingPage({
   const ctx = await requirePermission("marketing.read");
   const t = await getTranslations("marketing");
   const tc = await getTranslations("common");
+  const intake = await getTranslations("marketingIntake");
+  const formSafety = await getTranslations("workspaceWebFormSafety");
+  const tn = await getTranslations("nav");
   const ti = await getTranslations("imports");
-  const requestedTab = first((await searchParams).tab);
+  const tp = await getTranslations("campaignPerformance");
+  const importStatus = (status: string) => {
+    const key = `history${status
+      .split("_")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join("")}` as "historyCompleted";
+    return ti.has(key) ? ti(key) : status.replace(/_/g, " ");
+  };
+  const query = await searchParams;
+  const requestedTab = first(query.tab);
   const tab = ["meta", "campaigns", "imports", "webhooks"].find((key) => key === requestedTab) ?? "forms";
   const orgId = ctx.organization.id;
   const tz = ctx.organization.timezone;
   const supabase = await createClient();
   const canManage = canWrite(ctx, "integrations.manage") && can(ctx, "integrations.manage");
-  const [owners, campaigns] = await Promise.all([memberOptions(orgId), getCampaigns(orgId)]);
-  const campaignOptions = campaigns.map((c) => ({ value: c.id, label: c.name }));
+  const [owners, campaigns] =
+    tab === "webhooks" || tab === "imports" ? [[], []] : await Promise.all([memberOptions(orgId), getCampaigns(orgId)]);
+  const campaignChoices = campaignOptions(campaigns);
   let body: React.ReactNode = null;
 
   if (tab === "forms") {
@@ -57,7 +73,7 @@ export default async function MarketingPage({
     }
     const endpoint = (key: string) => `${publicEnv.NEXT_PUBLIC_APP_URL}/api/public/forms/${key}`;
     body = (
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
           {formsError ? (
             <ErrorState title={ui.error} />
@@ -71,7 +87,7 @@ export default async function MarketingPage({
               <CardHeader
                 title={f.name}
                 description={`${t("submissions")}: ${f.submissions_count}`}
-                actions={<FormToggle id={f.id} active={f.is_active} disabled={!canManage} />}
+                actions={<FormToggle id={f.id} name={f.name} active={f.is_active} disabled={!canManage} />}
               />
               <CardBody className="space-y-3">
                 <div>
@@ -119,14 +135,14 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
                 title: t("newWebForm"),
                 fields: [
                   { name: "name", label: tc("name"), required: true, span: 2 },
-                  { name: "allowed_origins", label: t("allowedOrigins"), hint: "https://www.example.com", span: 2 },
+                  { name: "allowed_origins", label: t("allowedOrigins"), hint: formSafety("originsHint"), span: 2 },
                   { name: "default_owner_id", label: tc("owner"), type: "select", options: owners },
-                  { name: "campaign_id", label: t("campaigns"), type: "select", options: campaignOptions },
-                  { name: "success_message", label: tc("description"), required: true, span: 2 },
+                  { name: "campaign_id", label: t("campaigns"), type: "select", options: campaignChoices },
+                  { name: "success_message", label: t("successMessage"), required: true, span: 2 },
                 ],
               },
             ]}
-            defaultValues={{ success_message: "Thank you. We will contact you shortly.", default_owner_id: ctx.userId }}
+            defaultValues={{ success_message: t("successDefault"), default_owner_id: ctx.userId }}
             action={create}
             submitLabel={tc("create")}
           />
@@ -171,7 +187,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
             ))}
           </ul>
           {canManage && integrations.encryption ? (
-            <MetaConnectForm owners={owners} campaigns={campaignOptions} />
+            <MetaConnectForm owners={owners} campaigns={campaignChoices} />
           ) : null}
         </Card>
       </div>
@@ -181,40 +197,9 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       "use server";
       return saveCampaign(values);
     }
-    const { data: rows, error } = await supabase
-      .from("campaigns")
-      .select("id, name, channel, status, budget, currency, starts_on, ends_on, utm_campaign, leads(count)")
-      .eq("organization_id", orgId)
-      .order("created_at", { ascending: false });
     body = (
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-        {error ? (
-          <ErrorState title={ui.error} />
-        ) : (
-          <OptimusTable
-            id="workspace-marketing-campaigns"
-            columns={[
-              { key: "name", label: tc("name"), required: true },
-              { key: "channel", label: t("channel") },
-              { key: "utm", label: "UTM campaign" },
-              { key: "leads", label: ui.leads },
-              { key: "status", label: tc("status") },
-              { key: "budget", label: t("budget") },
-            ]}
-            labels={{ ...ui, empty: tc("noData") }}
-            rows={(rows ?? []).map((c) => ({
-              key: c.id,
-              cells: {
-                name: c.name,
-                channel: c.channel,
-                utm: c.utm_campaign ?? "-",
-                leads: formatNumber((c.leads as unknown as { count: number }[])?.[0]?.count ?? 0, locale),
-                status: <StatusBadge status={c.status} label={c.status} />,
-                budget: formatCurrency(c.budget, c.currency, locale),
-              },
-            }))}
-          />
-        )}
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <CampaignPerformance ctx={ctx} locale={locale} params={query} />
         {canWrite(ctx, "marketing.manage") ? (
           <RecordForm
             schema="campaign"
@@ -228,19 +213,24 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
                     label: t("channel"),
                     type: "select",
                     required: true,
-                    options: ["meta", "google", "email", "website", "event", "referral", "other"].map((c) => ({
-                      value: c,
-                      label: c,
-                    })),
+                    options: (["meta", "google", "email", "website", "event", "referral", "other"] as const).map(
+                      (c) => ({
+                        value: c,
+                        label: tp(`channels.${c}`),
+                      }),
+                    ),
                   },
                   {
                     name: "status",
                     label: tc("status"),
                     type: "select",
                     required: true,
-                    options: ["draft", "active", "paused", "completed"].map((c) => ({ value: c, label: c })),
+                    options: (["draft", "active", "paused", "completed"] as const).map((c) => ({
+                      value: c,
+                      label: tp(`statuses.${c}`),
+                    })),
                   },
-                  { name: "budget", label: t("budget"), type: "currency" },
+                  { name: "budget", label: t("budget"), type: "currency", currency: ctx.organization.currency },
                   { name: "utm_campaign", label: "utm_campaign" },
                   { name: "starts_on", label: tc("from"), type: "date" },
                   { name: "ends_on", label: tc("to"), type: "date" },
@@ -257,9 +247,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
   } else if (tab === "imports") {
     const { data: jobs, error } = await supabase
       .from("import_jobs")
-      .select(
-        "id, entity, file_name, status, total_rows, imported_rows, failed_rows, duplicate_rows, invalid_rows, created_at",
-      )
+      .select("id, entity, status, total_rows, imported_rows, failed_rows, duplicate_rows, invalid_rows, created_at")
       .eq("organization_id", orgId)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -267,10 +255,10 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       <ErrorState title={ui.error} />
     ) : (
       <OptimusTable
+        adjustable
         id="workspace-marketing-imports"
         columns={[
-          { key: "file", label: ui.file, required: true },
-          { key: "entity", label: ui.entity },
+          { key: "entity", label: ui.entity, required: true },
           { key: "time", label: ui.time },
           { key: "total", label: ui.total },
           { key: "imported", label: ui.imported },
@@ -283,8 +271,14 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
         rows={(jobs ?? []).map((j) => ({
           key: j.id,
           cells: {
-            file: j.file_name,
-            entity: j.entity,
+            entity:
+              j.entity === "lead"
+                ? tn("leads")
+                : j.entity === "contact"
+                  ? tn("contacts")
+                  : j.entity === "company"
+                    ? tn("companies")
+                    : tn("products"),
             time: formatDateTime(j.created_at, locale, tz),
             total: formatNumber(j.total_rows, locale),
             imported: formatNumber(j.imported_rows, locale),
@@ -301,7 +295,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
                         ? "failed"
                         : "queued"
                 }
-                label={j.status.replace(/_/g, " ")}
+                label={importStatus(j.status)}
               />
             ),
             actions: (
@@ -314,37 +308,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       />
     );
   } else {
-    const { data: events, error } = await supabase
-      .from("webhook_events")
-      .select("id, provider, event_id, status, signature_valid, error, received_at")
-      .eq("organization_id", orgId)
-      .order("received_at", { ascending: false })
-      .limit(100);
-    body = error ? (
-      <ErrorState title={ui.error} />
-    ) : (
-      <OptimusTable
-        id="workspace-marketing-webhook-events"
-        columns={[
-          { key: "event", label: ui.event, required: true },
-          { key: "provider", label: ui.provider },
-          { key: "status", label: tc("status") },
-          { key: "time", label: ui.time },
-          { key: "issue", label: ui.issue },
-        ]}
-        labels={{ ...ui, empty: tc("noData") }}
-        rows={(events ?? []).map((e) => ({
-          key: e.id,
-          cells: {
-            event: <bdi className="font-mono break-all">{e.event_id}</bdi>,
-            provider: e.provider,
-            status: <StatusBadge status={e.status} label={e.status} />,
-            time: formatDateTime(e.received_at, locale, tz),
-            issue: e.error ? <span className="max-w-72 break-words text-danger">{e.error}</span> : "-",
-          },
-        }))}
-      />
-    );
+    body = <LeadIntakeHealth ctx={ctx} locale={locale} params={query} />;
   }
 
   return (
@@ -357,7 +321,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
           { key: "meta", label: t("meta"), href: "/app/marketing?tab=meta" },
           { key: "campaigns", label: t("campaigns"), href: "/app/marketing?tab=campaigns" },
           { key: "imports", label: t("imports"), href: "/app/marketing?tab=imports" },
-          { key: "webhooks", label: t("webhookLogs"), href: "/app/marketing?tab=webhooks" },
+          { key: "webhooks", label: intake("title"), href: "/app/marketing?tab=webhooks" },
         ]}
       />
       {body}

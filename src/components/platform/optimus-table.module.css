@@ -315,3 +315,17 @@
     overflow-wrap: anywhere;
   }
 }
+
+.table .stickyActions {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  border-inline-start: 1px solid var(--border);
+  background: var(--surface);
+}
+.directory .table thead .stickyActions {
+  background: var(--surface);
+}
+.table tbody tr:is(:hover, :focus-within) .stickyActions {
+  background: var(--surface-muted);
+}

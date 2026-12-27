@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { Document, Font, Image as PdfImage, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 
 let registered = false;
-function registerFonts() {
+export function registerFonts() {
   if (registered) return;
   const dir = path.join(process.cwd(), "public", "fonts");
   Font.register({
@@ -38,7 +38,11 @@ export type PdfLine = {
 
 export type PdfDocumentData = {
   locale: "en" | "ar";
-  treatment?: "invoice";
+  treatment?: "invoice" | "quotation";
+  /** Quotation design choices. Other documents keep the standard look. */
+  accent?: string;
+  hideDiscount?: boolean;
+  signature?: { title: string; fields: string[] };
   title: string;
   number: string;
   status?: string;
@@ -88,13 +92,19 @@ const styles = StyleSheet.create({
 });
 
 function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
-  const invoice = data.treatment === "invoice";
-  const widths = invoice ? ["34%", "8%", "17%", "14%", "10%", "17%"] : ["40%", "10%", "15%", "10%", "10%", "15%"];
+  const invoice = data.treatment === "invoice" || data.treatment === "quotation";
+  const widths = data.hideDiscount
+    ? ["44%", "9%", "18%", "0%", "11%", "18%"]
+    : invoice
+      ? ["34%", "8%", "17%", "14%", "10%", "17%"]
+      : ["40%", "10%", "15%", "10%", "10%", "15%"];
+  const fill = data.accent ? { backgroundColor: data.accent } : {};
+  const ink = data.accent ? { color: data.accent } : {};
   const rtl = data.locale === "ar";
   const row = rtl ? "row-reverse" : "row";
   const align = rtl ? "right" : "left";
   const opposite = rtl ? "left" : "right";
-  const cols = [
+  const allCols = [
     { key: "name", label: data.headers.item, width: widths[0], align },
     { key: "quantity", label: data.headers.qty, width: widths[1], align: opposite },
     { key: "unitPrice", label: data.headers.unitPrice, width: widths[2], align: opposite },
@@ -102,6 +112,7 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
     { key: "tax", label: data.headers.tax, width: widths[4], align: opposite },
     { key: "total", label: data.headers.total, width: widths[5], align: opposite },
   ] as const;
+  const cols = allCols.filter((c) => !data.hideDiscount || c.key !== "discount");
 
   return (
     <Document
@@ -145,7 +156,7 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
             />
           </>
         ) : null}
-        <View style={invoice ? styles.invoiceBar : styles.bar} fixed />
+        <View style={[invoice ? styles.invoiceBar : styles.bar, fill]} fixed />
         <View style={{ flexDirection: row, justifyContent: "space-between", marginBottom: 24 }}>
           <View style={{ maxWidth: "55%" }}>
             <View style={{ flexDirection: row, alignItems: "center", gap: 9, marginBottom: invoice ? 7 : 0 }}>
@@ -161,7 +172,9 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
             ))}
           </View>
           <View>
-            <Text style={[invoice ? styles.invoiceTitle : styles.title, { textAlign: opposite }]}>{data.title}</Text>
+            <Text style={[invoice ? styles.invoiceTitle : styles.title, ink, { textAlign: opposite }]}>
+              {data.title}
+            </Text>
             <Text style={{ textAlign: opposite, fontWeight: 600 }}>{data.number}</Text>
             {data.status ? (
               <Text
@@ -219,6 +232,7 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
           style={[
             { flexDirection: row, backgroundColor: "#f1f5f9", borderRadius: 3 },
             invoice ? styles.invoiceHead : {},
+            fill,
           ]}
           fixed
         >
@@ -251,7 +265,9 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
               style={[styles.cell, { width: widths[1], textAlign: opposite }]}
             >{`${line.quantity} ${line.unit}`}</Text>
             <Text style={[styles.cell, { width: widths[2], textAlign: opposite }]}>{line.unitPrice}</Text>
-            <Text style={[styles.cell, { width: widths[3], textAlign: opposite }]}>{line.discount}</Text>
+            {data.hideDiscount ? null : (
+              <Text style={[styles.cell, { width: widths[3], textAlign: opposite }]}>{line.discount}</Text>
+            )}
             <Text style={[styles.cell, { width: widths[4], textAlign: opposite }]}>{line.tax}</Text>
             <Text style={[styles.cell, { width: widths[5], textAlign: opposite, fontWeight: 600 }]}>{line.total}</Text>
           </View>
@@ -267,7 +283,7 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
                   style={[
                     { flexDirection: row, justifyContent: "space-between", paddingVertical: 3 },
                     final
-                      ? styles.invoiceTotal
+                      ? { ...styles.invoiceTotal, ...fill }
                       : t.strong
                         ? { borderTopWidth: 1, borderTopColor: "#0f172a", marginTop: 4, paddingTop: 6 }
                         : {},
@@ -289,6 +305,19 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
               <Text style={[styles.muted, { textAlign: align }]}>{s.body}</Text>
             </View>
           ))}
+
+        {data.signature ? (
+          <View style={{ marginTop: 28 }} wrap={false}>
+            <Text style={[styles.sectionTitle, { textAlign: align }]}>{data.signature.title}</Text>
+            <View style={{ flexDirection: row, gap: 20, marginTop: 26 }}>
+              {data.signature.fields.map((label) => (
+                <View key={label} style={{ flex: 1, borderTopWidth: 0.5, borderTopColor: "#64748b", paddingTop: 4 }}>
+                  <Text style={[styles.muted, styles.small, { textAlign: align }]}>{label}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {!invoice ? (
           <View
@@ -317,11 +346,13 @@ function QuoteDoc({ data, logo }: { data: PdfDocumentData; logo?: Buffer }) {
 
 let invoiceLogo: Promise<Buffer> | undefined;
 
-export async function renderPdf(data: PdfDocumentData): Promise<Buffer> {
+export async function renderPdf(data: PdfDocumentData, quotationLogo?: Buffer): Promise<Buffer> {
   registerFonts();
   const logo =
     data.treatment === "invoice"
       ? await (invoiceLogo ??= readFile(path.join(process.cwd(), "public", "ajix-invoice-logo.png")))
-      : undefined;
+      : data.treatment === "quotation"
+        ? quotationLogo
+        : undefined;
   return renderToBuffer(<QuoteDoc data={data} logo={logo} />);
 }

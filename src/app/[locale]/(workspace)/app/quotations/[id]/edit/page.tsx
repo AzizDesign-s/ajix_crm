@@ -3,26 +3,57 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/feedback";
 import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { siteConfig } from "@/config/site";
+import { priceListAccess } from "@/features/products/price-list-model";
+import {
+  quotationContentVisible,
+  quotationPricingEditable,
+  quotationTitleEditable,
+} from "@/features/quotations/pdf-model";
+import { quotationInternalNote, quotationVersionPublicColumns } from "@/features/quotations/internal-note-model";
 import { QuotationBuilder, type BuilderItem } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
+import { fieldAccess } from "@/lib/permissions";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function EditQuotationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requirePermission("quotations.update", { write: true });
+  if (!quotationContentVisible(ctx) || !quotationPricingEditable(ctx)) notFound();
   const t = await getTranslations("quotations");
   const tn = await getTranslations("nav");
   const tc = await getTranslations("common");
   const supabase = await createClient();
-  const { data: q } = await supabase.from("quotations").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
-  if (!q) notFound();
-  const [{ data: version }, { data: items }, lookups] = await Promise.all([
-    supabase.from("quotation_versions").select("*").eq("id", q.current_version_id).maybeSingle(),
+  const { data: q } = await supabase
+    .from("quotations")
+    .select("*")
+    .eq("id", id)
+    .eq("organization_id", ctx.organization.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!q || !q.current_version_id) notFound();
+  const [{ data: version }, { data: items }, lookups, noteResult] = await Promise.all([
+    supabase
+      .from("quotation_versions")
+      .select(quotationVersionPublicColumns)
+      .eq("organization_id", ctx.organization.id)
+      .eq("quotation_id", id)
+      .eq("id", q.current_version_id)
+      .maybeSingle(),
     supabase.from("quotation_items").select("*").eq("version_id", q.current_version_id).order("sort_order"),
-    loadBuilderLookups(ctx.organization.id),
+    loadBuilderLookups(
+      ctx.organization.id,
+      fieldAccess(ctx, "quotation", "contact_id") === "hidden" ? null : q.contact_id,
+      fieldAccess(ctx, "quotation", "company_id") === "hidden" ? null : q.company_id,
+    ),
+    supabase.rpc("workspace_quotation_internal_note", {
+      p_org: ctx.organization.id,
+      p_quote: id,
+      p_version: q.current_version_id,
+    }),
   ]);
   if (!version) notFound();
+  const note = noteResult.error ? null : (quotationInternalNote.safeParse(noteResult.data).data ?? null);
   const editable = !version.is_locked && ["draft", "changes_requested"].includes(version.status);
   return (
     <div className="mx-auto max-w-6xl min-w-0 space-y-4">
@@ -39,7 +70,10 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
         <Alert tone="warning">{t("locked")}</Alert>
       ) : (
         <QuotationBuilder
+          priceListsAvailable={priceListAccess(ctx).view}
           quotationId={id}
+          titleReadOnly={!quotationTitleEditable(ctx)}
+          internalNotesAccess={note ? (note.canEdit ? "edit" : "read") : "hidden"}
           initial={{
             title: q.title,
             currency: q.currency,
@@ -50,7 +84,7 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
             valid_until: version.valid_until ?? "",
             terms: version.terms ?? "",
             customer_notes: version.customer_notes ?? "",
-            internal_notes: version.internal_notes ?? "",
+            internal_notes: note?.note ?? "",
             items: (items ?? []).map((i): BuilderItem => ({
               key: i.id,
               product_id: i.product_id,
@@ -60,6 +94,7 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
               quantity: String(Number(i.quantity)),
               unit: i.unit,
               unit_price: String(i.unit_price),
+              copiedPriceCurrency: i.product_id ? q.currency : undefined,
               discount_percent: String(Number(i.discount_percent)),
               tax_rate: String(Number(i.tax_rate)),
               tax_category: i.tax_category,

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
@@ -37,55 +37,85 @@ import {
   submitQuotationAction,
 } from "./actions";
 
+import { expireQuotationVersionAction } from "./expiry-action";
+
+import { quotationPdfHref } from "./pdf-model";
+import { QuotationCustomerLinkControl } from "./customer-link-control";
+import { SubmissionStatusPanel } from "@/features/communication/submission-status-panel";
+
 type Props = {
   id: string;
   number: string;
   internalStatus: string;
   customerStatus: string;
+  versionId: string;
+  versionLocked: boolean;
+  validityPassed: boolean;
+  validityKnown: boolean;
+  hasRevisionRequest: boolean;
   approvalRequired: boolean;
   canUpdate: boolean;
+  canEditPricing: boolean;
   canApprove: boolean;
   canSend: boolean;
   canCreate: boolean;
   isPreparer: boolean;
   contactEmail: string | null;
+  hasLinkedContact: boolean;
   organizationName: string;
+  workspaceId: string;
+  timezone: string;
   emailConfigured: boolean;
 };
 
 export function QuotationActions(p: Props) {
   const t = useTranslations("quotations");
   const tc = useTranslations("common");
+  const confirmText = useTranslations("confirmActions");
+  const discountApproval = useTranslations("quotationDiscountApproval");
   const locale = useLocale();
   const router = useRouter();
   const { run, pending } = useAction();
   const [decision, setDecision] = useState<"changes_requested" | "rejected" | null>(null);
   const [comment, setComment] = useState("");
   const [emailOpen, setEmailOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const duplicate = useTranslations("quotationDraftCopy");
+  const [expireOpen, setExpireOpen] = useState(false);
+  const expiry = useTranslations("quotationExpiry");
+  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [revisionNote, setRevisionNote] = useState("");
+  const responses = useTranslations("quotationResponseRecording");
 
   const editable = ["draft", "changes_requested"].includes(p.internalStatus);
   const approved = p.internalStatus === "approved";
   const canRevise =
-    p.canUpdate && !editable && p.internalStatus !== "pending_approval" && p.customerStatus !== "accepted";
+    p.canEditPricing &&
+    p.canUpdate &&
+    !editable &&
+    p.internalStatus !== "pending_approval" &&
+    p.customerStatus !== "accepted";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {editable && p.canUpdate ? (
         <>
-          <Link href={`/app/quotations/${p.id}/edit`} className={buttonClass("outline")}>
-            <Pencil />
-            {tc("edit")}
-          </Link>
+          {p.canEditPricing ? (
+            <Link href={`/app/quotations/${p.id}/edit`} className={buttonClass("outline")}>
+              <Pencil />
+              {tc("edit")}
+            </Link>
+          ) : null}
           <Button
             loading={pending}
             onClick={() =>
               void run(() => submitQuotationAction(p.id), {
-                successMessage: p.approvalRequired ? t("internal.pending_approval") : t("internal.approved"),
+                successMessage: tc("saved"),
               })
             }
           >
             <Send />
-            {p.approvalRequired ? t("submitForApproval") : t("finalize")}
+            {p.approvalRequired ? t("submitForApproval") : discountApproval("submit")}
           </Button>
         </>
       ) : null}
@@ -115,10 +145,12 @@ export function QuotationActions(p: Props) {
 
       {approved && p.canSend && ["not_sent", "sent"].includes(p.customerStatus) ? (
         <>
-          <Button onClick={() => setEmailOpen(true)}>
-            <Mail />
-            {t("sendEmail")}
-          </Button>
+          {p.versionLocked && !p.validityPassed && !p.hasRevisionRequest ? (
+            <Button onClick={() => setEmailOpen(true)}>
+              <Mail />
+              {t("sendEmail")}
+            </Button>
+          ) : null}
           {p.customerStatus === "not_sent" ? (
             <Button
               variant="outline"
@@ -132,14 +164,14 @@ export function QuotationActions(p: Props) {
         </>
       ) : null}
 
-      {p.customerStatus === "sent" && p.canUpdate ? (
+      {approved && p.versionLocked && p.customerStatus === "sent" && p.canUpdate ? (
         <>
           <Button
             variant="outline"
             className="text-success"
             loading={pending}
             onClick={() =>
-              void run(() => recordQuotationResponseAction(p.id, "accepted"), {
+              void run(() => recordQuotationResponseAction(p.id, p.versionId, "accepted"), {
                 successMessage: t("customer.accepted"),
               })
             }
@@ -152,7 +184,7 @@ export function QuotationActions(p: Props) {
             className="text-danger"
             loading={pending}
             onClick={() =>
-              void run(() => recordQuotationResponseAction(p.id, "declined"), {
+              void run(() => recordQuotationResponseAction(p.id, p.versionId, "declined"), {
                 successMessage: t("customer.declined"),
               })
             }
@@ -160,7 +192,53 @@ export function QuotationActions(p: Props) {
             <X />
             {t("recordDeclined")}
           </Button>
+          {!p.hasRevisionRequest ? (
+            <Button variant="outline" onClick={() => setRevisionOpen(true)}>
+              <MessageSquareWarning />
+              {responses("record")}
+            </Button>
+          ) : null}
         </>
+      ) : null}
+
+      {approved && p.versionLocked && p.customerStatus === "sent" && p.validityPassed && p.canUpdate ? (
+        <Button variant="outline" onClick={() => setExpireOpen(true)}>
+          {expiry("label")}
+        </Button>
+      ) : null}
+      <Modal
+        open={expireOpen}
+        onOpenChange={setExpireOpen}
+        title={expiry("label")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setExpireOpen(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              loading={pending}
+              onClick={() =>
+                void run(() => expireQuotationVersionAction(p.id, p.versionId), {
+                  successMessage: expiry("done"),
+                  onSuccess: () => setExpireOpen(false),
+                })
+              }
+            >
+              {tc("confirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">{expiry("description")}</p>
+      </Modal>
+
+      {approved && p.versionLocked && p.customerStatus === "sent" && p.canSend ? (
+        <QuotationCustomerLinkControl
+          quote={p.id}
+          version={p.versionId}
+          canIssue={p.validityKnown && !p.validityPassed}
+        />
       ) : null}
 
       {canRevise ? (
@@ -181,20 +259,28 @@ export function QuotationActions(p: Props) {
           {
             label: `${t("previewPdf")} (EN)`,
             icon: <FileDown />,
-            href: `/api/quotations/${p.id}/pdf?inline=1&locale=en`,
+            href: quotationPdfHref(p.id, p.versionId, "en", true),
+            newTab: true,
           },
-          { label: `${t("downloadPdf")} (EN)`, icon: <Download />, href: `/api/quotations/${p.id}/pdf?locale=en` },
-          { label: `${t("downloadPdf")} (العربية)`, icon: <Download />, href: `/api/quotations/${p.id}/pdf?locale=ar` },
+          {
+            label: `${t("previewPdf")} (العربية)`,
+            icon: <FileDown />,
+            href: quotationPdfHref(p.id, p.versionId, "ar", true),
+            newTab: true,
+          },
+          { label: `${t("downloadPdf")} (EN)`, icon: <Download />, href: quotationPdfHref(p.id, p.versionId, "en") },
+          {
+            label: `${t("downloadPdf")} (العربية)`,
+            icon: <Download />,
+            href: quotationPdfHref(p.id, p.versionId, "ar"),
+          },
           ...(p.canCreate
             ? [
                 { type: "separator" as const },
                 {
-                  label: t("duplicate"),
+                  label: duplicate("title"),
                   icon: <Copy />,
-                  onSelect: () =>
-                    void run(() => duplicateQuotationAction(p.id), {
-                      onSuccess: (r) => router.push(`/${locale}/app/quotations/${r.id}`),
-                    }),
+                  onSelect: () => setDuplicateOpen(true),
                 },
               ]
             : []),
@@ -205,7 +291,7 @@ export function QuotationActions(p: Props) {
                   icon: <Trash2 />,
                   destructive: true,
                   onSelect: () =>
-                    window.confirm(tc("areYouSure")) &&
+                    window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
                     void run(() => deleteQuotationAction(p.id), {
                       onSuccess: () => router.push(`/${locale}/app/quotations`),
                     }),
@@ -253,6 +339,67 @@ export function QuotationActions(p: Props) {
         </FormField>
       </Modal>
 
+      <Modal
+        open={revisionOpen}
+        onOpenChange={setRevisionOpen}
+        title={responses("record")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setRevisionOpen(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              loading={pending}
+              onClick={() =>
+                void run(() => recordQuotationResponseAction(p.id, p.versionId, "revision_requested", revisionNote), {
+                  successMessage: responses("recorded"),
+                  onSuccess: () => {
+                    setRevisionOpen(false);
+                    setRevisionNote("");
+                  },
+                })
+              }
+            >
+              {tc("confirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-4 text-sm text-muted">{responses("description")}</p>
+        <FormField label={responses("notes")}>
+          <Textarea maxLength={2000} rows={4} value={revisionNote} onChange={(e) => setRevisionNote(e.target.value)} />
+        </FormField>
+      </Modal>
+      <Modal
+        open={duplicateOpen}
+        onOpenChange={setDuplicateOpen}
+        size="sm"
+        title={duplicate("title")}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDuplicateOpen(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              loading={pending}
+              disabled={pending}
+              onClick={() =>
+                void run(() => duplicateQuotationAction(p.id, p.versionId), {
+                  onSuccess: (r) => {
+                    setDuplicateOpen(false);
+                    router.push(`/${locale}/app/quotations/${r.id}`);
+                  },
+                })
+              }
+            >
+              {duplicate("title")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">{duplicate("description")}</p>
+      </Modal>
       <EmailDialog open={emailOpen} onOpenChange={setEmailOpen} {...p} />
     </div>
   );
@@ -264,13 +411,18 @@ function EmailDialog({
   id,
   number,
   contactEmail,
+  hasLinkedContact,
+  versionId,
   organizationName,
+  workspaceId,
+  timezone,
   emailConfigured,
 }: Props & { open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useTranslations("quotations");
   const tc = useTranslations("common");
   const tcom = useTranslations("communication");
   const { run, pending } = useAction();
+  const submission = useRef<{ draft: string; id: string } | null>(null);
   return (
     <Modal
       open={open}
@@ -281,7 +433,12 @@ function EmailDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {tc("cancel")}
           </Button>
-          <Button type="submit" form="quote-email" loading={pending} disabled={!emailConfigured}>
+          <Button
+            type="submit"
+            form="quote-email"
+            loading={pending}
+            disabled={!emailConfigured || (hasLinkedContact && !contactEmail)}
+          >
             <Send />
             {tc("send")}
           </Button>
@@ -299,21 +456,41 @@ function EmailDialog({
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          void run(
-            () =>
-              emailQuotationAction(id, {
-                to: f.get("to"),
-                subject: f.get("subject"),
-                message: f.get("message"),
-                locale: f.get("locale"),
-              }),
-            { onSuccess: () => onOpenChange(false) },
-          );
+          const payload = {
+            to: f.get("to"),
+            subject: f.get("subject"),
+            message: f.get("message"),
+            locale: f.get("locale"),
+            versionId,
+            manual: !hasLinkedContact && f.get("confirmManual") === "on",
+          };
+          const fingerprint = JSON.stringify(payload);
+          if (submission.current?.draft !== fingerprint)
+            submission.current = { draft: fingerprint, id: crypto.randomUUID() };
+          const requestId = submission.current.id;
+          void run(() => emailQuotationAction(id, { ...payload, request_id: requestId }), {
+            successMessage: tcom("providerAccepted"),
+            onSuccess: () => {
+              submission.current = null;
+              onOpenChange(false);
+            },
+          });
         }}
       >
-        <FormField label={tcom("to")} required>
-          <Input name="to" type="email" defaultValue={contactEmail ?? ""} dir="ltr" />
+        <FormField
+          label={tcom("to")}
+          hint={hasLinkedContact ? t("emailLinkedRecipient") : t("emailUnlinkedRecipient")}
+          required
+        >
+          <Input name="to" type="email" defaultValue={contactEmail ?? ""} readOnly={hasLinkedContact} dir="ltr" />
         </FormField>
+        {hasLinkedContact && !contactEmail ? <Alert tone="warning">{t("emailRecipientUnavailable")}</Alert> : null}
+        {!hasLinkedContact ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="confirmManual" className="mt-1" required />
+            <span>{t("emailConfirmManual")}</span>
+          </label>
+        ) : null}
         <FormField label={tcom("subject")} required>
           <Input name="subject" defaultValue={`${t("title")} ${number} — ${organizationName}`} />
         </FormField>
@@ -337,6 +514,16 @@ function EmailDialog({
           />
         </FormField>
       </form>
+      <SubmissionStatusPanel
+        key={workspaceId + ":" + id + ":" + versionId + ":" + (contactEmail ?? "")}
+        scope="quotation"
+        workspaceId={workspaceId}
+        timezone={timezone}
+        quoteId={id}
+        versionId={versionId}
+        linkedAddress={contactEmail}
+        manual={!hasLinkedContact}
+      />
     </Modal>
   );
 }

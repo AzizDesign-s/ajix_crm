@@ -1,17 +1,16 @@
 "use client";
 
-import { Pencil, Star, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/overlay";
 import { deleteCompany, deleteContact } from "@/features/contacts/actions";
 import { deleteDeal } from "@/features/deals/actions";
-import { toggleFavorite } from "@/features/shell/actions";
+import { RecordFavoriteButton } from "./record-favorite-button";
+import { RecordCopyActions } from "./record-copy-actions";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 
 const DELETERS = { contact: deleteContact, company: deleteCompany, deal: deleteDeal } as const;
 const LIST_PATH = { contact: "/app/contacts", company: "/app/companies", deal: "/app/deals" } as const;
@@ -32,28 +31,14 @@ export function RecordHeaderActions({
   favorite: boolean;
 }) {
   const tc = useTranslations("common");
-  const tn = useTranslations("nav");
+  const confirmText = useTranslations("confirmActions");
   const locale = useLocale();
   const router = useRouter();
   const { run } = useAction();
-  const [fav, setFav] = useState(favorite);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="outline"
-        size="icon"
-        aria-pressed={fav}
-        aria-label={tn("favorites")}
-        title={tn("favorites")}
-        onClick={() =>
-          void run(() => toggleFavorite(entity, id), {
-            onSuccess: (v) => setFav(Boolean(v)),
-            successMessage: tn("favorites"),
-          })
-        }
-      >
-        <Star className={cn(fav && "fill-warning text-warning")} />
-      </Button>
+      <RecordFavoriteButton kind={entity} id={id} initial={favorite} />
+      <RecordCopyActions key={id} kind={entity} id={id} />
       {canEdit ? (
         <Link href={editHref} className={buttonClass("outline")}>
           <Pencil />
@@ -68,7 +53,7 @@ export function RecordHeaderActions({
             </Button>
           }
           title={tc("areYouSure")}
-          body={tc("cannotUndo")}
+          body={confirmText("record.body")}
           confirmLabel={tc("delete")}
           cancelLabel={tc("cancel")}
           destructive

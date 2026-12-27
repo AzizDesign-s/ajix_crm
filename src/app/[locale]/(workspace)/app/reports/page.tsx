@@ -1,4 +1,21 @@
+import {
+  builderCopy,
+  builderPath,
+  canShowQuotationApprovalBuilder,
+  canShowDirectoryBuilder,
+} from "@/features/reports/workspace-custom-report-builder-model";
+import { TeamSalesTargetPanel } from "@/features/reports/team-sales-target-panel";
+import { canSeeWorkspaceForecast } from "@/features/reports/currency-forecast-model";
+import { FiscalSalesTargetPanel } from "@/features/reports/fiscal-sales-target-panel";
+import { MonthlySalesTargetPanel } from "@/features/reports/monthly-sales-target-panel";
 import { Download } from "lucide-react";
+import { reportValueNames } from "@/features/reports/report-value-names";
+import {
+  leadSourceFieldsVisible,
+  reportFieldsAllowed,
+  reportUsesLeadSourceFilter,
+  reportUsesPipelineFilter,
+} from "@/features/reports/field-visibility";
 import { getTranslations } from "next-intl/server";
 import { BarChartView, DonutChartView } from "@/components/charts";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
@@ -6,30 +23,40 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, ChartCard } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
-import { getLeadSources, getPipelines, localizedName, memberOptions } from "@/features/crm/lookups";
-import { ReportFilters, SavedViews, SaveViewButton } from "@/features/reports/components";
+import { getLeadSources, getLeadStatuses, getAllPipelines, localizedName, memberOptions } from "@/features/crm/lookups";
+import { ReportFilters } from "@/features/reports/components";
+import { WORKSPACE_REPORTS as REPORTS } from "@/features/reports/workspace-saved-report-model";
+import { reportHasDateRange, workspaceReportRange } from "@/features/reports/workspace-report-range-model";
+import { WorkspaceReportDatePicker } from "@/features/reports/workspace-report-date-picker";
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
+import { ReportComparisonCard } from "@/features/reports/report-comparison-card";
+import { compareReportRows, previousReportPeriod } from "@/features/reports/workspace-report-comparison-model";
+import { reportRowHref } from "@/features/reports/workspace-report-drilldown";
+import { WorkspaceReportReminders } from "@/features/reports/workspace-report-reminders";
+import { WorkspaceSharedReports } from "@/features/reports/workspace-shared-reports";
+import { WorkspaceSavedReports } from "@/features/reports/workspace-saved-reports";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { buildQueryString, first, rangeFromParams, type SearchParams } from "@/lib/list-params";
-import { can } from "@/lib/permissions";
+import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
+import { can, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
 
-const REPORTS = [
-  "leads_by_status",
-  "lead_sources",
-  "conversion",
-  "pipeline",
-  "won_lost",
-  "sales_performance",
-  "forecast",
-  "quotations",
-  "activities",
-  "team_performance",
-] as const;
 type ReportKey = (typeof REPORTS)[number];
 
-const CURRENCY_COLUMNS = new Set(["value", "weighted_value", "won_value"]);
+const CURRENCY_COLUMNS = new Set(["value", "weighted_value", "won_value", "accepted_value"]);
+const MONTHLY = new Set<ReportKey>(["conversion", "revenue_by_month"]);
+/** Long name lists read better as horizontal bars; the table below still shows every row. */
+const RANKED = new Set<ReportKey>([
+  "customer_value",
+  "companies_by_industry",
+  "product_performance",
+  "campaign_performance",
+  "department_performance",
+  "branch_performance",
+  "employee_workload",
+]);
+const CHART_ROWS = 15;
 
 export async function generateMetadata() {
   const t = await getTranslations("reports");
@@ -46,51 +73,120 @@ export default async function ReportsPage({
   const { locale } = await params;
   const ctx = await requirePermission("reports.read");
   const t = await getTranslations("reports");
+  const tc = await getTranslations("common");
+  const tx = await getTranslations("reportExtras");
+  const td = await getTranslations("metricDefinitions");
+  const forecast = await getTranslations("workspaceForecast");
+  const timing = await getTranslations("pipelineStageTiming");
   const sp = await searchParams;
   const report = (REPORTS.find((r) => r === first(sp.report)) ?? "leads_by_status") as ReportKey;
-  const { from, to } = rangeFromParams(sp, 90);
+  const period = workspaceReportRange(sp, report);
+  const dateScoped = reportHasDateRange(report);
+  const ar = locale === "ar";
   const filters = Object.fromEntries(
-    ["owner_id", "pipeline_id", "source_id"]
+    ["owner_id", "pipeline_id", ...(reportUsesLeadSourceFilter(report) ? ["source_id"] : [])]
       .map((k) => [k, first(sp[k.replace("_id", "")]) ?? null])
       .filter(([, v]) => v && /^[0-9a-f-]{36}$/.test(v)),
   );
+  const allowed = reportFieldsAllowed(ctx, report, Boolean(filters.owner_id), Boolean(filters.source_id));
+  const sourceVisible = leadSourceFieldsVisible(ctx);
+  const showSource = sourceVisible && reportUsesLeadSourceFilter(report);
+  const blockedSourceFilter = Boolean(filters.source_id) && reportUsesLeadSourceFilter(report) && !sourceVisible;
+  const showOwner = reportFieldsAllowed(ctx, report, true);
   const supabase = await createClient();
   const orgId = ctx.organization.id;
-  const [{ data, error }, owners, pipelines, sources, { data: views }] = await Promise.all([
-    supabase.rpc("crm_report", {
-      p_org: orgId,
-      p_report: report,
-      p_from: from.toISOString(),
-      p_to: to.toISOString(),
-      p_filters: filters,
-    }),
+  const loadReportDefinitions = async () => {
+    const current = await supabase.rpc("workspace_saved_report_definitions", { p_org: orgId });
+    if (!current.error || !["PGRST202", "42883"].includes(current.error.code))
+      return { ...current, custom: !current.error };
+    const legacy = await supabase.rpc("workspace_saved_reports", { p_org: orgId });
+    return { ...legacy, custom: false };
+  };
+  const comparing = first(sp.compare) === "previous" && dateScoped && allowed && Boolean(period);
+  const earlier = comparing && period ? previousReportPeriod(period) : null;
+  const leadLinks = can(ctx, "leads.read") && !needsSafeDirectory(ctx);
+  const [{ data, error }, owners, pipelines, sources, savedReports, before, statuses, reminders] = await Promise.all([
+    allowed && period
+      ? supabase.rpc("crm_report", {
+          p_org: orgId,
+          p_report: report,
+          p_from: period.from,
+          p_to: period.to,
+          p_filters: filters,
+        })
+      : Promise.resolve({ data: null, error: { message: "Restricted report" } }),
     memberOptions(orgId),
-    getPipelines(orgId),
-    getLeadSources(orgId),
-    supabase
-      .from("saved_views")
-      .select("id, name, query")
-      .eq("organization_id", orgId)
-      .eq("entity", "report")
-      .order("created_at"),
+    getAllPipelines(orgId),
+    sourceVisible ? getLeadSources(orgId) : Promise.resolve([]),
+    loadReportDefinitions(),
+    earlier
+      ? supabase.rpc("crm_report", {
+          p_org: orgId,
+          p_report: report,
+          p_from: earlier.from,
+          p_to: earlier.to,
+          p_filters: filters,
+        })
+      : Promise.resolve(null),
+    leadLinks && report === "leads_by_status" ? getLeadStatuses(orgId) : Promise.resolve([]),
+    supabase.rpc("workspace_report_reminders", { p_org: orgId, p_operation: "list" }),
   ]);
   const rows = ((data as { rows: Record<string, string | number | null>[] } | null)?.rows ?? []) as Record<
     string,
     string | number | null
   >[];
-  const columns = rows[0] ? Object.keys(rows[0]).filter((k) => !["sort_order"].includes(k)) : [];
-  const numeric = columns.filter(
+  const keys = rows[0] ? Object.keys(rows[0]).filter((k) => k !== "sort_order") : [];
+  const numeric = keys.filter(
     (c) =>
       c !== "label" &&
       rows.some((r) => typeof r[c] === "number" || (typeof r[c] === "string" && /^-?\d+(\.\d+)?$/.test(String(r[c])))),
   );
+  // Names come before figures. Some reports are described by two statuses instead of one name.
+  const described = keys
+    .filter((c) => !numeric.includes(c))
+    .sort((a, b) => Number(b === "label") - Number(a === "label"));
+  const columns = [...described, ...numeric];
   const chartKey = numeric.find((c) => CURRENCY_COLUMNS.has(c)) ?? numeric[0];
-  const labelKey = columns.includes("label") ? "label" : columns[0];
+  const valueName = await reportValueNames(report, orgId, locale);
+  const rowName = (r: (typeof rows)[number]) =>
+    (keys.includes("label") ? ["label"] : described)
+      .flatMap((c) => (r[c] === null || r[c] === undefined ? [] : [valueName(c, String(r[c]))]))
+      .join(" · ") || "—";
   const chartData = rows.map((r) => ({
     ...r,
     [chartKey ?? "x"]: Number(r[chartKey ?? "x"] ?? 0),
-    label: String(r[labelKey ?? "label"] ?? r.internal_status ?? "—"),
+    label: rowName(r),
   }));
+  const comparison =
+    earlier && chartKey && before && !before.error
+      ? compareReportRows(rows, (before.data as { rows: typeof rows } | null)?.rows ?? [], numeric, chartKey)
+      : null;
+  // Months never match between two periods, so only the totals are compared for them.
+  const rowComparison = MONTHLY.has(report) ? null : comparison;
+  const linkPipeline =
+    pipelines.find((p) => (filters.pipeline_id ? p.id === filters.pipeline_id : p.is_default)) ?? undefined;
+  const links = rows.map((row) =>
+    period
+      ? reportRowHref(row, {
+          report,
+          period,
+          filters,
+          lists: {
+            leads: leadLinks,
+            deals: can(ctx, "deals.read") && !needsSafeDirectory(ctx),
+            quotations: can(ctx, "quotations.read"),
+            activities: can(ctx, "activities.read"),
+          },
+          leadDates: fieldAccess(ctx, "lead", "created_at") !== "hidden",
+          statuses,
+          sources,
+          owners: owners.map((o) => ({ id: o.value, name: o.label })),
+          pipeline: linkPipeline && { id: linkPipeline.id, stages: linkPipeline.stages },
+        })
+      : null,
+  );
+  const columnLabel = (column: string) =>
+    tx.has(`column.${column}`) ? tx(`column.${column}` as "column.label") : column.replace(/_/g, " ");
   const fmt = (col: string, v: unknown) =>
     v === null || v === undefined
       ? "—"
@@ -98,7 +194,7 @@ export default async function ReportsPage({
         ? formatCurrency(Number(v), ctx.organization.currency, locale)
         : typeof v === "number" || /^-?\d+(\.\d+)?$/.test(String(v))
           ? formatNumber(Number(v), locale)
-          : String(v);
+          : valueName(col, String(v));
 
   return (
     <>
@@ -109,27 +205,121 @@ export default async function ReportsPage({
         description={t("subtitle")}
         actions={
           <>
-            <DateRangeFilter />
-            <SaveViewButton entity="report" viewType="report" />
-            {can(ctx, "reports.export") ? (
-              <a href={`/api/reports/${report}${buildQueryString(sp, {})}`} className={buttonClass("outline", "sm")}>
-                <Download />
-                {t("exportCsv")}
-              </a>
+            {can(ctx, "leads.read") ||
+            can(ctx, "activities.read") ||
+            can(ctx, "deals.read") ||
+            canShowQuotationApprovalBuilder(ctx) ||
+            canShowDirectoryBuilder(ctx, "contacts") ||
+            canShowDirectoryBuilder(ctx, "companies") ? (
+              <Link href={builderPath} className={buttonClass("outline", "sm")}>
+                {builderCopy(locale).title}
+              </Link>
+            ) : null}
+            {dateScoped ? (
+              <>
+                <DateRangeFilter />
+                <WorkspaceReportDatePicker
+                  key={period?.kind === "custom" ? period.from + period.to : report}
+                  report={report}
+                  initialFrom={period?.kind === "custom" ? period.startDate : undefined}
+                  initialTo={period?.kind === "custom" ? period.endDate : undefined}
+                />
+              </>
+            ) : null}
+            {dateScoped && allowed && period ? (
+              <Link
+                href={"/app/reports" + buildQueryString(sp, { compare: comparing ? null : "previous" })}
+                className={buttonClass(comparing ? "primary" : "outline", "sm")}
+              >
+                {tx(comparing ? "stopComparing" : "compare")}
+              </Link>
+            ) : null}
+            <Link href="/app/reports/goals" className={buttonClass("outline", "sm")}>
+              {tx("goals")}
+            </Link>
+            {can(ctx, "deals.read") ? (
+              <Link href="/app/reports/aging" className={buttonClass("outline", "sm")}>
+                {timing("title")}
+              </Link>
+            ) : null}
+            {canSeeWorkspaceForecast(ctx) ? (
+              <Link href="/app/reports/forecast" className={buttonClass("outline", "sm")}>
+                {forecast("title")}
+              </Link>
+            ) : null}
+            {allowed && period && can(ctx, "reports.export") ? (
+              <>
+                {(["csv", "xlsx", "pdf"] as const).map((format) => (
+                  <a
+                    key={format}
+                    href={`/api/reports/${report}${buildQueryString(sp, { format, lang: locale })}`}
+                    className={buttonClass("outline", "sm")}
+                  >
+                    <Download />
+                    {format === "csv" ? t("exportCsv") : tx(format)}
+                  </a>
+                ))}
+              </>
             ) : null}
           </>
         }
       />
+      {period?.kind === "custom" ? (
+        <p className="mb-3 text-sm text-muted">
+          {ar ? "الفترة المحددة بالتوقيت العالمي:" : "Selected reporting dates (UTC):"}{" "}
+          <bdi>
+            {period.startDate} – {period.endDate}
+          </bdi>
+        </p>
+      ) : !dateScoped && period ? (
+        <p className="mb-3 text-sm text-muted">
+          {ar ? "هذه لقطة حالية لا تخضع لنطاق زمني." : "This is a current snapshot, not filtered by date."}
+        </p>
+      ) : null}
+      {allowed && period && report === "sales_performance" ? (
+        <>
+          <MonthlySalesTargetPanel orgId={orgId} locale={locale} />
+          <FiscalSalesTargetPanel orgId={orgId} locale={locale} />
+          <TeamSalesTargetPanel org={orgId} locale={locale} />
+          <TeamSalesTargetPanel org={orgId} locale={locale} kind="department" />
+          <TeamSalesTargetPanel org={orgId} locale={locale} kind="branch" />
+        </>
+      ) : null}
       <Card className="mb-4 min-w-0">
         <CardBody className="space-y-3">
-          <SavedViews
-            views={(views ?? []) as { id: string; name: string; query: Record<string, string> }[]}
-            basePath="/app/reports"
+          <WorkspaceSavedReports
+            report={report}
+            days={period?.kind === "rolling" ? period.days : null}
+            customDates={period?.kind === "custom" ? { from: period.startDate, to: period.endDate } : undefined}
+            customAvailable={savedReports.custom}
+            views={savedReports.data ?? []}
+            available={!savedReports.error}
+            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
+          />
+          <WorkspaceSharedReports
+            org={orgId}
+            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
+            current={
+              !allowed || !period
+                ? undefined
+                : period.kind === "custom"
+                  ? { report, from: period.startDate, to: period.endDate }
+                  : { report, days: period.days }
+            }
+          />
+          <WorkspaceReportReminders
+            report={report}
+            days={allowed && period?.kind === "rolling" ? period.days : null}
+            reminders={reminders.error ? null : reminders.data}
+            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
           />
           <ReportFilters
-            owners={owners}
+            showPipeline={reportUsesPipelineFilter(report)}
+            owners={showOwner ? owners : []}
+            showOwner={showOwner}
             pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))}
-            sources={sources.map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
+            showSource={showSource}
+            sources={(showSource ? sources : []).map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
           />
         </CardBody>
       </Card>
@@ -138,10 +328,10 @@ export default async function ReportsPage({
           aria-label={t("title")}
           className="flex min-w-0 flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-2 xl:flex-col xl:self-start"
         >
-          {REPORTS.map((r) => (
+          {REPORTS.filter((r) => reportFieldsAllowed(ctx, r)).map((r) => (
             <Link
               key={r}
-              href={`/app/reports${buildQueryString(sp, { report: r })}`}
+              href={`/app/reports${buildQueryString(sp, { report: r, owner: reportFieldsAllowed(ctx, r, true) ? (first(sp.owner) ?? null) : null, source: sourceVisible && reportUsesLeadSourceFilter(r) ? (first(sp.source) ?? null) : null, ...(!reportHasDateRange(r) ? { range: null, from: null, to: null } : {}) })}`}
               aria-current={r === report ? "page" : undefined}
               className={cn(
                 "min-h-10 rounded-md px-3 py-2 text-sm break-words",
@@ -155,11 +345,44 @@ export default async function ReportsPage({
           ))}
         </nav>
         <div className="min-w-0 space-y-4">
+          {allowed ? (
+            <p className="text-sm text-muted">
+              {td(`reports.${report}`)}{" "}
+              <Link href="/app/reports/definitions" className="text-primary hover:underline">
+                {td("all")}
+              </Link>
+            </p>
+          ) : null}
           {error ? (
             <Card>
               <ErrorState
                 title={t(report)}
-                body={locale === "ar" ? "تعذّر تحميل التقرير." : "Could not load this report."}
+                body={
+                  !allowed
+                    ? t("restrictedReport")
+                    : !period
+                      ? ar
+                        ? "اختر نطاق تواريخ صالحاً لهذا التقرير."
+                        : "Choose a valid date range for this report."
+                      : t("loadError")
+                }
+                action={
+                  blockedSourceFilter ? (
+                    <Link
+                      className={buttonClass("outline", "sm")}
+                      href={"/app/reports" + buildQueryString(sp, { owner: null, pipeline: null, source: null })}
+                    >
+                      {tc("clearFilters")}
+                    </Link>
+                  ) : allowed && !period ? (
+                    <Link
+                      className={buttonClass("outline", "sm")}
+                      href={"/app/reports" + buildQueryString(sp, { range: null, from: null, to: null })}
+                    >
+                      {ar ? "إعادة تعيين التواريخ" : "Reset dates"}
+                    </Link>
+                  ) : undefined
+                }
               />
             </Card>
           ) : rows.length === 0 ? (
@@ -168,6 +391,15 @@ export default async function ReportsPage({
             </Card>
           ) : (
             <>
+              {earlier && chartKey ? (
+                <ReportComparisonCard
+                  comparison={comparison}
+                  measure={columnLabel(chartKey)}
+                  dates={`${earlier.from.slice(0, 10)} – ${earlier.to.slice(0, 10)}`}
+                  show={(value) => fmt(chartKey, value)}
+                  locale={locale}
+                />
+              ) : null}
               {chartKey ? (
                 <ChartCard title={t(report)}>
                   <figure className="min-w-0">
@@ -175,21 +407,22 @@ export default async function ReportsPage({
                       <DonutChartView data={chartData} nameKey="label" valueKey={chartKey} height={280} />
                     ) : (
                       <BarChartView
-                        data={chartData}
+                        data={RANKED.has(report) ? chartData.slice(0, CHART_ROWS) : chartData}
                         xKey="label"
-                        bars={[{ key: chartKey, label: chartKey.replace(/_/g, " ") }]}
+                        bars={[{ key: chartKey, label: columnLabel(chartKey) }]}
                         currency={CURRENCY_COLUMNS.has(chartKey) ? ctx.organization.currency : undefined}
-                        height={300}
+                        horizontal={RANKED.has(report)}
+                        height={RANKED.has(report) ? Math.max(220, Math.min(rows.length, CHART_ROWS) * 34 + 40) : 300}
                       />
                     )}
                     <figcaption className="sr-only">
-                      {rows.map((r) => `${r[labelKey ?? "label"]}: ${r[chartKey]}`).join("; ")}
+                      {rows.map((r) => `${rowName(r)}: ${r[chartKey]}`).join("; ")}
                     </figcaption>
                   </figure>
                 </ChartCard>
               ) : null}
               <Card className="min-w-0">
-                <div className="overflow-x-auto" role="region" aria-label={t(report)} tabIndex={0}>
+                <div className="relative overflow-x-auto" role="region" aria-label={t(report)} tabIndex={0}>
                   <table className="w-full text-sm">
                     <caption className="sr-only">{t(report)}</caption>
                     <thead className="bg-surface-muted/60 text-xs text-muted">
@@ -198,14 +431,21 @@ export default async function ReportsPage({
                           <th
                             key={c}
                             scope="col"
-                            className={cn(
-                              "px-4 py-2 font-medium capitalize",
-                              numeric.includes(c) ? "text-end" : "text-start",
-                            )}
+                            className={cn("px-4 py-2 font-medium", numeric.includes(c) ? "text-end" : "text-start")}
                           >
-                            {c.replace(/_/g, " ")}
+                            {columnLabel(c)}
                           </th>
                         ))}
+                        {rowComparison ? (
+                          <th scope="col" className="px-4 py-2 text-end font-medium">
+                            {tx("previousColumn")}
+                          </th>
+                        ) : null}
+                        {links.some(Boolean) ? (
+                          <th scope="col" className="px-4 py-2 text-end font-medium">
+                            {tx("records")}
+                          </th>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -216,11 +456,28 @@ export default async function ReportsPage({
                               {fmt(c, r[c])}
                             </td>
                           ))}
+                          {rowComparison && chartKey ? (
+                            <td className="tabular px-4 py-2 text-end">{fmt(chartKey, rowComparison.rows[i])}</td>
+                          ) : null}
+                          {links.some(Boolean) ? (
+                            <td className="px-4 py-2 text-end">
+                              {links[i] ? (
+                                <Link href={links[i]} className="text-primary hover:underline">
+                                  {tx("openRecords")}
+                                  <span className="sr-only"> {rowName(r)}</span>
+                                </Link>
+                              ) : null}
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                {links.some(Boolean) ? <p className="px-4 py-3 text-xs text-muted">{tx("recordsNote")}</p> : null}
+                {tx.has(`definition.${report}`) ? (
+                  <p className="px-4 py-3 text-xs text-muted">{tx(`definition.${report}` as "definition.pipeline")}</p>
+                ) : null}
               </Card>
             </>
           )}

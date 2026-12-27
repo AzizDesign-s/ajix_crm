@@ -6,23 +6,38 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
+import type { InvoicePdfScope } from "./workspace-invoices-model";
+
 /**
  * Renders a subscription invoice. The invoice is loaded with the caller's
  * RLS-scoped client (platform billing staff, or a customer admin for
  * non-draft invoices); only the public issuer identity is read with the
  * service role, after access has been proven.
  */
-export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
+export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar", scope: InvoicePdfScope) {
   const supabase = await createClient();
-  const { data: inv, error: invoiceError } = await supabase
+  let invoice = supabase
     .from("billing_invoices")
-    .select("*")
-    .eq("id", invoiceId)
-    .maybeSingle();
+    .select(
+      "id,organization_id,invoice_number,status,currency,issue_date,due_date,subtotal,discount_total,tax_total,total,amount_paid,credit_total,balance_due",
+    )
+    .eq("id", invoiceId);
+  if (scope.kind === "workspace")
+    invoice = invoice.eq("organization_id", scope.organizationId).neq("status", "draft").not("issued_at", "is", null);
+  const { data: inv, error: invoiceError } = await invoice.maybeSingle();
   if (invoiceError) throw new Error("Unable to load invoice");
   if (!inv) return null;
+  const note =
+    scope.kind === "platform"
+      ? await supabase.from("billing_invoices").select("notes").eq("id", inv.id).maybeSingle()
+      : null;
+  if (note?.error) throw new Error("Unable to load invoice notes");
   const [{ data: items, error: itemsError }, { data: org, error: orgError }] = await Promise.all([
-    supabase.from("billing_invoice_items").select("*").eq("invoice_id", inv.id).order("sort_order"),
+    supabase
+      .from("billing_invoice_items")
+      .select("description,quantity,unit_price,discount_amount,tax_rate,line_total")
+      .eq("invoice_id", inv.id)
+      .order("sort_order"),
     supabase
       .from("organizations")
       .select("name, address, city, country, tax_registration_number, contact_email")
@@ -100,7 +115,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar") {
       ...(Number(inv.credit_total) ? [{ label: ui.creditsApplied, value: `− ${money(inv.credit_total)}` }] : []),
       { label: t("balanceDue"), value: money(inv.balance_due), strong: true },
     ],
-    sections: inv.notes ? [{ title: tc("notes"), body: inv.notes }] : [],
+    sections: note?.data?.notes ? [{ title: tc("notes"), body: note.data.notes }] : [],
     footer: `${issuer.company ?? issuer.name ?? "AJIX Technologies"} · ${inv.invoice_number}`,
   });
   return { buffer, fileName: `${inv.invoice_number}.pdf` };

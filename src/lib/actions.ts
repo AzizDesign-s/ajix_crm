@@ -1,9 +1,11 @@
 import "server-only";
 import { after } from "next/server";
 import { unstable_rethrow } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { integrations } from "@/config/server-env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ZodType } from "zod";
+import { actionMessage } from "./action-messages";
 import { mapDbError, zodFieldErrors, type ActionResult } from "./errors";
 import { logger } from "./logger";
 
@@ -37,19 +39,39 @@ export function parseInput<T>(schema: ZodType<T>, input: unknown): T {
   return parsed.data;
 }
 
+/** The language of the page that called the action; English where there is no request, such as in a job. */
+async function readerLocale() {
+  try {
+    return await getLocale();
+  } catch {
+    return "en";
+  }
+}
+
 /** Runs a server action body and returns a serialisable result. Redirects pass through. */
 export async function runAction<T>(fn: () => Promise<T>, successMessage?: string): Promise<ActionResult<T>> {
   try {
     const data = await fn();
     drainAutomationQueue();
-    return { ok: true, data, message: successMessage };
+    return { ok: true, data, message: successMessage && actionMessage(successMessage, await readerLocale()) };
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof ActionError) {
-      return { ok: false, error: error.message, code: error.code, fieldErrors: error.fieldErrors };
+      const locale = await readerLocale();
+      return {
+        ok: false,
+        error: actionMessage(error.message, locale),
+        code: error.code,
+        fieldErrors:
+          error.fieldErrors &&
+          Object.fromEntries(
+            Object.entries(error.fieldErrors).map(([field, text]) => [field, actionMessage(text, locale)]),
+          ),
+      };
     }
     logger.error("action failed", { error: error instanceof Error ? error.message : String(error) });
-    return { ok: false, error: "Something went wrong. Please try again.", code: "unknown" };
+    const text = actionMessage("Something went wrong. Please try again.", await readerLocale());
+    return { ok: false, error: text, code: "unknown" };
   }
 }
 

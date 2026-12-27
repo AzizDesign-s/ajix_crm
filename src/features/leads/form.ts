@@ -1,15 +1,17 @@
+import { campaignOptions } from "@/features/marketing/campaign-lifecycle-model";
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import type { FormSection } from "@/components/forms/record-form";
 import { CURRENCIES, LEAD_PRIORITIES } from "@/config/site";
 import {
+  assignableOptions,
   getCampaigns,
   getCustomFields,
   getLeadSources,
   getLeadStatuses,
   localizedName,
-  memberOptions,
 } from "@/features/crm/lookups";
+import { withRecordLayout } from "@/features/customization/record-layout-read";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { canWrite, fieldAccess } from "@/lib/permissions";
 import { customFieldSpecs } from "@/lib/validation/custom-fields";
@@ -18,15 +20,17 @@ export async function leadFormSections(
   ctx: WorkspaceContext,
   locale: string,
   mode: "create" | "edit",
+  arranged = true,
 ): Promise<FormSection[]> {
   const t = await getTranslations("leads");
   const tc = await getTranslations("common");
   const tp = await getTranslations("priority");
+  const archivedCampaign = (await getTranslations("campaignLifecycle"))("archived");
   const [statuses, sources, campaigns, owners, custom] = await Promise.all([
     getLeadStatuses(ctx.organization.id),
     getLeadSources(ctx.organization.id),
     getCampaigns(ctx.organization.id),
-    memberOptions(ctx.organization.id),
+    assignableOptions(ctx, mode === "create" ? "leads.create" : "leads.update"),
     getCustomFields(ctx.organization.id, "lead"),
   ]);
   const ro = (field: string) => fieldAccess(ctx, "lead", field) !== "edit";
@@ -54,9 +58,12 @@ export async function leadFormSections(
         {
           name: "status_id",
           label: t("status"),
+          readOnly: mode === "edit",
           type: "select",
           options: statuses
-            .filter((s) => s.is_active && s.category !== "converted")
+            .filter(
+              (s) => s.is_active && s.category !== "converted" && (mode === "edit" || s.category !== "unqualified"),
+            )
             .map((s) => ({ value: s.id, label: localizedName(s, locale) })),
         },
         {
@@ -69,7 +76,7 @@ export async function leadFormSections(
           name: "campaign_id",
           label: t("campaign"),
           type: "select",
-          options: campaigns.map((c) => ({ value: c.id, label: c.name })),
+          options: campaignOptions(campaigns, mode === "edit" ? archivedCampaign : undefined),
         },
         {
           name: "priority",
@@ -101,8 +108,9 @@ export async function leadFormSections(
   ];
   if (custom.length) sections.push({ title: tc("details"), fields: customFieldSpecs(custom, locale) });
 
-  return sections.map((s) => ({
+  const allowed = sections.map((s) => ({
     ...s,
     fields: s.fields.filter((f) => !hidden(f.name)).map((f) => ({ ...f, readOnly: f.readOnly || ro(f.name) })),
   }));
+  return arranged ? withRecordLayout(ctx, "lead", locale, allowed) : allowed;
 }

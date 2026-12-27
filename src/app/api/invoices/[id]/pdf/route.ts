@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildInvoicePdf } from "@/features/billing/invoice-pdf";
+import { invoicePdfScope } from "@/features/billing/workspace-invoices-model";
+import { resolveWorkspace } from "@/lib/auth/workspace";
+import { can } from "@/lib/permissions";
 import { getAccessSummary } from "@/lib/auth/session";
 import { jsonError, requestIdOf } from "@/lib/http";
 
@@ -9,10 +12,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const requestId = requestIdOf(request);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return jsonError(404, "not_found", "Not found", requestId);
-  if (!(await getAccessSummary())) return jsonError(401, "unauthorized", "Sign in required", requestId);
+  const summary = await getAccessSummary();
+  if (!summary) return jsonError(401, "unauthorized", "Sign in required", requestId);
+  const platform = summary.platform;
+  const platformAuthorized = Boolean(
+    platform?.status === "active" &&
+    (!platform.mfa_required || summary.aal === "aal2") &&
+    platform.permissions.some((p) => p === "platform.all" || p === "billing.read"),
+  );
+  const workspaceExplicit = new URL(request.url).searchParams.get("workspace") === "1";
+  const workspace = !platformAuthorized || workspaceExplicit ? await resolveWorkspace() : null;
+  const scope = invoicePdfScope(
+    platformAuthorized,
+    workspaceExplicit,
+    workspace?.ok && can(workspace.ctx, "settings.manage") ? workspace.ctx.organization.id : null,
+  );
+  if (!scope) return jsonError(404, "not_found", "Invoice not found", requestId);
   const locale = new URL(request.url).searchParams.get("locale") === "ar" ? "ar" : "en";
-  // Access is enforced by RLS inside buildInvoicePdf (billing staff, or customer admins for issued invoices).
-  const pdf = await buildInvoicePdf(id, locale).catch(() => undefined);
+  // Explicit workspace scope still applies to dual-role callers.
+  const pdf = await buildInvoicePdf(id, locale, scope).catch(() => undefined);
   if (pdf === undefined)
     return jsonError(503, "invoice_unavailable", "Could not load the complete invoice. Please try again.", requestId);
   if (!pdf) return jsonError(404, "not_found", "Invoice not found", requestId);

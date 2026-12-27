@@ -3,19 +3,17 @@
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { publicEnv } from "@/config/env";
+import { signInDestination } from "./access-routing";
+import { isRecentRecovery, passwordUpdateCode } from "./password-error-model";
+import type { AccessSummary } from "@/lib/auth/session";
 import { integrations } from "@/config/server-env";
 import { ActionError, parseInput, runAction } from "@/lib/actions";
 import { logger } from "@/lib/logger";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordSignIn } from "@/features/profile/record-sign-in";
 import { createClient } from "@/lib/supabase/server";
 import { passwordSchema } from "@/lib/validation/schemas";
-
-function safeNext(next: unknown, fallback: string) {
-  if (typeof next !== "string") return fallback;
-  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
-  return next.replace(/^\/(en|ar)(?=\/|$)/, "") || fallback;
-}
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -38,25 +36,13 @@ export async function signInAction(input: unknown) {
         throw new ActionError("Please verify your email address before signing in.", "unconfirmed");
       throw new ActionError("Incorrect email or password.", "invalid_credentials");
     }
-    const { data: summary } = await supabase.rpc("my_access_summary");
-    const s = summary as {
-      platform: { status: string; mfa_required: boolean } | null;
-      organizations: { membership_status: string }[];
-    } | null;
-    const fallback = s?.organizations.some((o) => o.membership_status === "active")
-      ? "/app"
-      : s?.platform
-        ? "/admin"
-        : "/unauthorized?reason=no_workspace";
-    const target = safeNext(next, fallback);
-
+    await recordSignIn(supabase);
+    const { data: summary, error: accessError } = await supabase.rpc("my_access_summary");
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2")
-      return { redirect: `/mfa?next=${encodeURIComponent(target)}` };
-    if (s?.platform?.status === "active" && s.platform.mfa_required && target.startsWith("/admin")) {
-      return { redirect: `/mfa?next=${encodeURIComponent(target)}` };
-    }
-    return { redirect: target };
+    const redirect = await signInDestination(accessError ? null : (summary as AccessSummary | null), aal, next, () =>
+      supabase.rpc("discover_restricted_workspaces"),
+    );
+    return { redirect };
   });
 }
 
@@ -76,19 +62,46 @@ export async function requestPasswordReset(input: unknown) {
   });
 }
 
+const emailedReset = z.object({
+  access_token: z.string().min(20).max(8000),
+  refresh_token: z.string().min(6).max(1000),
+});
+
+/** Starts a session from a reset link an administrator requested; any other kind of session is closed again. */
+export async function openEmailedReset(input: unknown) {
+  return runAction(async () => {
+    const tokens = parseInput(emailedReset, input);
+    if (!(await rateLimit(`reset-open:${await clientIp()}`, 20, 900)))
+      throw new ActionError("Too many attempts. Please wait a minute and try again.", "rate_limited");
+    const supabase = await createClient();
+    const { auth } = supabase;
+    const { error } = await auth.setSession(tokens);
+    if (error) throw new ActionError("Your reset link has expired. Request a new one.", "expired");
+    const { data } = await auth.getClaims();
+    if (!isRecentRecovery(data?.claims)) {
+      await auth.signOut({ scope: "local" });
+      throw new ActionError("Your reset link has expired. Request a new one.", "expired");
+    }
+    await recordSignIn(supabase);
+    return undefined;
+  });
+}
+
 export async function updatePasswordAction(input: unknown) {
   return runAction(async () => {
     const { password } = parseInput(passwordSchema, input);
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
-    if (!data?.claims) throw new ActionError("Your reset link has expired. Request a new one.", "expired");
+    // A signed-in visitor must use Profile, which asks for the current password.
+    if (!isRecentRecovery(data?.claims))
+      throw new ActionError("Your reset link has expired. Request a new one.", "expired");
     const { error } = await supabase.auth.updateUser({ password });
     if (error)
       throw new ActionError(
         error.code === "same_password"
           ? "Choose a password you have not used before."
           : "Could not update the password. Request a new link.",
-        "update_failed",
+        passwordUpdateCode(error.code),
       );
     return undefined;
   });
@@ -156,6 +169,7 @@ export async function acceptInvitationAction(input: unknown) {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: invitation.email, password });
       if (signInError)
         throw new ActionError("Account created. Please sign in to finish accepting the invitation.", "signin_failed");
+      await recordSignIn(supabase);
     }
 
     const { data: result, error } = await supabase.rpc("accept_invitation", { p_token: data.token });
@@ -167,9 +181,4 @@ export async function acceptInvitationAction(input: unknown) {
     const kind = (result as { kind: string }).kind;
     return { redirect: kind === "platform" ? "/mfa?next=/admin" : "/app" };
   });
-}
-
-export async function signOutEverywhere() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "global" });
 }

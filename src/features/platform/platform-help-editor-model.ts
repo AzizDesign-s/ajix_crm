@@ -11,6 +11,8 @@ const article = z.object({
   archived_at: z.string().nullable().optional(),
   revises_id: z.uuid().nullable().optional(),
   review_state: z.enum(["draft", "submitted", "changes_requested", "approved"]).optional(),
+  review_generation: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  audience: z.enum(["internal", "workspace"]).optional(),
   may_review: z.boolean().optional(),
 });
 export const platformHelpArticles = z.array(article);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatLocale } from "@/components/format-locale";
 import {
   DndContext,
   DragOverlay,
@@ -14,8 +15,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { GripVertical, MoveRight } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { GripVertical, Lock, MoveRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
@@ -24,6 +25,7 @@ import { DropdownMenu } from "@/components/ui/overlay";
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/errors";
 import { cn, formatCompactCurrency } from "@/lib/utils";
+import { loadedCurrencySubtotal } from "./kanban-summary-model";
 
 export type KanbanItem = {
   id: string;
@@ -44,8 +46,10 @@ export type KanbanColumn = {
   items: KanbanItem[];
   locked?: boolean;
   footer?: ReactNode;
-  total?: number | null;
+
   currency?: string;
+  /** Items may leave this column, but this person may not move items into it. */
+  noEntry?: string;
 };
 
 function Card({
@@ -62,7 +66,7 @@ function Card({
   disabled?: boolean;
 }) {
   const t = useTranslations("deals");
-  const locale = useLocale();
+  const formatLocale = useFormatLocale();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, disabled });
   return (
     <article
@@ -104,7 +108,7 @@ function Card({
             items={[
               { type: "label", label: t("moveTo") },
               ...columns
-                .filter((c) => !c.locked && !c.items.some((i) => i.id === item.id))
+                .filter((c) => !c.locked && !c.noEntry && !c.items.some((i) => i.id === item.id))
                 .map((c) => ({ label: c.title, onSelect: () => onMove(item.id, c.id) })),
             ]}
           />
@@ -116,9 +120,9 @@ function Card({
           {item.meta ? <span className="truncate text-2xs text-muted">{item.meta}</span> : null}
         </div>
         <div className="flex items-center gap-1.5">
-          {item.value ? (
+          {item.value != null && item.currency && Number.isFinite(item.value) ? (
             <span className="tabular text-xs font-semibold">
-              {formatCompactCurrency(item.value, item.currency ?? "AED", locale)}
+              {formatCompactCurrency(item.value, item.currency, formatLocale)}
             </span>
           ) : null}
           {item.owner ? <Avatar name={item.owner} size="xs" /> : null}
@@ -129,8 +133,10 @@ function Card({
 }
 
 function Column({ column, children, count }: { column: KanbanColumn; children: ReactNode; count: number }) {
-  const locale = useLocale();
-  const { setNodeRef, isOver } = useDroppable({ id: column.id, disabled: column.locked });
+  const formatLocale = useFormatLocale();
+  const t = useTranslations("workspaceKanban");
+  const subtotal = column.currency ? loadedCurrencySubtotal(column.items, column.currency) : null;
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, disabled: column.locked || Boolean(column.noEntry) });
   const toneBar =
     {
       blue: "bg-info",
@@ -153,11 +159,18 @@ function Column({ column, children, count }: { column: KanbanColumn; children: R
       <header className="flex items-center gap-2 px-3 pt-3 pb-2">
         <span className={cn("h-3 w-1 rounded-full", toneBar)} aria-hidden />
         <h2 className="flex-1 truncate text-sm font-semibold">{column.title}</h2>
+        {column.noEntry ? (
+          <span title={column.noEntry}>
+            <Lock className="size-3.5 text-muted" aria-hidden />
+            <span className="sr-only">{column.noEntry}</span>
+          </span>
+        ) : null}
         <span className="tabular rounded-full bg-surface px-2 text-xs text-muted">{count}</span>
       </header>
-      {column.total !== undefined && column.total !== null ? (
+      {subtotal !== null && column.currency ? (
         <p className="tabular px-3 pb-2 text-xs text-muted">
-          {formatCompactCurrency(column.total, column.currency ?? "AED", locale)}
+          {t("loadedSubtotal", { currency: column.currency })}:{" "}
+          {formatCompactCurrency(subtotal, column.currency, formatLocale)}
         </p>
       ) : null}
       <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3">{children}</div>
@@ -191,6 +204,10 @@ export function KanbanBoard({
     setSource(initial);
     setColumns(initial);
   }
+  const tk = useTranslations("workspaceKanban");
+  const cardName = (id: string | number) =>
+    columns.flatMap((c) => c.items).find((item) => item.id === String(id))?.title ?? "";
+  const columnName = (id: string | number) => columns.find((c) => c.id === String(id))?.title ?? "";
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
@@ -198,9 +215,10 @@ export function KanbanBoard({
   );
 
   const move = async (itemId: string, toId: string) => {
+    if (readOnly) return;
     const from = columns.find((c) => c.items.some((i) => i.id === itemId));
     const to = columns.find((c) => c.id === toId);
-    if (!from || !to || from.id === to.id || to.locked) return;
+    if (!from || !to || from.id === to.id || to.locked || to.noEntry) return;
     let extra: Record<string, string> | undefined;
     if (beforeMove) {
       const r = await beforeMove(itemId, to);
@@ -236,12 +254,27 @@ export function KanbanBoard({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCorners}
+      accessibility={{
+        screenReaderInstructions: { draggable: tk("dragInstructions") },
+        announcements: {
+          onDragStart: ({ active: card }) => tk("dragStart", { card: cardName(card.id) }),
+          onDragOver: ({ active: card, over }) =>
+            over
+              ? tk("dragOver", { card: cardName(card.id), column: columnName(over.id) })
+              : tk("dragOutside", { card: cardName(card.id) }),
+          onDragEnd: ({ active: card, over }) =>
+            over
+              ? tk("dragEnd", { card: cardName(card.id), column: columnName(over.id) })
+              : tk("dragCancel", { card: cardName(card.id) }),
+          onDragCancel: ({ active: card }) => tk("dragCancel", { card: cardName(card.id) }),
+        },
+      }}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onDragCancel={() => setActive(null)}
     >
       <div
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0"
+        className="relative -mx-2 flex snap-x snap-mandatory gap-3 overflow-x-auto px-2 pb-4 sm:mx-0 sm:px-0"
         style={{ minHeight: "60vh" }}
       >
         {columns.map((col) => (

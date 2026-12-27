@@ -1,4 +1,4 @@
-import { Building2, ContactRound, Package, Upload } from "lucide-react";
+import { Building2, ContactRound, Handshake, Package, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { Breadcrumb, type Crumb } from "@/components/ui/page-header";
@@ -15,7 +15,7 @@ export function WorkspaceDirectoryFrame({
   actions,
   children,
 }: {
-  kind: "companies" | "contacts" | "products";
+  kind: "companies" | "contacts" | "products" | "deals";
   mode: "list" | "record" | "import" | "form";
   title: string;
   description?: string;
@@ -25,7 +25,15 @@ export function WorkspaceDirectoryFrame({
   children: ReactNode;
 }) {
   const Icon =
-    mode === "import" ? Upload : kind === "companies" ? Building2 : kind === "contacts" ? ContactRound : Package;
+    mode === "import"
+      ? Upload
+      : kind === "companies"
+        ? Building2
+        : kind === "contacts"
+          ? ContactRound
+          : kind === "deals"
+            ? Handshake
+            : Package;
   return (
     <OptimusCreateFrame
       title={title}

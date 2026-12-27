@@ -5,7 +5,9 @@ import { bulkCompanyAction, bulkContactAction } from "@/features/contacts/action
 import { bulkDealAction } from "@/features/deals/actions";
 import { bulkProductAction } from "@/features/products/actions";
 import { RecordTable, type BulkAction, type ColumnSpec } from "./record-table";
+import type { WorkspaceTableDefaults } from "./workspace-table-default-controls";
 import { TableToolbar, type FilterSpec } from "./table-toolbar";
+import type { GroupedToolbarFilter } from "./toolbar-active-filters-model";
 
 const HANDLERS = {
   contacts: bulkContactAction,
@@ -26,6 +28,7 @@ export function EntityTable(props: {
   direction?: "asc" | "desc";
   bulkActions?: BulkAction[];
   filters?: FilterSpec[];
+  filterGroups?: readonly GroupedToolbarFilter[];
   exportHref?: string;
   emptyTitle: string;
   emptyBody?: string;
@@ -33,11 +36,16 @@ export function EntityTable(props: {
   timezone: string;
   searchable?: boolean;
   toolbarExtra?: ReactNode;
+  columnScope?: string;
+  workspaceDefaults?: WorkspaceTableDefaults;
   paginate?: boolean;
+  quickEdit?: boolean;
 }) {
   const handler = props.entity === "none" ? undefined : HANDLERS[props.entity];
   return (
     <RecordTable
+      allowCards
+      selectedExportHref={props.exportHref}
       rows={props.rows}
       columns={props.columns}
       total={props.total}
@@ -46,15 +54,28 @@ export function EntityTable(props: {
       sort={props.sort}
       direction={props.direction}
       bulkActions={props.bulkActions}
+      matchTable={props.entity === "none" ? undefined : props.entity}
       onBulk={props.bulkActions?.length ? handler : undefined}
       emptyTitle={props.emptyTitle}
       emptyBody={props.emptyBody}
       emptyAction={props.emptyAction}
       timezone={props.timezone}
       paginate={props.paginate}
+      quickEdit={props.quickEdit}
+      columnScope={props.columnScope}
+      workspaceDefaults={props.workspaceDefaults}
       toolbar={
-        props.searchable === false && !props.filters?.length && !props.exportHref ? undefined : (
-          <TableToolbar filters={props.filters} exportHref={props.exportHref} searchable={props.searchable !== false}>
+        props.searchable === false &&
+        !props.filters?.length &&
+        !props.filterGroups?.length &&
+        !props.exportHref ? undefined : (
+          <TableToolbar
+            filters={props.filters}
+            filterGroups={props.filterGroups}
+            exportHref={props.exportHref}
+            exportCount={props.total}
+            searchable={props.searchable !== false}
+          >
             {props.toolbarExtra}
           </TableToolbar>
         )

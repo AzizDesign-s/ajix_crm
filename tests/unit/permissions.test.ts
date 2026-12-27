@@ -40,3 +40,32 @@ describe("permissions", () => {
     expect(redactFields(admin, "lead", { name: "A", estimated_value: 5 })).toEqual({ name: "A", estimated_value: 5 });
   });
 });
+
+it("does not expose hidden values through derived list presentation cells", () => {
+  const restricted = {
+    ...base,
+    fieldPermissions: [
+      { entity: "lead", field: "email", access: "hidden" as const },
+      { entity: "lead", field: "owner_id", access: "hidden" as const },
+      { entity: "deal", field: "value", access: "hidden" as const },
+      { entity: "contact", field: "first_name", access: "hidden" as const },
+    ],
+  };
+  expect(
+    redactFields(restricted, "lead", {
+      email: "hidden",
+      phone: "visible",
+      contact: "hidden / visible",
+      owner_id: "hidden",
+      owner_name: "hidden",
+      id: "1",
+    }),
+  ).toEqual({ phone: "visible", id: "1" });
+  expect(redactFields(restricted, "deal", { value: 10, probability: 100, weighted: 10, id: "1" })).toEqual({
+    probability: 100,
+    id: "1",
+  });
+  expect(
+    redactFields(restricted, "contact", { first_name: "hidden", last_name: "hidden", full_name: "hidden", id: "1" }),
+  ).toEqual({ id: "1" });
+});

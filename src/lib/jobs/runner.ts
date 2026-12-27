@@ -1,15 +1,25 @@
+import { cleanupExpiredSupportDocuments } from "@/features/support/ticket-document-ingress";
 import "server-only";
 import { integrations } from "@/config/server-env";
 import { renderTemplate, sendEmail } from "@/lib/email/resend";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-type Job = { id: string; type: string; organization_id: string | null; payload: Record<string, unknown> };
+import { recipientUnavailable, resolveTemplateContact, resolveTemplateLead } from "./template-contact";
+
+type Job = {
+  id: string;
+  type: string;
+  organization_id: string | null;
+  payload: Record<string, unknown>;
+  idempotency_key?: string | null;
+};
 type Admin = ReturnType<typeof createAdminClient>;
 
 /** email.send — queued by automation "Send email from template". */
-async function sendTemplateEmail(admin: Admin, job: Job) {
+export async function sendTemplateEmail(admin: Admin, job: Job) {
   const p = job.payload as { organization_id: string; template_id: string; entity_type: string; entity_id: string };
+  if (!job.organization_id || p.organization_id !== job.organization_id) throw new Error(recipientUnavailable);
   if (!integrations.email) throw new Error("Email is not configured (RESEND_API_KEY / EMAIL_FROM)");
   const { data: tpl } = await admin
     .from("email_templates")
@@ -23,39 +33,29 @@ async function sendTemplateEmail(admin: Admin, job: Job) {
   let name: string | null = null;
   const link: Record<string, string> = {};
   if (p.entity_type === "lead") {
-    const { data } = await admin
-      .from("leads")
-      .select("email, full_name")
-      .eq("id", p.entity_id)
-      .eq("organization_id", p.organization_id)
-      .maybeSingle();
-    to = data?.email ?? null;
-    name = data?.full_name ?? null;
+    const recipient = await resolveTemplateLead(admin, job.organization_id, p.entity_id);
+    to = recipient.email;
+    name = recipient.name;
     link.lead_id = p.entity_id;
   } else if (p.entity_type === "deal" || p.entity_type === "quotation") {
-    const table = p.entity_type === "deal" ? "deals" : "quotations";
-    const { data } = await admin
-      .from(table)
-      .select("contact_id")
-      .eq("id", p.entity_id)
-      .eq("organization_id", p.organization_id)
-      .maybeSingle();
-    if (data?.contact_id) {
-      const { data: c } = await admin
-        .from("contacts")
-        .select("email, full_name")
-        .eq("id", data.contact_id)
-        .maybeSingle();
-      to = c?.email ?? null;
-      name = c?.full_name ?? null;
-      link.contact_id = data.contact_id;
-    }
+    const recipient = await resolveTemplateContact(admin, job.organization_id, p.entity_type, p.entity_id);
+    to = recipient.email;
+    name = recipient.name;
+    link.contact_id = recipient.id;
     link[p.entity_type === "deal" ? "deal_id" : "quotation_id"] = p.entity_id;
   }
-  if (!to) throw new Error("Recipient has no email address");
+  if (!to) throw new Error(recipientUnavailable);
   const vars = { name, organization: org?.name ?? "" };
   const subject = renderTemplate(tpl.subject, vars).text;
   const body = renderTemplate(tpl.body, vars);
+  const current = await admin.rpc("workspace_automation_recipient_current", {
+    p_org: job.organization_id,
+    p_kind: p.entity_type,
+    p_record: p.entity_id,
+    p_contact: link.contact_id ?? null,
+    p_to: to,
+  });
+  if (current.error || current.data !== true) throw new Error(recipientUnavailable);
   const result = await sendEmail({ to, subject, text: body.text, html: body.html }, "ajix-job/" + job.id);
   await admin.from("email_logs").insert({
     organization_id: p.organization_id,
@@ -72,7 +72,16 @@ async function sendTemplateEmail(admin: Admin, job: Job) {
 }
 
 const handlers: Record<string, (admin: Admin, job: Job) => Promise<void>> = {
-  "email.send": sendTemplateEmail,
+  "email.send": async (admin, job) => {
+    // Only the historical generic automation producer's exact key is held.
+    // Other sources still use the current recipient and provider checks.
+    const key = job.idempotency_key ?? "";
+    const genericKey =
+      /^automation:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+    if (genericKey.test(key) && key.split(":")[2] === job.payload.template_id)
+      throw new Error("Generic automation email held: reviewed activation authority unavailable");
+    return sendTemplateEmail(admin, job);
+  },
 };
 
 /** Runs maintenance, the automation queue and background jobs. Requires the service role. */
@@ -105,14 +114,51 @@ async function runWorkerBatch(admin: Admin, worker: string) {
   const summary: Record<string, unknown> = {};
   const maintenance = await admin.rpc("run_maintenance");
   summary.maintenance = maintenance.error ? { error: maintenance.error.message } : maintenance.data;
+  const upcomingActivities = await admin.rpc("emit_workspace_upcoming_activity_notices", { p_limit: 100 });
+  summary.upcomingActivities = upcomingActivities.error
+    ? { error: "Upcoming activity notices unavailable" }
+    : { emitted: upcomingActivities.data };
+  const dueNotices = await admin.rpc("emit_workspace_due_notices", { p_limit: 100 });
+  summary.dueNotices = dueNotices.error ? { error: "Due notices unavailable" } : { emitted: dueNotices.data };
+  const accountNotices = await admin.rpc("emit_workspace_account_notices", { p_limit: 500 });
+  summary.accountNotices = accountNotices.error
+    ? { error: "Subscription and announcement notices unavailable" }
+    : { emitted: accountNotices.data };
+  const invoiceNotices = await admin.rpc("emit_workspace_invoice_notices", { p_limit: 200 });
+  summary.invoiceNotices = invoiceNotices.error
+    ? { error: "Payment reminders unavailable" }
+    : { emitted: invoiceNotices.data };
+  const reportReminders = await admin.rpc("emit_workspace_report_reminders", { p_limit: 100 });
+  summary.reportReminders = reportReminders.error
+    ? { error: "Report reminders unavailable" }
+    : { emitted: reportReminders.data };
+  const taskReminders = await admin.rpc("emit_workspace_task_reminders", { p_limit: 100 });
+  summary.taskReminders = taskReminders.error
+    ? { error: "Task reminders unavailable" }
+    : { emitted: taskReminders.data };
   const supportEscalation = await admin.rpc("mark_support_response_escalations", { p_limit: 100 });
   summary.supportEscalation = supportEscalation.error
     ? { error: "Support escalation unavailable" }
     : { marked: supportEscalation.data };
+  const supportCleanup = await cleanupExpiredSupportDocuments(admin).catch(() => null);
+  summary.supportDocuments =
+    supportCleanup === null ? { error: "Support attachment cleanup unavailable" } : { removed: supportCleanup };
   const automation = await admin.rpc("process_automation", { p_limit: 100 });
   summary.automation = automation.error ? { error: automation.error.message } : automation.data;
+  const leadNotices = await admin.rpc("run_workspace_lead_notice_events");
+  summary.leadNotices = leadNotices.error
+    ? { error: "Personal lead assignment notices unavailable" }
+    : { emitted: leadNotices.data };
+  const workspaceOverdue = await admin.rpc("run_workspace_overdue_notice_schedules");
+  summary.workspaceOverdue = workspaceOverdue.error
+    ? { error: "Scheduled overdue reminders unavailable" }
+    : { emitted: workspaceOverdue.data };
   const evaluation = await admin.rpc("evaluate_platform_automation_schedule");
   summary.platformAutomation = evaluation.error ? { error: "Evaluation unavailable" } : evaluation.data;
+  const workspaceBuilderSchedules = await admin.rpc("run_workspace_builder_schedules");
+  summary.workspaceBuilderSchedules = workspaceBuilderSchedules.error
+    ? { error: "Scheduled private reports unavailable" }
+    : { refreshed: workspaceBuilderSchedules.data };
   const reportRefresh = await admin.rpc("run_platform_analytics_refresh");
   summary.reportRefresh = reportRefresh.error
     ? { error: "Report refresh unavailable" }
@@ -146,8 +192,12 @@ async function runWorkerBatch(admin: Admin, worker: string) {
     summary,
     outcome:
       maintenance.error ||
+      upcomingActivities.error ||
       supportEscalation.error ||
+      supportCleanup === null ||
       automation.error ||
+      leadNotices.error ||
+      workspaceOverdue.error ||
       evaluation.error ||
       reportRefresh.error ||
       failed ||

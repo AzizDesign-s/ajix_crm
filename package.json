@@ -76,9 +76,11 @@
     "db:seed": "node scripts/seed-dev.mjs",
     "db:types": "node scripts/db-types.mjs",
     "db:reset-test": "bash tests/db/reset-db.sh ajix_test --seed",
+    "db:rehearse": "node scripts/create-disposable-db.mjs",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.mjs",
     "env:check": "node scripts/check-env.mjs",
-    "jobs:run": "node scripts/run-jobs.mjs"
+    "jobs:run": "node scripts/run-jobs.mjs",
+    "test:migrations": "node --test scripts/tests/migration-plan.test.mjs scripts/tests/test-db-target.test.mjs"
   },
   "overrides": {
     "uuid": "^11.1.1",

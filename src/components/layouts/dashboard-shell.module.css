@@ -121,12 +121,21 @@
 .navigation::-webkit-scrollbar {
   display: none;
 }
-.navigation p {
+.navigation p,
+.navigation .navigationGroupHeading {
   margin-bottom: 0.5rem;
   padding-inline: 0.75rem;
   color: var(--rail-heading);
   font-size: 0.625rem;
   letter-spacing: 0.24em;
+}
+/* The favorites control sits on the dark rail, where the page's muted text is too faint. */
+.navigation :global(.crm-button) {
+  color: var(--rail-heading);
+}
+.navigation :global(.crm-button):is(:hover, [data-state="open"]) {
+  background: var(--chrome-hover);
+  color: var(--chrome-ink);
 }
 .navigation ul {
   display: flex;
@@ -317,6 +326,7 @@
   font-size: 0.72rem;
 }
 .navigation a:focus-visible,
+.navigation .navigationGroupHeading:focus-visible,
 .topbar button:focus-visible,
 .edgeToggle:focus-visible {
   outline: 2px solid var(--chrome-focus);
@@ -384,7 +394,8 @@
   }
 }
 :global([dir="rtl"]) .contextLabel,
-:global([dir="rtl"]) .navigation p {
+:global([dir="rtl"]) .navigation p,
+:global([dir="rtl"]) .navigation .navigationGroupHeading {
   letter-spacing: normal;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -841,7 +852,7 @@
   min-block-size: 2.5rem;
   padding-inline: 0.65rem;
 }
-@media (max-width: 74rem) {
+@media (max-width: 84rem) {
   .workspaceTopbar .workspaceCreate span {
     display: none;
   }
@@ -852,5 +863,43 @@
   }
   .workspaceTopbar .actions {
     margin-inline-start: auto;
+  }
+}
+
+.sidebar .sidebarWidthControl:global(.crm-button) {
+  color: var(--chrome-ink);
+}
+.sidebar .sidebarWidthControl:global(.crm-button):is(:hover, [data-state="open"]) {
+  background: var(--chrome-hover);
+  color: var(--chrome-ink);
+}
+
+/* Laptop widths: keep the page name readable; the search box gives way first. */
+@media (min-width: 64rem) and (max-width: 96rem) {
+  .workspaceTopbar .context {
+    min-width: 8.5rem;
+  }
+  .workspaceTopbar .platformSearch {
+    min-width: 2.5rem;
+  }
+  .workspaceTopbar .platformSearch kbd {
+    display: none;
+  }
+}
+
+/* Breakpoints ignore a personal text size, so an enlarged header drops its labels sooner to stay on screen. */
+@media (min-width: 48rem) and (max-width: 104rem) {
+  :global(html[data-ajix-textsize]) .topbar .platformSearch {
+    min-width: 2.5rem;
+  }
+  :global(html[data-ajix-textsize]) .topbar .platformSearch :is(span, kbd),
+  :global(html[data-ajix-textsize]) .topbar .workspaceCreate span,
+  :global(html[data-ajix-textsize]) .topbar .profileText {
+    display: none;
+  }
+}
+@media (min-width: 64rem) and (max-width: 72rem) {
+  :global(html[data-ajix-textsize]) .workspaceTopbar .context {
+    min-width: 5rem;
   }
 }

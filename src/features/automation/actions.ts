@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getTranslations } from "next-intl/server";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
@@ -41,6 +42,38 @@ export async function saveAutomation(input: unknown, id?: string) {
     );
     return { id: row.id as string };
   }, "Workflow saved");
+}
+
+export async function duplicateAutomation(id: string) {
+  return runAction(async () => {
+    const ctx = await requireAutomation();
+    const t = await getTranslations("automation");
+    const supabase = await createClient();
+    const source = unwrap(
+      await supabase
+        .from("automation_workflows")
+        .select("name, description, trigger_event, conditions, actions, max_runs_per_hour")
+        .eq("id", z.string().uuid().parse(id))
+        .eq("organization_id", ctx.organization.id)
+        .single(),
+      "readAutomation",
+    );
+    // A copy always starts switched off, so it cannot run twice before it is reviewed.
+    const data = parseInput(automationSchema, {
+      ...source,
+      name: t("copyName", { name: source.name.slice(0, 100) }),
+      is_active: false,
+    });
+    const row = unwrap(
+      await supabase
+        .from("automation_workflows")
+        .insert({ ...data, organization_id: ctx.organization.id, created_by: ctx.userId })
+        .select("id")
+        .single(),
+      "duplicateAutomation",
+    );
+    return { id: row.id as string };
+  });
 }
 
 export async function toggleAutomation(id: string, active: boolean) {

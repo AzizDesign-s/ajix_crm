@@ -1,3 +1,4 @@
+import { HelpAudienceControl } from "@/features/platform/platform-help-audience-control";
 import { BookOpen, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -21,14 +22,14 @@ function copy(locale: string) {
         title: "مركز المساعدة",
         info: "إرشادات لاستخدام لوحة إدارة المنصة ومقالات لموظفي المنصة.",
         guides: "أدلة سريعة",
-        articles: "مقالات داخلية",
+        articles: "المقالات التحريرية",
         empty: "لا توجد أدلة متاحة حسب صلاحياتك الحالية.",
         open: "فتح الصفحة",
         workflow: "كيف ننشر مقالًا؟",
         steps: [
-          "أنشئ مسودة باللغتين العربية والإنجليزية واحفظها.",
-          "أرسلها للمراجعة. يراجعها محرر آخر مؤهل، ولا يلزم تعيين شخص بعينه.",
-          "بعد الموافقة، انشر النسخة المحفوظة لإتاحتها لموظفي المنصة فقط.",
+          "اكتب واحفظ مسودة باللغتين الإنجليزية والعربية.",
+          "أرسل النسخة للمراجعة من حساب مؤهل آخر.",
+          "بعد اعتمادها، تحقق من الجمهور المحدد قبل نشر النسخة المحفوظة.",
         ],
         unavailable: "المقالات غير متاحة حاليًا.",
         noArticles: "لا توجد مقالات بعد.",
@@ -44,14 +45,14 @@ function copy(locale: string) {
         title: "Help Center",
         info: "Find quick instructions for Super Admin tasks and read internal help articles.",
         guides: "Quick guides",
-        articles: "Internal articles",
+        articles: "Editorial articles",
         empty: "No guides match your current permissions.",
         open: "Open page",
         workflow: "How to publish an article",
         steps: [
           "Write and save a draft in English and Arabic.",
           "Submit it for review. Another eligible editor can review it; you don’t assign a specific person here.",
-          "After approval, publish the saved version. Only platform staff can see it.",
+          "After approval, check the selected audience before publishing the saved version.",
         ],
         unavailable: "Articles are currently unavailable.",
         noArticles: "No articles yet.",
@@ -151,6 +152,15 @@ export default async function PlatformHelpPage({ params, searchParams }: Props) 
                       <span className="flex flex-wrap gap-1.5">
                         <Badge tone={state === "published" ? "green" : "slate"}>{c[state]}</Badge>
                         {article.revises_id ? <Badge>{c.revision}</Badge> : null}
+                        <Badge>
+                          {article.audience === "workspace"
+                            ? ar
+                              ? "لكل مساحات العملاء المؤهلة"
+                              : "All eligible customer workspaces"
+                            : ar
+                              ? "للموظفين فقط"
+                              : "Staff only"}
+                        </Badge>
                       </span>
                     </summary>
                     <div className="grid min-w-0 gap-4 border-t border-border p-4 sm:p-5">
@@ -165,7 +175,16 @@ export default async function PlatformHelpPage({ params, searchParams }: Props) 
                           revisionExists={revisedIds.has(article.id)}
                         />
                       ) : null}
-                      {canEdit && !article.published_at ? <PlatformHelpEditor locale={locale} draft={article} /> : null}
+                      {canEdit && !article.published_at ? (
+                        <>
+                          <HelpAudienceControl
+                            id={article.id}
+                            locale={locale}
+                            audience={article.audience ?? "internal"}
+                          />
+                          <PlatformHelpEditor locale={locale} draft={article} />
+                        </>
+                      ) : null}
                     </div>
                   </details>
                 );

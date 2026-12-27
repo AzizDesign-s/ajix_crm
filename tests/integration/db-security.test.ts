@@ -46,7 +46,7 @@ suite("tenant isolation and record scope (RLS)", () => {
         db,
         "insert into leads (organization_id, first_name) values ($1, 'Intruder')",
         [falcon],
-        /row-level security/,
+        /row-level security|not have permission/,
       );
       const { rowCount } = await db.query("update leads set first_name = 'Hacked' where organization_id = $1", [
         falcon,
@@ -66,8 +66,11 @@ suite("tenant isolation and record scope (RLS)", () => {
         db,
         "insert into deals (organization_id, name, pipeline_id, stage_id, contact_id) values ($1, 'X', $2, $3, $4)",
         [oasis, pipeline.rows[0].pipeline_id, pipeline.rows[0].stage_id, rows[0].id],
-        /foreign key/,
+        /Select an active contact\./,
       );
+      expect(
+        await count(db, "select 1 from deals where organization_id=$1 and contact_id=$2", [oasis, rows[0].id]),
+      ).toBe(0);
     });
   });
 
@@ -85,7 +88,7 @@ suite("tenant isolation and record scope (RLS)", () => {
         db,
         "insert into leads (organization_id, first_name, owner_id) values ($1, 'Assigned to someone else', $2)",
         [falcon, await userId("rahul@falcon.dev")],
-        /row-level security/,
+        /row-level security|You do not have permission to perform this action\./,
       );
     });
   });
@@ -303,7 +306,9 @@ suite("organization, subscription and module enforcement", () => {
         "select id from organization_roles where organization_id = $1 and key = 'standard_user'",
         [oasis],
       );
-      const user = await db.query("insert into auth.users (email) values ('extra@oasis.dev') returning id");
+      const user = await db.query(
+        "insert into auth.users (id,email) values (gen_random_uuid(),'extra@oasis.dev') returning id",
+      );
       await expectDbError(
         db,
         "insert into organization_memberships (organization_id, user_id, role_id, status) values ($1, $2, $3, 'active')",
@@ -317,7 +322,9 @@ suite("organization, subscription and module enforcement", () => {
 suite("support access", () => {
   async function setupSupportUser(db: PoolClient) {
     await db.query("reset role");
-    const u = await db.query("insert into auth.users (email) values ('support@ajix.dev') returning id");
+    const u = await db.query(
+      "insert into auth.users (id,email) values (gen_random_uuid(),'support@ajix.dev') returning id",
+    );
     await db.query(
       "insert into platform_users (user_id, role_id, mfa_required) select $1, id, false from platform_roles where key = 'support_engineer'",
       [u.rows[0].id],
@@ -528,7 +535,18 @@ suite("business workflows", () => {
           copy.rows[0].id,
         ]),
       ).toBe(2);
-      await db.query("select resolve_duplicate($1, 'merge_into_match')", [cand.rows[0].id]);
+      const {
+        rows: [preview],
+      } = await db.query("select workspace_lead_merge_preview($1,$2) as plan", [falcon, cand.rows[0].id]);
+      expect(preview.plan.blocked).toBeNull();
+      const {
+        rows: [merged],
+      } = await db.query("select workspace_merge_duplicate_lead($1,$2,$3) as merged", [
+        falcon,
+        cand.rows[0].id,
+        JSON.stringify(preview.plan.revision),
+      ]);
+      expect(merged.merged).toBe(true);
       expect(await count(db, "select 1 from leads where id = $1 and deleted_at is null", [copy.rows[0].id])).toBe(0);
     });
   });
@@ -572,27 +590,79 @@ suite("business workflows", () => {
     }
   });
 
-  it("runs automation with loop protection", async () => {
+  it("runs a reviewed self-assigned lead follow-up and notification with loop protection", async () => {
     const client = await getPool().connect();
     try {
       await client.query("begin");
-      await client.query("set local role authenticated");
-      await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: await userId("sara@falcon.dev"), role: "authenticated" }),
-      ]);
-      const lead = await client.query(
-        "insert into leads (organization_id, first_name, source_id) values ($1, 'Meta person', (select id from lead_sources where organization_id = $1 and key = 'meta_ads')) returning id",
-        [falcon],
+      const owner = await userId("owner@falcon.dev");
+      await client.query("update public.automation_workflows set is_active=false");
+      // Database-only authorization fixture, always inside the transaction rolled back below.
+      // The real local Auth schema already has this table; its required columns differ from the stub.
+      const authSchema = await client.query(
+        "select to_regclass('auth.mfa_factors') is not null as present, exists(select 1 from information_schema.columns where table_schema='auth' and table_name='mfa_factors' and column_name='factor_type') as real",
       );
-      await client.query("reset role");
+      if (!authSchema.rows[0].present) {
+        await client.query(
+          "create table auth.mfa_factors(id uuid primary key,user_id uuid not null,status text not null)",
+        );
+      }
+      if (authSchema.rows[0].real) {
+        const local = TEST_DATABASE_URL ? new URL(TEST_DATABASE_URL) : null;
+        if (
+          local?.hostname !== "127.0.0.1" ||
+          local.port !== "55422" ||
+          local.pathname !== "/postgres" ||
+          process.env.E2E_LOCAL_AUTH_QA !== "1"
+        ) {
+          throw new Error("Real Auth test fixture requires the isolated local QA database");
+        }
+        await client.query(
+          "insert into auth.mfa_factors(id,user_id,status,factor_type,created_at,updated_at) values(gen_random_uuid(),$1,'verified','totp',now(),now())",
+          [owner],
+        );
+      } else {
+        await client.query("insert into auth.mfa_factors(id,user_id,status) values(gen_random_uuid(),$1,'verified')", [
+          owner,
+        ]);
+      }
+      await client.query("set local role authenticated");
+      await actAs(client, "owner@falcon.dev", "aal2");
+      await client.query(
+        "insert into public.automation_workflows(organization_id,name,trigger_event,conditions,actions,is_active) values($1,'Reviewed Meta follow-up QA','lead.created',$2,$3,true)",
+        [
+          falcon,
+          JSON.stringify([{ field: "source_key", operator: "eq", value: "meta_ads" }]),
+          JSON.stringify([
+            { type: "create_task", subject: "Synthetic follow-up", due_in_hours: 1, priority: "high" },
+            { type: "notify", title: "Synthetic notice" },
+          ]),
+        ],
+      );
+      const lead = await client.query(
+        "insert into leads (organization_id, first_name, source_id, owner_id) values ($1, 'Meta person', (select id from lead_sources where organization_id = $1 and key = 'meta_ads'),$2) returning id",
+        [falcon, owner],
+      );
+      await client.query("set local role service_role");
+      await client.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ role: "service_role" })]);
       const result = await client.query("select process_automation(100) as r");
+      await client.query("reset role");
       expect(result.rows[0].r.processed).toBeGreaterThan(0);
-      expect(await count(client, "select 1 from activities where lead_id = $1", [lead.rows[0].id])).toBe(1);
+      expect(
+        await count(client, "select 1 from activities where lead_id = $1 and owner_id=$2", [lead.rows[0].id, owner]),
+      ).toBe(1);
+      expect(
+        await count(client, "select 1 from notifications where organization_id=$1 and user_id=$2 and link=$3", [
+          falcon,
+          owner,
+          "/app/leads/" + lead.rows[0].id,
+        ]),
+      ).toBe(1);
       expect(
         await count(client, "select 1 from automation_executions where entity_id = $1 and status = 'succeeded'", [
           lead.rows[0].id,
         ]),
       ).toBe(1);
+      expect((await client.query("select private.automation_depth() n")).rows[0].n).toBe(0);
     } finally {
       await client.query("rollback");
       client.release();

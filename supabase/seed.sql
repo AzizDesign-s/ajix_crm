@@ -175,11 +175,13 @@ begin
   -- [1] FUR-DT-01 [2] FUR-LT-03 [3] FUR-SF-02 [4] SRV-CONSULT [5] SRV-FITOUT [6] SRV-VILLA
   select array_agg(id order by sku) into v_product_ids from public.products where organization_id = v_falcon;
 
+  -- Alternate the two fictional account owners used in the quote fixtures so the original authors
+  -- have own-scope access to the exact selected company and contact. Keep total owner counts unchanged.
   for i in 1 .. array_length(v_companies, 1) loop
     insert into public.companies (organization_id, name, industry, website, phone, size_range, segment, owner_id, created_at)
     values (v_falcon, v_companies[i], v_industries[i], 'https://' || lower(replace(split_part(v_companies[i], ' ', 1), '-', '')) || '.example',
             '+971 4 ' || (300 + i) || ' ' || (1000 + i * 7), (array['11-50','51-200','201-500'])[1 + i % 3],
-            (array['SMB','Mid-market','Enterprise'])[1 + i % 3], v_owners[1 + i % 5], now() - make_interval(days => 200 - i * 10))
+            (array['SMB','Mid-market','Enterprise'])[1 + i % 3], case i when 8 then v_rahul when 9 then v_sara else v_owners[1 + i % 5] end, now() - make_interval(days => 200 - i * 10))
     returning id into v_id;
     v_company_ids := v_company_ids || v_id;
   end loop;
@@ -188,7 +190,7 @@ begin
     insert into public.contacts (organization_id, first_name, last_name, email, phone, job_title, company_id, owner_id, preferred_channel, created_at)
     values (v_falcon, v_first[i], v_last[i], lower(v_first[i]) || '.' || lower(replace(v_last[i], ' ', '')) || '@contact.example',
             '+97150' || lpad((1000000 + i * 37)::text, 7, '0'), (array['Owner','Procurement Manager','Facilities Director','CEO','Operations Head'])[1 + i % 5],
-            v_company_ids[1 + (i - 1) % 10], v_owners[1 + i % 5], (array['email','phone','whatsapp'])[1 + i % 3],
+            v_company_ids[1 + (i - 1) % 10], case i when 8 then v_rahul when 9 then v_sara else v_owners[1 + i % 5] end, (array['email','phone','whatsapp'])[1 + i % 3],
             now() - make_interval(days => 180 - i * 6))
     returning id into v_id;
     v_contact_ids := v_contact_ids || v_id;

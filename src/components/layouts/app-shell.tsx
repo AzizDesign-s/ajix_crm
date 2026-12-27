@@ -8,9 +8,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
+  CircleHelp,
   Languages,
   LogOut,
   Menu,
+  Maximize,
+  Minimize,
   Monitor,
   Moon,
   PanelLeftClose,
@@ -20,16 +23,23 @@ import {
   Shield,
   Sun,
   UserRound,
+  Zap,
   WifiOff,
+  Keyboard,
+  SlidersHorizontal,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "@/components/theme-runtime";
+import { requestUnsavedNavigation } from "@/components/forms/unsaved-navigation-request";
 import { useRouter } from "next/navigation";
+import { NavigationProgress } from "./navigation-progress";
 import { navigateToDocumentLocale } from "@/i18n/document-locale";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { NavGroup } from "@/config/navigation";
+import { WORKSPACE_ENTRY } from "@/features/profile/workspace-landing-model";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, Popover, Sheet, Tooltip } from "@/components/ui/overlay";
@@ -39,15 +49,28 @@ import { markPlatformInboxRead } from "@/features/platform/notification-preferen
 import { platformUsageCopy } from "@/features/platform/platform-usage-copy";
 import { markNotificationsRead, setActiveOrganization, signOut } from "@/features/shell/actions";
 import { Link, usePathname } from "@/i18n/navigation";
-import { cn, formatRelative } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
 import { CommandPalette, type QuickCreateItem } from "./command-palette";
 import { platformSearchCopy } from "@/features/platform/platform-record-search";
+import { WorkspaceFavoritePicker, useNavigationOrder, useWorkspaceFavorites } from "./workspace-favorites";
+import { WorkspaceSidebarRecents } from "./workspace-sidebar-recents";
+import { groupFavorites } from "./workspace-favorites-model";
 import { NavIcon } from "./nav-icon";
+import { pageActionsFor, type PageAction } from "@/features/shell/page-actions-model";
 import { PoweredByBrand } from "./powered-by-brand";
 import { PlatformStatus } from "./platform-status";
 import { BrandMark as ProductMark } from "./brand-lockup";
 import dashboardShell from "./dashboard-shell.module.css";
+import { SidebarWidthControl } from "./sidebar-width-control";
+import { normalizeSidebarWidth } from "./sidebar-width-model";
+import type { SettingsSearchEntry } from "@/features/settings/settings-sections";
+import { clearDrafts } from "@/components/forms/record-draft";
+import { filterNavigation } from "./navigation-filter";
+import { WorkspaceNavigationGroup } from "./workspace-navigation-group";
+import { workspaceParentRoute } from "./workspace-shell-controls-model";
+import { navigationBadgeText, type NavigationBadges } from "@/features/shell/workspace-navigation-badges-model";
 
 export type ShellNotification = {
   id: string;
@@ -61,13 +84,27 @@ export type ShellNotification = {
 export type ShellProps = {
   portal: "workspace" | "platform";
   nav: NavGroup[];
-  user: { name: string; email: string; isPlatform: boolean; hasWorkspace: boolean; avatarUrl?: string | null };
-  organizations?: { id: string; name: string; role: string }[];
+  workspaceFavoriteScope?: string;
+  navigationBadges?: NavigationBadges;
+  user: { name: string; email: string; platformHref?: string; hasWorkspace: boolean; avatarUrl?: string | null };
+  organizations?: {
+    id: string;
+    name: string;
+    role: string;
+    access: "read" | "write";
+    logoUrl?: string | null;
+    isDefault?: boolean;
+    isRecent?: boolean;
+  }[];
   currentOrg?: { id: string; name: string; logoUrl?: string | null };
   platformBranding?: { logo: string | null; name: string };
   superAdminDashboardChrome?: boolean;
   notifications: ShellNotification[];
+  /** All unread notices; when missing, the loaded preview is counted. */
+  unreadCount?: number;
+  pageActions?: PageAction[];
   quickCreate: QuickCreateItem[];
+  settingsEntries?: SettingsSearchEntry[];
   banner?: ReactNode;
   children: ReactNode;
 };
@@ -104,19 +141,32 @@ function BrandMark({
 }
 
 function NavList({
-  nav,
+  nav: availableNav,
   collapsed,
   onNavigate,
   optimus,
+  workspaceFavoriteScope,
+  navigationBadges,
+  workspace,
 }: {
   nav: NavGroup[];
   collapsed: boolean;
   onNavigate?: () => void;
   optimus: boolean;
+  workspaceFavoriteScope?: string;
+  navigationBadges?: NavigationBadges;
+  workspace: boolean;
 }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
+  const order = useNavigationOrder(workspaceFavoriteScope, availableNav);
+  const nav = order.nav;
+  const favorites = useWorkspaceFavorites(workspaceFavoriteScope, nav);
+  const [filter, setFilter] = useState("");
+  const filtering = workspace && !collapsed && Boolean(filter.trim());
+  const grouped = groupFavorites(nav, favorites.items);
+  const navigation = filtering ? filterNavigation(nav, filter, (item) => t(item.labelKey)) : grouped;
   const isActive = (href: string) => {
     if (href === "/app" || href === "/admin") return pathname === href;
     if (href === "/app/deals" && pathname.startsWith("/app/deals/board")) return false;
@@ -131,25 +181,50 @@ function NavList({
     : undefined;
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("mainMenu")}
       data-collapsed={optimus ? collapsed : undefined}
       className={cn("flex-1 scrollbar-thin space-y-5 overflow-y-auto px-3 py-4", optimus && dashboardShell.navigation)}
     >
-      {nav.map((group) => (
-        <div key={group.key}>
-          {!collapsed ? (
-            <p className="mb-1.5 px-2 text-2xs font-semibold tracking-wider text-subtle uppercase">
-              {t(group.labelKey)}
-            </p>
-          ) : null}
+      {workspace && !collapsed ? (
+        <Input
+          type="search"
+          value={filter}
+          maxLength={60}
+          placeholder={t("findPage")}
+          aria-label={t("findPage")}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      ) : null}
+      {filtering && !navigation.length ? (
+        <p role="status" className="px-2 text-sm text-muted">
+          {t("noPages")}
+        </p>
+      ) : null}
+      {workspaceFavoriteScope && nav.length && !filtering ? (
+        <WorkspaceFavoritePicker
+          key={workspaceFavoriteScope}
+          nav={nav}
+          collapsed={collapsed}
+          {...favorites}
+          saveSections={order.save}
+        />
+      ) : null}
+      {workspace && !collapsed && !filtering ? <WorkspaceSidebarRecents onNavigate={onNavigate} /> : null}
+      {navigation.map((group) => {
+        const label = group.key === "__favorites" ? (locale === "ar" ? "المفضلة" : "Favorites") : t(group.labelKey);
+        const activeGroup = group.items.some((item) => (optimus ? item.href === activeHref : isActive(item.href)));
+        const items = (
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = optimus ? item.href === activeHref : isActive(item.href);
+              const badge = workspace ? navigationBadges?.[item.key as keyof NavigationBadges] : undefined;
+              const badgeLabel = badge ? t(badge.label, { count: badge.count }) : undefined;
               const link = (
                 <Link
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
+                  aria-label={badgeLabel ? t(item.labelKey) + " (" + badgeLabel + ")" : undefined}
                   className={cn(
                     "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
                     active
@@ -162,14 +237,29 @@ function NavList({
                   {collapsed ? (
                     <span className="sr-only">{t(item.labelKey)}</span>
                   ) : (
-                    <span className="truncate">{t(item.labelKey)}</span>
+                    <span className="min-w-0 truncate">{t(item.labelKey)}</span>
                   )}
+                  {badge ? (
+                    <span
+                      aria-hidden="true"
+                      data-nav-badge={item.key}
+                      className={cn(
+                        "shrink-0 rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] leading-4 font-semibold text-primary-soft-foreground tabular-nums",
+                        collapsed ? "absolute end-0 top-0" : "ms-auto",
+                      )}
+                    >
+                      {navigationBadgeText(badge, locale)}
+                    </span>
+                  ) : null}
                 </Link>
               );
               return (
                 <li key={item.key}>
                   {collapsed ? (
-                    <Tooltip content={t(item.labelKey)} side={optimus && locale === "ar" ? "left" : "right"}>
+                    <Tooltip
+                      content={badgeLabel ? t(item.labelKey) + " (" + badgeLabel + ")" : t(item.labelKey)}
+                      side={optimus && locale === "ar" ? "left" : "right"}
+                    >
                       {link}
                     </Tooltip>
                   ) : (
@@ -179,8 +269,26 @@ function NavList({
               );
             })}
           </ul>
-        </div>
-      ))}
+        );
+        return workspace && !filtering ? (
+          <WorkspaceNavigationGroup
+            key={group.key}
+            label={label}
+            pathname={pathname}
+            active={activeGroup}
+            rail={collapsed}
+          >
+            {items}
+          </WorkspaceNavigationGroup>
+        ) : (
+          <div key={group.key}>
+            {!collapsed ? (
+              <p className="mb-1.5 px-2 text-2xs font-semibold tracking-wider text-subtle uppercase">{label}</p>
+            ) : null}
+            {items}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -261,10 +369,12 @@ function LanguageSwitcher() {
 
 function NotificationCenter({
   notifications,
+  unreadCount,
   viewAllHref,
   optimus = false,
 }: {
   notifications: ShellNotification[];
+  unreadCount?: number;
   viewAllHref: string;
   optimus?: boolean;
 }) {
@@ -272,7 +382,7 @@ function NotificationCenter({
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const unread = notifications.filter((n) => !n.read_at).length;
+  const unread = unreadCount ?? notifications.filter((n) => !n.read_at).length;
   const markRead = viewAllHref === "/admin/notifications" ? markPlatformInboxRead : markNotificationsRead;
   return (
     <Popover
@@ -345,7 +455,9 @@ function NotificationCenter({
                 {n.title}
               </p>
               {n.body ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{n.body}</p> : null}
-              <p className="mt-1 text-2xs text-subtle">{formatRelative(n.created_at, locale)}</p>
+              <p className="mt-1 text-2xs text-subtle">
+                <RelativeTime value={n.created_at} locale={locale} />
+              </p>
             </button>
           </li>
         ))}
@@ -383,25 +495,58 @@ function NetworkStatus() {
   );
 }
 
+function subscribeFullscreen(callback: () => void) {
+  document.addEventListener("fullscreenchange", callback);
+  return () => document.removeEventListener("fullscreenchange", callback);
+}
+function fullscreenSnapshot(): "unavailable" | "off" | "on" {
+  if (document.fullscreenElement) return "on";
+  return document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function"
+    ? "off"
+    : "unavailable";
+}
+const fullscreenServerSnapshot = () => "unavailable" as const;
+
 export function AppShell({
   portal,
   nav,
+  workspaceFavoriteScope,
+  navigationBadges,
   user,
   organizations = [],
   currentOrg,
   platformBranding,
   superAdminDashboardChrome = false,
   notifications,
+  unreadCount,
+  pageActions = [],
   quickCreate,
+  settingsEntries = [],
   banner,
   children,
 }: ShellProps) {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
+  const selectorText = useTranslations("workspaceSelectorPreferences");
+  const pageActionText = useTranslations("pageActions");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const workspace = portal === "workspace";
+  const parentRoute = workspace ? workspaceParentRoute(pathname, nav) : undefined;
+  const fullscreen = useSyncExternalStore(subscribeFullscreen, fullscreenSnapshot, fullscreenServerSnapshot);
+  const goToParent = () => {
+    if (parentRoute) requestUnsavedNavigation(() => router.push("/" + locale + parentRoute.href));
+  };
+  const toggleFullscreen = () => {
+    if (!workspace) return;
+    const action = document.fullscreenElement
+      ? () => document.exitFullscreen()
+      : document.fullscreenEnabled
+        ? () => document.documentElement.requestFullscreen()
+        : null;
+    if (action) void action().catch(() => toast.error(t("fullscreenUnavailable")));
+  };
   const platformChrome =
     portal === "platform" && superAdminDashboardChrome && (pathname === "/admin" || pathname.startsWith("/admin/"));
   const optimus = workspace || platformChrome;
@@ -421,8 +566,10 @@ export function AppShell({
         return matched && (!best || item.href.length > best.href.length) ? item : best;
       }, undefined);
     if (current) chromeTitle = t(current.labelKey);
-    else if (workspace) chromeTitle = t("groupWorkspace");
-    else {
+    else if (workspace) {
+      const own = (["notifications", "profile"] as const).find((key) => pathname === "/app/" + key);
+      chromeTitle = t(own ?? "groupWorkspace");
+    } else {
       switch (pathname.split("/")[2]) {
         case "search":
           chromeTitle = t("platformRecordSearch");
@@ -455,20 +602,27 @@ export function AppShell({
   }
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggle = useUiStore((s) => s.toggleSidebar);
+  const savedSidebarWidth = useUiStore((s) => s.sidebarWidth);
+  const setSidebarWidth = useUiStore((s) => s.setSidebarWidth);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
+  const openShortcutHelp = useUiStore((s) => s.openShortcutHelp);
   const [mobileOpen, setMobileOpen] = useState(false);
   const hydrated = useHydrated();
   const isCollapsed = hydrated && collapsed;
+  const sidebarWidth = hydrated ? normalizeSidebarWidth(savedSidebarWidth) : null;
   const branding = portal === "platform" ? platformBranding : undefined;
   const productName = branding?.name ?? "AJIX CRM";
 
-  const switchOrg = async (id: string) => {
-    const result = await setActiveOrganization(id);
-    if (result.ok) {
-      router.push(`/${locale}/app`);
-      router.refresh();
-    } else toast.error(result.error);
-  };
+  const switchOrg = (id: string) =>
+    requestUnsavedNavigation(() => {
+      void (async () => {
+        const result = await setActiveOrganization(id);
+        if (result.ok) {
+          router.push(`/${locale}/app`);
+          router.refresh();
+        } else toast.error(result.error);
+      })();
+    });
 
   const makeOrgSwitcher = (mobile: boolean) =>
     portal === "workspace" && currentOrg ? (
@@ -484,7 +638,18 @@ export function AppShell({
             aria-label={t("switchOrg")}
           >
             <span className={dashboardShell.organizationIcon}>
-              <Building2 className="size-3.5" />
+              {currentOrg.logoUrl ? (
+                <Image
+                  src={currentOrg.logoUrl}
+                  alt=""
+                  width={18}
+                  height={18}
+                  unoptimized
+                  className="size-4 object-contain"
+                />
+              ) : (
+                <Building2 className="size-3.5" />
+              )}
             </span>
             {!isCollapsed || mobile ? (
               <>
@@ -497,10 +662,34 @@ export function AppShell({
         items={[
           { type: "label", label: t("switchOrg") },
           ...organizations.map((o) => ({
-            label: o.name,
-            icon: o.id === currentOrg.id ? <Check /> : <span className="size-4" />,
+            label: [
+              o.name,
+              o.role,
+              o.access === "read" ? t("workspaceReadOnly") : t("workspaceActive"),
+              o.isDefault ? selectorText("defaultBadge") : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            disabled: o.id === currentOrg.id,
+            icon:
+              o.id === currentOrg.id ? (
+                <Check />
+              ) : o.logoUrl ? (
+                <Image src={o.logoUrl} alt="" width={18} height={18} unoptimized className="size-4 object-contain" />
+              ) : (
+                <Building2 className="size-4" />
+              ),
             onSelect: () => void switchOrg(o.id),
           })),
+          { label: selectorText("manageWorkspaces"), href: `/${locale}/workspaces`, icon: <Building2 /> },
+          ...(organizations.some((o) => o.id !== currentOrg.id)
+            ? []
+            : [
+                {
+                  type: "label" as const,
+                  label: t("noOtherWorkspaces"),
+                },
+              ]),
         ]}
       />
     ) : null;
@@ -508,11 +697,15 @@ export function AppShell({
   const profileHref = workspace ? "/app/profile" : "/admin/settings?tab=profile";
   const platformAvatar = <Avatar name={user.name} src={user.avatarUrl} className={dashboardShell.profileAvatar} />;
 
-  const leaveSession = async () => {
-    await signOut();
-    router.push("/" + locale + "/login");
-    router.refresh();
-  };
+  const leaveSession = () =>
+    requestUnsavedNavigation(() => {
+      void (async () => {
+        clearDrafts();
+        await signOut();
+        router.push("/" + locale + "/login");
+        router.refresh();
+      })();
+    });
   const sidebarContent = (mobile: boolean) => (
     <>
       <div
@@ -522,7 +715,7 @@ export function AppShell({
           optimus && dashboardShell.brand,
         )}
       >
-        <Link href={portal === "platform" ? "/admin" : "/app"} aria-label={productName}>
+        <Link href={portal === "platform" ? "/admin" : WORKSPACE_ENTRY} aria-label={productName}>
           {optimus ? (
             isCollapsed && !mobile ? (
               <Image
@@ -561,13 +754,21 @@ export function AppShell({
         <div className={cn("px-3 pt-3", isCollapsed && !mobile && "px-2")}>{makeOrgSwitcher(mobile)}</div>
       ) : null}
       <NavList
+        key={workspaceFavoriteScope ?? portal}
+        workspace={workspace}
         nav={nav}
+        workspaceFavoriteScope={workspace ? workspaceFavoriteScope : undefined}
+        navigationBadges={workspace ? navigationBadges : undefined}
         collapsed={isCollapsed && !mobile}
         optimus={optimus}
         onNavigate={mobile ? () => setMobileOpen(false) : undefined}
       />
       {optimus ? (
         <div className={dashboardShell.profileFooter}>
+          {!mobile && !isCollapsed ? (
+            <SidebarWidthControl width={sidebarWidth} defaultWidth={272} onChange={setSidebarWidth} />
+          ) : null}
+
           <PoweredByBrand
             compact={isCollapsed && !mobile}
             className={cn(dashboardShell.poweredBy, isCollapsed && !mobile && dashboardShell.poweredByCompact)}
@@ -609,6 +810,9 @@ export function AppShell({
       ) : null}
       {!mobile && !optimus ? (
         <div className="border-t border-border p-2">
+          {!isCollapsed ? (
+            <SidebarWidthControl width={sidebarWidth} defaultWidth={256} onChange={setSidebarWidth} />
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -624,10 +828,12 @@ export function AppShell({
     </>
   );
 
+  const currentActions = portal === "workspace" ? pageActionsFor(pageActions, pathname) : [];
   const toolbarActions = (
     <>
       <NotificationCenter
         notifications={notifications}
+        unreadCount={unreadCount}
         optimus={optimus}
         viewAllHref={portal === "platform" ? "/admin/notifications" : "/app/notifications"}
       />
@@ -646,6 +852,7 @@ export function AppShell({
       </a>
       <aside
         data-collapsed={optimus ? isCollapsed : undefined}
+        style={!isCollapsed && sidebarWidth !== null ? { width: sidebarWidth } : undefined}
         className={cn(
           "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-sidebar transition-[width] duration-200 lg:flex",
           isCollapsed ? "w-16" : "w-64",
@@ -683,6 +890,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <NavigationProgress />
         <NetworkStatus />
         {banner}
         <header
@@ -701,6 +909,18 @@ export function AppShell({
           >
             <Menu />
           </Button>
+          {parentRoute ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden shrink-0 xl:inline-flex"
+              onClick={goToParent}
+              aria-label={t("backToModule", { module: t(parentRoute.labelKey) })}
+              title={t("backToModule", { module: t(parentRoute.labelKey) })}
+            >
+              <ChevronLeft className="rtl:rotate-180" aria-hidden />
+            </Button>
+          ) : null}
           {!optimus ? (
             <button
               type="button"
@@ -723,6 +943,25 @@ export function AppShell({
             </div>
           )}
           <div className={cn("ms-auto flex items-center gap-1", optimus && dashboardShell.actions)}>
+            {currentActions.length > 0 ? (
+              <DropdownMenu
+                trigger={
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="hidden sm:inline-flex"
+                    aria-label={pageActionText("menu")}
+                    title={pageActionText("menu")}
+                  >
+                    <Zap className="size-4" aria-hidden />
+                  </Button>
+                }
+                items={[
+                  { type: "label", label: pageActionText("menu") },
+                  ...currentActions.map((action) => ({ label: action.label, href: `/${locale}${action.href}` })),
+                ]}
+              />
+            ) : null}
             {portal === "workspace" && quickCreate.length > 0 ? (
               <DropdownMenu
                 trigger={
@@ -785,12 +1024,43 @@ export function AppShell({
                       ? `/${locale}/admin/profile`
                       : `/${locale}/app/profile`,
                 },
-                ...(portal === "workspace" && user.isPlatform
-                  ? [{ label: t("goToAdmin"), icon: <Shield />, href: `/${locale}/admin` }]
+                ...(parentRoute
+                  ? [
+                      {
+                        label: t("backToModule", { module: t(parentRoute.labelKey) }),
+                        icon: <ChevronLeft className="rtl:rotate-180" />,
+                        onSelect: goToParent,
+                      },
+                    ]
+                  : []),
+                ...(workspace && fullscreen !== "unavailable"
+                  ? [
+                      {
+                        label: t(fullscreen === "on" ? "exitFullscreen" : "enterFullscreen"),
+                        icon: fullscreen === "on" ? <Minimize /> : <Maximize />,
+                        onSelect: toggleFullscreen,
+                      },
+                    ]
+                  : []),
+                ...(workspace && nav.some((group) => group.items.some((item) => item.href === "/app/support"))
+                  ? [{ label: t("helpCenter"), icon: <CircleHelp />, href: `/${locale}/app/help` }]
+                  : []),
+                ...(portal === "workspace" && user.platformHref
+                  ? [{ label: t("goToAdmin"), icon: <Shield />, href: `/${locale}${user.platformHref}` }]
                   : []),
                 ...(portal === "platform" && user.hasWorkspace
                   ? [{ label: t("goToWorkspace"), icon: <Building2 />, href: `/${locale}/app` }]
                   : []),
+                ...(workspace
+                  ? [
+                      {
+                        label: t("preferences"),
+                        icon: <SlidersHorizontal />,
+                        href: `/${locale}/app/profile#preferences`,
+                      },
+                    ]
+                  : []),
+                { label: t("keyboardShortcuts"), icon: <Keyboard />, onSelect: openShortcutHelp },
                 { type: "separator" as const },
                 {
                   label: t("signOut"),
@@ -816,7 +1086,15 @@ export function AppShell({
         </main>
       </div>
       {portal === "workspace" || optimus ? (
-        <CommandPalette nav={nav} quickCreate={quickCreate} navigationOnly={!workspace} />
+        <CommandPalette
+          key={workspaceFavoriteScope ?? currentOrg?.id ?? portal}
+          nav={nav}
+          quickCreate={quickCreate}
+          navigationOnly={!workspace}
+          workspaceChoices={workspace ? organizations.filter((org) => org.id !== currentOrg?.id) : []}
+          switchWorkspace={switchOrg}
+          settingsEntries={settingsEntries}
+        />
       ) : null}
     </div>
   );

@@ -3,14 +3,15 @@
 import { CheckCircle2, FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/controls";
 import { Alert } from "@/components/ui/feedback";
-import type { ImportField } from "@/lib/import";
+import { IMPORT_FIELDS, type ImportEntity, type ImportField } from "@/lib/import";
+import { toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { previewImport, runImport, validateImport } from "./actions";
 
@@ -33,9 +34,11 @@ type Validation = {
 export function ImportWizard({
   entity,
   doneHref,
+  history,
 }: {
-  entity: "lead" | "contact" | "company" | "product";
+  entity: ImportEntity;
   doneHref: string;
+  history?: ReactNode;
 }) {
   const t = useTranslations("imports");
   const tc = useTranslations("common");
@@ -49,6 +52,7 @@ export function ImportWizard({
   const [includeDuplicates, setIncludeDuplicates] = useState(false);
   const [result, setResult] = useState<{ imported: number; failed: number } | null>(null);
   const [pending, start] = useTransition();
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const steps = [t("step1"), t("step2"), t("step3")];
 
@@ -83,7 +87,33 @@ export function ImportWizard({
   const execute = (retry = false) =>
     start(async () => {
       if (!validation) return;
-      const r = await runImport(validation.jobId, includeDuplicates, retry);
+      const planned = validation.valid_rows + (includeDuplicates ? validation.duplicate_rows : 0);
+      const total = retry ? (result?.failed ?? 0) : planned;
+      const imported = retry ? (result?.imported ?? 0) : 0;
+      setProgress({ done: 0, total });
+      let checking = false;
+      // A normal request, because server actions run one at a time and would wait for the import itself.
+      const timer = window.setInterval(async () => {
+        if (checking) return;
+        checking = true;
+        try {
+          const response = await fetch(`/api/imports/${validation.jobId}/progress`, { cache: "no-store" });
+          const counts = response.ok ? ((await response.json()) as { imported: number; failed: number }) : null;
+          if (counts)
+            setProgress({
+              done: Math.min(total, Math.max(0, counts.imported - imported + (retry ? 0 : counts.failed))),
+              total,
+            });
+        } catch {
+          // The import carries on; only this progress reading is skipped.
+        } finally {
+          checking = false;
+        }
+      }, 1500);
+      const r = await runImport(validation.jobId, includeDuplicates, retry).finally(() => {
+        window.clearInterval(timer);
+        setProgress(null);
+      });
       if (!r.ok) return void toast.error(r.error);
       setResult((prev) =>
         retry && prev ? { imported: prev.imported + r.data.imported, failed: r.data.failed } : r.data,
@@ -94,7 +124,7 @@ export function ImportWizard({
 
   return (
     <div className="space-y-4">
-      <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label="Progress">
+      <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={t("progress")}>
         {steps.map((label, i) => (
           <li key={label} className="flex items-center gap-2">
             <span
@@ -117,30 +147,50 @@ export function ImportWizard({
       </ol>
 
       {step === 1 ? (
-        <Card>
-          <CardBody>
-            <label
-              className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border-strong px-6 py-14 text-center hover:border-primary hover:bg-primary-soft/30"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                onFile(e.dataTransfer.files?.[0] ?? null);
-              }}
-            >
-              <UploadCloud className="size-10 text-primary" />
-              <span className="text-sm font-medium">{t("step1")}</span>
-              <span className="text-xs text-muted">{t("dropHint")}</span>
-              <input
-                type="file"
-                accept=".csv,.xlsx"
-                className="sr-only"
-                onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-                disabled={pending}
-              />
-              {pending ? <span className="text-xs text-primary">{tc("loading")}</span> : null}
-            </label>
-          </CardBody>
-        </Card>
+        <>
+          <Card>
+            <CardBody>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <Button size="sm" variant="outline" asChild>
+                  <a
+                    download={`ajix-${entity}-template.csv`}
+                    href={`data:text/csv;charset=utf-8,${encodeURIComponent(
+                      toCsv(
+                        IMPORT_FIELDS[entity].map(({ key }) => ({ key, label: key })),
+                        [],
+                      ),
+                    )}`}
+                  >
+                    {t("template")}
+                  </a>
+                </Button>
+                <span className="text-xs text-muted">{t("templateHelp")}</span>
+                {entity === "deal" ? <p className="w-full text-xs text-muted">{t("dealHelp")}</p> : null}
+              </div>
+              <label
+                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border-strong px-6 py-14 text-center hover:border-primary hover:bg-primary-soft/30"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  onFile(e.dataTransfer.files?.[0] ?? null);
+                }}
+              >
+                <UploadCloud className="size-10 text-primary" />
+                <span className="text-sm font-medium">{t("step1")}</span>
+                <span className="text-xs text-muted">{t("dropHint")}</span>
+                <input
+                  type="file"
+                  accept=".csv,.xlsx"
+                  className="sr-only"
+                  onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+                  disabled={pending}
+                />
+                {pending ? <span className="text-xs text-primary">{tc("loading")}</span> : null}
+              </label>
+            </CardBody>
+          </Card>
+          {history}
+        </>
       ) : null}
 
       {step === 2 && preview ? (
@@ -274,13 +324,27 @@ export function ImportWizard({
                 </tbody>
               </table>
             </div>
+            {progress ? (
+              <div className="space-y-1">
+                <progress
+                  className="h-2 w-full"
+                  max={Math.max(progress.total, 1)}
+                  value={progress.done}
+                  aria-label={t("runProgress")}
+                />
+                <p className="text-xs text-muted">{t("runCount", { done: progress.done, total: progress.total })}</p>
+              </div>
+            ) : null}
             {result ? (
               <Alert
                 tone={result.failed ? "warning" : "success"}
                 title={t("completed", { imported: result.imported, failed: result.failed })}
               >
                 <span className="flex flex-wrap gap-3">
-                  <a className="text-primary hover:underline" href={`/api/imports/${validation.jobId}/errors`}>
+                  <a
+                    className="text-primary hover:underline"
+                    href={`/api/imports/${validation.jobId}/errors?locale=${locale}`}
+                  >
                     {t("downloadErrors")}
                   </a>
                   {result.failed > 0 ? (

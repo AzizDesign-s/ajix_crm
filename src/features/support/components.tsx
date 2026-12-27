@@ -14,11 +14,20 @@ import { appendSupportReply, supportReplyTemplates } from "./reply-templates";
 import { deskCopy } from "./desk-copy";
 import { supportPriorities, supportTicketStates, type SupportPriority, type SupportStatus } from "./desk-model";
 
-export function TicketReplyForm({ ticketId, allowInternal = false }: { ticketId: string; allowInternal?: boolean }) {
+export function TicketReplyForm({
+  ticketId,
+  allowInternal = false,
+  workspaceOrg,
+}: {
+  ticketId: string;
+  allowInternal?: boolean;
+  workspaceOrg?: string;
+}) {
   const t = useTranslations("support");
   const locale = useLocale();
   const copy = deskCopy(locale);
   const templates = supportReplyTemplates(locale);
+  const sendLabel = workspaceOrg ? (locale === "ar" ? "إرسال الرد" : "Send reply") : copy.sendReply;
   const { run, pending } = useAction();
   const [internal, setInternal] = useState(false);
   const [drafts, setDrafts] = useState({ public: "", private: "" });
@@ -29,8 +38,7 @@ export function TicketReplyForm({ ticketId, allowInternal = false }: { ticketId:
       onSubmit={(e) => {
         e.preventDefault();
         if (pending || !drafts[mode].trim()) return;
-        void run(() => replyToTicket(ticketId, drafts[mode], internal), {
-          successMessage: internal ? copy.saveNote : copy.sendReply,
+        void run(() => replyToTicket(ticketId, drafts[mode], internal, workspaceOrg), {
           onSuccess: () => setDrafts((previous) => ({ ...previous, [mode]: "" })),
         });
       }}
@@ -99,7 +107,7 @@ export function TicketReplyForm({ ticketId, allowInternal = false }: { ticketId:
         />
       </FormField>
       <Button type="submit" loading={pending} disabled={!drafts[mode].trim()}>
-        {internal ? copy.saveNote : copy.sendReply}
+        {internal ? copy.saveNote : sendLabel}
       </Button>
     </form>
   );

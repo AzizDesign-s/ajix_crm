@@ -3,14 +3,14 @@
  * normalisation/validation. Parsing of file bytes lives in features/imports.
  */
 
-export type ImportEntity = "lead" | "contact" | "company" | "product";
+export type ImportEntity = "lead" | "contact" | "company" | "product" | "deal";
 
 export type ImportField = {
   key: string;
   label: string;
   required?: boolean;
   aliases: string[];
-  kind?: "email" | "phone" | "number" | "url" | "priority" | "text";
+  kind?: "email" | "phone" | "number" | "url" | "priority" | "percent" | "date" | "text";
 };
 
 export const IMPORT_FIELDS: Record<ImportEntity, ImportField[]> = {
@@ -106,8 +106,35 @@ export const IMPORT_FIELDS: Record<ImportEntity, ImportField[]> = {
     { key: "tax_rate", label: "Tax rate", kind: "number", aliases: ["tax", "vat", "tax rate", "vat %"] },
     { key: "description", label: "Description", aliases: ["description", "details"] },
   ],
+  deal: [
+    {
+      key: "name",
+      label: "Deal name",
+      required: true,
+      aliases: ["name", "deal", "deal name", "title", "opportunity", "اسم الصفقة"],
+    },
+    { key: "value", label: "Value", kind: "number", aliases: ["value", "amount", "deal value", "القيمة"] },
+    { key: "pipeline", label: "Pipeline", aliases: ["pipeline", "مسار المبيعات"] },
+    { key: "stage", label: "Stage", aliases: ["stage", "deal stage", "المرحلة"] },
+    { key: "probability", label: "Probability", kind: "percent", aliases: ["probability", "probability %"] },
+    {
+      key: "expected_close_date",
+      label: "Expected close date",
+      kind: "date",
+      aliases: ["expected close date", "close date", "expected close"],
+    },
+    {
+      key: "contact_email",
+      label: "Contact email",
+      kind: "email",
+      aliases: ["contact email", "email", "contact", "البريد الإلكتروني"],
+    },
+    { key: "company", label: "Company", aliases: ["company", "company name", "account", "الشركة"] },
+    { key: "description", label: "Description", aliases: ["description", "notes", "details"] },
+  ],
 };
 
+export const importEntities = ["lead", "contact", "company", "product", "deal"] as const;
 export const MAX_IMPORT_ROWS = 5000;
 
 const norm = (s: string) =>
@@ -133,6 +160,26 @@ export function suggestMapping(entity: ImportEntity, headers: string[]): Record<
   return mapping;
 }
 
+export type ImportProblem = "required" | "email" | "phone" | "number" | "percent" | "date" | "priority";
+/** The wording of one row problem. The default is English; screens pass the reader's language. */
+export type ImportWording = {
+  label: (field: ImportField) => string;
+  problem: (kind: ImportProblem, label: string) => string;
+};
+const ENGLISH: Record<ImportProblem, string> = {
+  required: "is required",
+  email: "is not a valid email",
+  phone: "is not a valid phone number",
+  number: "must be a positive number",
+  percent: "must be a whole number from 0 to 100",
+  date: "must be a date like 2026-03-31",
+  priority: "must be low, medium, high or urgent",
+};
+export const englishImportWording: ImportWording = {
+  label: (field) => field.label,
+  problem: (kind, label) => `${label} ${ENGLISH[kind]}`,
+};
+
 export type RowResult = { data: Record<string, string | number | null>; errors: string[] };
 
 /** Applies the mapping to one raw row and validates the result. */
@@ -140,6 +187,7 @@ export function mapAndValidateRow(
   entity: ImportEntity,
   raw: Record<string, unknown>,
   mapping: Record<string, string>,
+  wording: ImportWording = englishImportWording,
 ): RowResult {
   const fields = IMPORT_FIELDS[entity];
   const data: Record<string, string | number | null> = {};
@@ -160,25 +208,37 @@ export function mapAndValidateRow(
     }
   }
   for (const f of fields) {
+    const refuse = (kind: ImportProblem) => errors.push(wording.problem(kind, wording.label(f)));
     const v = data[f.key];
     if (f.required && (v === undefined || v === "")) {
-      errors.push(`${f.label} is required`);
+      refuse("required");
       continue;
     }
     if (v === undefined || v === null) continue;
     const s = String(v);
     switch (f.kind) {
       case "email":
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) errors.push(`${f.label} is not a valid email`);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) refuse("email");
         else data[f.key] = s.toLowerCase();
         break;
       case "phone":
-        if (!/^\+?[0-9 ()\-]{7,20}$/.test(s)) errors.push(`${f.label} is not a valid phone number`);
+        if (!/^\+?[0-9 ()\-]{7,20}$/.test(s)) refuse("phone");
         break;
       case "number": {
         const n = Number(s.replace(/[,\s]|AED|USD|SAR/gi, ""));
-        if (!Number.isFinite(n) || n < 0) errors.push(`${f.label} must be a positive number`);
+        if (!Number.isFinite(n) || n < 0) refuse("number");
         else data[f.key] = Math.round(n * 100) / 100;
+        break;
+      }
+      case "percent": {
+        const n = Number(s.replace(/%$/, ""));
+        if (!Number.isInteger(n) || n < 0 || n > 100) refuse("percent");
+        else data[f.key] = n;
+        break;
+      }
+      case "date": {
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + "T00:00:00Z") : null;
+        if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== s) refuse("date");
         break;
       }
       case "url":
@@ -186,8 +246,7 @@ export function mapAndValidateRow(
         break;
       case "priority": {
         const p = s.toLowerCase();
-        if (!["low", "medium", "high", "urgent"].includes(p))
-          errors.push(`${f.label} must be low, medium, high or urgent`);
+        if (!["low", "medium", "high", "urgent"].includes(p)) refuse("priority");
         else data[f.key] = p;
         break;
       }

@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Badge, toneOf } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,11 @@ import { Checkbox, Switch } from "@/components/ui/controls";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { ConfirmDialog, Modal } from "@/components/ui/overlay";
+import { StageAccessControl } from "@/features/deals/stage-access-control";
+import type { StageAccess } from "@/features/deals/stage-access-model";
 import { useAction } from "@/hooks/use-action";
+import { PIPELINE_TEMPLATES, STAGE_COLORS } from "./pipeline-model";
 import {
   addLeadSource,
   addLeadStatus,
@@ -20,12 +24,14 @@ import {
   deleteStage,
   deleteTag,
   renameLeadConfig,
+  renamePipeline,
   reorderStages,
   revokeSupportAccess,
   saveOrganizationSettings,
   saveStage,
   setDefaultPipeline,
   setModuleActive,
+  setPipelineArchived,
   toggleCustomField,
   toggleLeadConfig,
   uploadLogo,
@@ -36,16 +42,24 @@ const COLORS = ["slate", "blue", "indigo", "violet", "green", "amber", "red"];
 export function OrganizationSettingsForm({
   initial,
   disabled,
+  timezone,
+  businessDays,
 }: {
   initial: Record<string, string | number | boolean>;
   disabled: boolean;
+  timezone: string;
+  businessDays: number[];
 }) {
   const t = useTranslations("settings");
+  const tw = useTranslations("workspaceBusinessHours");
   const tc = useTranslations("common");
+  const [scheduleError, setScheduleError] = useState<"needDay" | "invalidHours" | null>(null);
+  const [selectedDays, setSelectedDays] = useState<number[]>(businessDays);
   const { run, pending } = useAction();
+  const locale = useLocale();
   const months = Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
-    label: new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(2024, i, 1)),
+    label: new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2024, i, 1)),
   }));
   return (
     <form
@@ -53,10 +67,23 @@ export function OrganizationSettingsForm({
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
+        const days = [...selectedDays].sort((a, b) => a - b);
+        const start = String(f.get("business_start") ?? "");
+        const end = String(f.get("business_end") ?? "");
+        if (!days.length) {
+          setScheduleError("needDay");
+          return;
+        }
+        if (!start || !end || end <= start) {
+          setScheduleError("invalidHours");
+          return;
+        }
+        setScheduleError(null);
         void run(() =>
           saveOrganizationSettings({
             fiscal_year_start_month: f.get("fiscal_year_start_month"),
-            date_format: f.get("date_format"),
+            // Dates are chosen in their own card now; this only keeps the stored value.
+            date_format: initial.date_format,
             vat_enabled: f.get("vat_enabled") === "on",
             default_rate: f.get("default_rate"),
             tax_label: f.get("tax_label"),
@@ -64,8 +91,9 @@ export function OrganizationSettingsForm({
             validity_days: f.get("validity_days"),
             prefix: f.get("prefix"),
             default_terms: f.get("default_terms"),
-            business_start: f.get("business_start"),
-            business_end: f.get("business_end"),
+            business_start: start,
+            business_end: end,
+            business_days: days,
           }),
         );
       }}
@@ -81,25 +109,49 @@ export function OrganizationSettingsForm({
               disabled={disabled}
             />
           </FormField>
-          <FormField label={t("dateFormat")}>
-            <Select
-              name="date_format"
-              defaultValue={String(initial.date_format)}
-              options={["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"].map((v) => ({ value: v, label: v }))}
-              disabled={disabled}
-            />
-          </FormField>
-          <FormField label={`${t("businessHours")} · ${tc("from")}`}>
-            <Input
-              type="time"
-              name="business_start"
-              defaultValue={String(initial.business_start)}
-              disabled={disabled}
-            />
-          </FormField>
-          <FormField label={`${t("businessHours")} · ${tc("to")}`}>
-            <Input type="time" name="business_end" defaultValue={String(initial.business_end)} disabled={disabled} />
-          </FormField>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title={t("businessHours")} description={tw("description", { timezone })} />
+        <CardBody className="space-y-4">
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">{tw("workingDays")}</legend>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 lg:grid-cols-7">
+              {(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((key, day) => (
+                <Checkbox
+                  key={key}
+                  name="business_days"
+                  value={String(day)}
+                  checked={selectedDays.includes(day)}
+                  onCheckedChange={(checked) =>
+                    setSelectedDays((current) =>
+                      checked === true ? [...new Set([...current, day])] : current.filter((value) => value !== day),
+                    )
+                  }
+                  label={tw(key)}
+                  disabled={disabled}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={tw("opening")} required>
+              <Input
+                type="time"
+                name="business_start"
+                defaultValue={String(initial.business_start)}
+                disabled={disabled}
+              />
+            </FormField>
+            <FormField label={tw("closing")} required>
+              <Input type="time" name="business_end" defaultValue={String(initial.business_end)} disabled={disabled} />
+            </FormField>
+          </div>
+          {scheduleError ? (
+            <p role="alert" className="text-sm text-danger">
+              {tw(scheduleError)}
+            </p>
+          ) : null}
         </CardBody>
       </Card>
       <Card>
@@ -218,11 +270,13 @@ export function LogoUploader({ logoUrl, disabled }: { logoUrl: string | null; di
 
 export function ModuleToggle({
   moduleKey,
+  label,
   active,
   entitled,
   disabled,
 }: {
   moduleKey: string;
+  label?: string;
   active: boolean;
   entitled: boolean;
   disabled: boolean;
@@ -233,182 +287,323 @@ export function ModuleToggle({
       checked={active}
       disabled={!entitled || disabled || pending}
       onCheckedChange={(v) => void run(() => setModuleActive(moduleKey, v))}
-      aria-label={moduleKey}
+      aria-label={label ?? moduleKey}
     />
   );
 }
 
-type StageRow = { id: string; name: string; kind: string; probability: number; required_fields: string[] };
+type StageRow = {
+  id: string;
+  name: string;
+  kind: string;
+  probability: number;
+  color: string;
+  required_fields: string[];
+};
+type PipelineRow = {
+  id: string;
+  name: string;
+  is_default: boolean;
+  archived_at?: string | null;
+  stages: StageRow[];
+};
+
+function PipelineActions({ pipeline }: { pipeline: PipelineRow }) {
+  const t = useTranslations("pipelines");
+  const tc = useTranslations("common");
+  const { run, pending } = useAction();
+  const [renaming, setRenaming] = useState(false);
+  const formId = "rename-pipeline-" + pipeline.id;
+  if (pipeline.archived_at)
+    return (
+      <Button
+        size="xs"
+        variant="outline"
+        loading={pending}
+        onClick={() => void run(() => setPipelineArchived(pipeline.id, false), { successMessage: t("restored") })}
+      >
+        <ArchiveRestore />
+        {t("restore")}
+      </Button>
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Modal
+        open={renaming}
+        onOpenChange={setRenaming}
+        title={t("rename")}
+        trigger={
+          <Button size="xs" variant="outline">
+            <Pencil />
+            {t("rename")}
+          </Button>
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setRenaming(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button type="submit" form={formId} loading={pending}>
+              {tc("save")}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={formId}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = String(new FormData(e.currentTarget).get("name"));
+            void run(() => renamePipeline(pipeline.id, name), { onSuccess: () => setRenaming(false) });
+          }}
+        >
+          <FormField label={tc("name")} required>
+            <Input name="name" defaultValue={pipeline.name} maxLength={80} required />
+          </FormField>
+        </form>
+      </Modal>
+      {pipeline.is_default ? (
+        <Badge tone="indigo">{t("default")}</Badge>
+      ) : (
+        <>
+          <Button size="xs" variant="outline" onClick={() => void run(() => setDefaultPipeline(pipeline.id))}>
+            {t("makeDefault")}
+          </Button>
+          <ConfirmDialog
+            title={t("archiveTitle", { name: pipeline.name })}
+            body={t("archiveBody")}
+            confirmLabel={t("archive")}
+            cancelLabel={tc("cancel")}
+            trigger={
+              <Button size="xs" variant="outline">
+                <Archive />
+                {t("archive")}
+              </Button>
+            }
+            onConfirm={() =>
+              run(() => setPipelineArchived(pipeline.id, true), { successMessage: t("archivedMessage") })
+            }
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 export function PipelineEditor({
   pipelines,
   canManage,
+  access,
 }: {
-  pipelines: { id: string; name: string; is_default: boolean; stages: StageRow[] }[];
+  pipelines: PipelineRow[];
   canManage: boolean;
+  access?: StageAccess | null;
 }) {
   const t = useTranslations("pipelines");
+  const contactRule = useTranslations("pipelineStageContact");
   const tc = useTranslations("common");
   const td = useTranslations("deals");
   const { run, pending } = useAction();
+  const colors = useTranslations("stageColors");
   const [newName, setNewName] = useState("");
+  const [template, setTemplate] = useState<string>("general");
+  const archived = pipelines.filter((p) => p.archived_at);
   return (
     <div className="space-y-4">
-      {pipelines.map((p) => {
-        const open = p.stages.filter((s) => s.kind === "open");
-        const closed = p.stages.filter((s) => s.kind !== "open");
-        return (
-          <Card key={p.id}>
-            <CardHeader
-              title={p.name}
-              actions={
-                p.is_default ? (
-                  <Badge tone="indigo">{t("default")}</Badge>
-                ) : canManage ? (
-                  <Button size="xs" variant="outline" onClick={() => void run(() => setDefaultPipeline(p.id))}>
-                    {t("makeDefault")}
-                  </Button>
-                ) : undefined
-              }
-            />
-            <ul className="divide-y divide-border">
-              {[...open, ...closed].map((s) => {
-                const idx = open.findIndex((o) => o.id === s.id);
-                return (
-                  <li key={s.id}>
-                    <form
-                      className="grid items-center gap-2 px-5 py-2.5 sm:grid-cols-[auto_1fr_110px_90px_1fr_auto]"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const f = new FormData(e.currentTarget);
-                        void run(() =>
-                          saveStage(
-                            p.id,
-                            {
-                              name: f.get("name"),
-                              kind: s.kind,
-                              probability: f.get("probability"),
-                              required_fields: f.getAll("required_fields"),
-                            },
-                            s.id,
-                          ),
-                        );
-                      }}
-                    >
-                      <span className="flex gap-0.5">
-                        {s.kind === "open" && canManage ? (
-                          <>
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              disabled={idx === 0}
-                              aria-label="Move up"
-                              onClick={() => {
-                                const ids = open.map((o) => o.id);
-                                [ids[idx - 1], ids[idx]] = [ids[idx]!, ids[idx - 1]!];
-                                void run(() => reorderStages(ids));
-                              }}
-                            >
-                              <ArrowUp />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              disabled={idx === open.length - 1}
-                              aria-label="Move down"
-                              onClick={() => {
-                                const ids = open.map((o) => o.id);
-                                [ids[idx + 1], ids[idx]] = [ids[idx]!, ids[idx + 1]!];
-                                void run(() => reorderStages(ids));
-                              }}
-                            >
-                              <ArrowDown />
-                            </Button>
-                          </>
-                        ) : (
-                          <span className="w-16" />
-                        )}
-                      </span>
-                      <Input name="name" defaultValue={s.name} disabled={!canManage} aria-label={tc("name")} />
-                      <Badge tone={s.kind === "won" ? "green" : s.kind === "lost" ? "red" : "blue"}>
-                        {s.kind === "open" ? t("kindOpen") : s.kind === "won" ? t("kindWon") : t("kindLost")}
-                      </Badge>
-                      <Input
-                        name="probability"
-                        type="number"
-                        min="0"
-                        max="100"
-                        defaultValue={s.probability}
-                        disabled={!canManage}
-                        aria-label={td("probability")}
-                      />
-                      <div className="flex flex-wrap gap-2 text-xs" aria-label={t("requiredFields")}>
-                        {["value", "expected_close_date", "contact_id", "company_id"].map((f) => (
-                          <label key={f} className="flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              name="required_fields"
-                              value={f}
-                              defaultChecked={s.required_fields.includes(f)}
-                              disabled={!canManage}
-                            />
-                            {f.replace(/_id$/, "").replace(/_/g, " ")}
-                          </label>
-                        ))}
-                      </div>
-                      {canManage ? (
-                        <span className="flex gap-1">
-                          <Button type="submit" size="xs" variant="outline" loading={pending}>
-                            {tc("save")}
-                          </Button>
+      {pipelines
+        .filter((p) => !p.archived_at)
+        .map((p) => {
+          const open = p.stages.filter((s) => s.kind === "open");
+          const closed = p.stages.filter((s) => s.kind !== "open");
+          return (
+            <Card key={p.id}>
+              <CardHeader
+                title={p.name}
+                actions={
+                  canManage ? (
+                    <PipelineActions pipeline={p} />
+                  ) : p.is_default ? (
+                    <Badge tone="indigo">{t("default")}</Badge>
+                  ) : undefined
+                }
+              />
+              <ul className="divide-y divide-border">
+                {[...open, ...closed].map((s) => {
+                  const idx = open.findIndex((o) => o.id === s.id);
+                  return (
+                    <li key={s.id}>
+                      <form
+                        className="grid items-center gap-2 px-5 py-2.5 sm:grid-cols-[auto_1fr_120px_90px_1fr_auto]"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const f = new FormData(e.currentTarget);
+                          void run(() =>
+                            saveStage(
+                              p.id,
+                              {
+                                name: f.get("name"),
+                                kind: s.kind,
+                                probability: f.get("probability"),
+                                ...(s.kind === "open" ? { color: f.get("color") ?? undefined } : {}),
+                                required_fields: f.getAll("required_fields"),
+                              },
+                              s.id,
+                            ),
+                          );
+                        }}
+                      >
+                        <span className="flex gap-0.5">
+                          {s.kind === "open" && canManage ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                disabled={idx === 0}
+                                aria-label={t("moveUp", { name: s.name })}
+                                onClick={() => {
+                                  const ids = open.map((o) => o.id);
+                                  [ids[idx - 1], ids[idx]] = [ids[idx]!, ids[idx - 1]!];
+                                  void run(() => reorderStages(ids));
+                                }}
+                              >
+                                <ArrowUp />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                disabled={idx === open.length - 1}
+                                aria-label={t("moveDown", { name: s.name })}
+                                onClick={() => {
+                                  const ids = open.map((o) => o.id);
+                                  [ids[idx + 1], ids[idx]] = [ids[idx]!, ids[idx + 1]!];
+                                  void run(() => reorderStages(ids));
+                                }}
+                              >
+                                <ArrowDown />
+                              </Button>
+                            </>
+                          ) : (
+                            <span className="w-16" />
+                          )}
+                        </span>
+                        <Input name="name" defaultValue={s.name} disabled={!canManage} aria-label={tc("name")} />
+                        <span className="flex flex-col items-start gap-1">
+                          <Badge tone={s.kind === "won" ? "green" : s.kind === "lost" ? "red" : toneOf(s.color)}>
+                            {s.kind === "open" ? t("kindOpen") : s.kind === "won" ? t("kindWon") : t("kindLost")}
+                          </Badge>
                           {s.kind === "open" ? (
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={tc("delete")}
-                              onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteStage(s.id))}
-                            >
-                              <Trash2 />
-                            </Button>
+                            <Select
+                              name="color"
+                              defaultValue={s.color}
+                              disabled={!canManage}
+                              options={STAGE_COLORS.map((c) => ({ value: c, label: colors(c) }))}
+                              aria-label={t("stageColor", { name: s.name })}
+                            />
                           ) : null}
                         </span>
-                      ) : null}
-                    </form>
-                  </li>
-                );
-              })}
-            </ul>
-            {canManage ? (
-              <form
-                className="flex gap-2 border-t border-border p-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  const name = new FormData(form).get("stage");
-                  void run(() => saveStage(p.id, { name, kind: "open", probability: 50 }), {
-                    onSuccess: () => form.reset(),
-                  });
-                }}
-              >
-                <Input name="stage" placeholder={t("addStage")} aria-label={t("addStage")} required />
-                <Button type="submit" variant="outline">
-                  <Plus />
-                  {t("addStage")}
-                </Button>
-              </form>
-            ) : null}
-          </Card>
-        );
-      })}
+                        <Input
+                          name="probability"
+                          type="number"
+                          min="0"
+                          max="100"
+                          defaultValue={s.probability}
+                          disabled={!canManage}
+                          aria-label={td("probability")}
+                        />
+                        <div className="flex flex-wrap gap-2 text-xs" aria-label={t("requiredFields")}>
+                          <p className="w-full text-muted">{t("expectedCloseDateEntry")}</p>
+                          {s.required_fields.includes("contact_id") ? (
+                            <p className="w-full text-muted">{contactRule("help")}</p>
+                          ) : null}
+                          {(["value", "expected_close_date", "contact_id", "company_id"] as const).map((f) => (
+                            <label key={f} className="flex items-center gap-1">
+                              <input
+                                type="checkbox"
+                                name="required_fields"
+                                value={f}
+                                defaultChecked={s.required_fields.includes(f)}
+                                disabled={!canManage}
+                              />
+                              {t(`stageRequirementLabels.${f}`)}
+                            </label>
+                          ))}
+                        </div>
+                        {canManage ? (
+                          <span className="flex gap-1">
+                            <Button type="submit" size="xs" variant="outline" loading={pending}>
+                              {tc("save")}
+                            </Button>
+                            {access?.roles && access.limits ? (
+                              <StageAccessControl
+                                stage={{ id: s.id, name: s.name }}
+                                roles={access.roles}
+                                allowed={access.limits[s.id]}
+                              />
+                            ) : null}
+                            {s.kind === "open" ? (
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={tc("delete")}
+                                onClick={() =>
+                                  window.confirm(`${tc("areYouSure")} ${tc("cannotUndo")}`) &&
+                                  void run(() => deleteStage(s.id))
+                                }
+                              >
+                                <Trash2 />
+                              </Button>
+                            ) : null}
+                          </span>
+                        ) : null}
+                      </form>
+                    </li>
+                  );
+                })}
+              </ul>
+              {canManage ? (
+                <form
+                  className="flex gap-2 border-t border-border p-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const name = new FormData(form).get("stage");
+                    void run(() => saveStage(p.id, { name, kind: "open", probability: 50 }), {
+                      onSuccess: () => form.reset(),
+                    });
+                  }}
+                >
+                  <Input name="stage" placeholder={t("addStage")} aria-label={t("addStage")} required />
+                  <Button type="submit" variant="outline">
+                    <Plus />
+                    {t("addStage")}
+                  </Button>
+                </form>
+              ) : null}
+            </Card>
+          );
+        })}
+      {archived.length ? (
+        <Card>
+          <CardHeader title={t("archivedTitle")} description={t("archivedHint")} />
+          <ul className="divide-y divide-border">
+            {archived.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+                <span className="font-medium break-words">{p.name}</span>
+                {canManage ? <PipelineActions pipeline={p} /> : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       {canManage ? (
         <form
-          className="flex gap-2"
+          className="grid gap-2 sm:grid-cols-[1fr_200px_auto]"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => createPipeline(newName), { onSuccess: () => setNewName("") });
+            void run(() => createPipeline(newName, template), { onSuccess: () => setNewName("") });
           }}
         >
           <Input
@@ -416,6 +611,12 @@ export function PipelineEditor({
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("new")}
             aria-label={t("new")}
+          />
+          <Select
+            value={template}
+            onChange={(e) => setTemplate(e.target.value)}
+            options={PIPELINE_TEMPLATES.map((key) => ({ value: key, label: t(`templates.${key}`) }))}
+            aria-label={t("template")}
           />
           <Button type="submit" disabled={!newName.trim()}>
             <Plus />
@@ -447,6 +648,7 @@ export function LeadConfigEditor({
   const t = useTranslations("settings");
   const tl = useTranslations("leads");
   const tc = useTranslations("common");
+  const colors = useTranslations("stageColors");
   const { run, pending } = useAction();
   const row = (
     table: "lead_statuses" | "lead_sources",
@@ -471,7 +673,13 @@ export function LeadConfigEditor({
       >
         <Input name="name" defaultValue={item.name} disabled={!canManage} aria-label={tc("name")} />
         <Input name="name_ar" defaultValue={item.name_ar ?? ""} disabled={!canManage} dir="rtl" aria-label="العربية" />
-        {item.color ? <Badge tone={toneOf(item.color)}>{item.category}</Badge> : <span />}
+        {item.color ? (
+          <Badge tone={toneOf(item.color)}>
+            {t.has(`category.${item.category}`) ? t(`category.${item.category}` as "category.open") : item.category}
+          </Badge>
+        ) : (
+          <span />
+        )}
         <Switch
           checked={item.is_active}
           disabled={!canManage || (table === "lead_statuses" && item.is_system)}
@@ -507,10 +715,17 @@ export function LeadConfigEditor({
             <Input name="name" placeholder={tl("status")} required aria-label={tl("status")} />
             <Select
               name="category"
-              options={["open", "qualified", "unqualified"].map((c) => ({ value: c, label: c }))}
+              options={(["open", "qualified", "unqualified"] as const).map((c) => ({
+                value: c,
+                label: t(`category.${c}`),
+              }))}
               aria-label={tc("type")}
             />
-            <Select name="color" options={COLORS.map((c) => ({ value: c, label: c }))} aria-label="Color" />
+            <Select
+              name="color"
+              options={COLORS.map((c) => ({ value: c, label: colors(c as "slate") }))}
+              aria-label={t("color")}
+            />
             <Button type="submit" variant="outline">
               <Plus />
               {tc("add")}
@@ -543,14 +758,25 @@ export function LeadConfigEditor({
   );
 }
 
-export function CustomFieldToggle({ id, active, disabled }: { id: string; active: boolean; disabled: boolean }) {
+export function CustomFieldToggle({
+  id,
+  name,
+  active,
+  disabled,
+}: {
+  id: string;
+  name: string;
+  active: boolean;
+  disabled: boolean;
+}) {
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   return (
     <Switch
       checked={active}
       disabled={disabled || pending}
       onCheckedChange={(v) => void run(() => toggleCustomField(id, v))}
-      aria-label="active"
+      aria-label={`${tc("active")}: ${name}`}
     />
   );
 }
@@ -563,6 +789,9 @@ export function TagsEditor({
   canManage: boolean;
 }) {
   const tc = useTranslations("common");
+  const confirmText = useTranslations("confirmActions");
+  const ts = useTranslations("settings");
+  const colors = useTranslations("stageColors");
   const { run } = useAction();
   return (
     <CardBody className="space-y-3">
@@ -571,14 +800,23 @@ export function TagsEditor({
           <Badge key={tag.id} tone={toneOf(tag.color)}>
             {tag.name}
             {canManage ? (
-              <button
-                type="button"
-                aria-label={`${tc("delete")} ${tag.name}`}
-                onClick={() => void run(() => deleteTag(tag.id))}
-                className="ms-1 opacity-60 hover:opacity-100"
-              >
-                ×
-              </button>
+              <ConfirmDialog
+                destructive
+                title={confirmText("tag.title", { name: tag.name })}
+                body={confirmText("tag.body")}
+                confirmLabel={tc("delete")}
+                cancelLabel={tc("cancel")}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label={`${tc("delete")} ${tag.name}`}
+                    className="ms-1 opacity-60 hover:opacity-100"
+                  >
+                    ×
+                  </button>
+                }
+                onConfirm={() => run(() => deleteTag(tag.id))}
+              />
             ) : null}
           </Badge>
         ))}
@@ -597,8 +835,8 @@ export function TagsEditor({
           <Select
             name="color"
             className="w-32"
-            options={COLORS.map((c) => ({ value: c, label: c }))}
-            aria-label="Color"
+            options={COLORS.map((c) => ({ value: c, label: colors(c as "slate") }))}
+            aria-label={ts("color")}
           />
           <Button type="submit" variant="outline">
             <Plus />
@@ -612,6 +850,8 @@ export function TagsEditor({
 
 export function SupportGrantActions({ id, status }: { id: string; status: string }) {
   const t = useTranslations("settings");
+  const confirmText = useTranslations("confirmActions");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   if (status === "pending")
     return (
@@ -631,14 +871,19 @@ export function SupportGrantActions({ id, status }: { id: string; status: string
     );
   if (status === "approved")
     return (
-      <Button
-        size="xs"
-        variant="danger-outline"
-        loading={pending}
-        onClick={() => void run(() => revokeSupportAccess(id))}
-      >
-        {t("revoke")}
-      </Button>
+      <ConfirmDialog
+        destructive
+        title={confirmText("supportAccess.title")}
+        body={confirmText("supportAccess.body")}
+        confirmLabel={t("revoke")}
+        cancelLabel={tc("cancel")}
+        trigger={
+          <Button size="xs" variant="danger-outline" loading={pending}>
+            {t("revoke")}
+          </Button>
+        }
+        onConfirm={() => run(() => revokeSupportAccess(id))}
+      />
     );
   return null;
 }

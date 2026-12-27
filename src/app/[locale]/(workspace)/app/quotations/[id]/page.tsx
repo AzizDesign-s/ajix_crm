@@ -1,3 +1,11 @@
+import { WorkspaceRecordFavorite } from "@/components/shared/workspace-record-favorite";
+import {
+  quotationContentVisible,
+  quotationPricingEditable,
+  quotationTitleEditable,
+  quotationPdfVersion,
+  quotationPdfHref,
+} from "@/features/quotations/pdf-model";
 import { Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -9,13 +17,17 @@ import { DescriptionList } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
 import { memberNameMap } from "@/features/crm/lookups";
 import { OptimusCommercialDetail, OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
+import { previousQuotationVersion } from "@/features/quotations/version-comparison-model";
+import { QuotationVersionComparison } from "@/features/quotations/version-comparison";
+import { offerManualQuotationExpiry } from "@/features/quotations/expiry-model";
+import { quotationInternalNote, quotationVersionPublicColumns } from "@/features/quotations/internal-note-model";
 import { QuotationActions } from "@/features/quotations/detail-actions";
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { first, type SearchParams } from "@/lib/list-params";
-import { canActOnRecord, canWrite } from "@/lib/permissions";
+import { type SearchParams } from "@/lib/list-params";
+import { canActOnRecord, canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -29,46 +41,96 @@ export default async function QuotationDetailPage({
   const { locale, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await requirePermission("quotations.read");
+  if (!quotationContentVisible(ctx)) notFound();
   const t = await getTranslations("quotations");
+  const copy = await getTranslations("quotationDocument");
+  const responseCopy = await getTranslations("quotationResponseRecording");
   const tc = await getTranslations("common");
+  const companyArchive = await getTranslations("companyArchive");
   const tn = await getTranslations("nav");
   const tp = await getTranslations("products");
   const supabase = await createClient();
   const { data: q } = await supabase
     .from("quotations")
-    .select("*, contacts(id, full_name, email), companies(id, name), deals(id, name)")
+    .select("*, contacts(id, full_name, email), companies(id,name,archived_at), deals(id, name)")
     .eq("id", id)
+    .eq("organization_id", ctx.organization.id)
     .is("deleted_at", null)
     .maybeSingle();
   if (!q) notFound();
   const orgId = ctx.organization.id;
   const { data: versions } = await supabase
     .from("quotation_versions")
-    .select("*")
+    .select(quotationVersionPublicColumns)
     .eq("quotation_id", id)
+    .eq("organization_id", orgId)
     .order("version_no", { ascending: false });
-  const selectedId = first((await searchParams).version);
-  const version =
-    (versions ?? []).find((v) => v.id === selectedId) ?? (versions ?? []).find((v) => v.id === q.current_version_id);
-  const [{ data: items }, { data: approvals }, { data: responses }, names, panels] = await Promise.all([
+  const sp = await searchParams;
+  const requested = sp.version;
+  const selectedId = quotationPdfVersion(
+    q.current_version_id,
+    Array.isArray(requested) ? requested : requested ? [requested] : [],
+  );
+  const version = (versions ?? []).find((v) => v.id === selectedId);
+  if (!version) notFound();
+  const prior = previousQuotationVersion(versions ?? [], version.version_no);
+  const comparing = sp.compare === "1";
+  const comparisonCopy = await getTranslations("quotationComparison");
+  const [{ data: items }, { data: approvals }, { data: responses }, names, panels, noteResult] = await Promise.all([
     supabase
       .from("quotation_items")
       .select("*")
-      .eq("version_id", version?.id ?? "")
+      .eq("organization_id", orgId)
+      .eq("version_id", version.id)
       .order("sort_order"),
-    supabase.from("quotation_approvals").select("*").eq("quotation_id", id).order("requested_at", { ascending: false }),
-    supabase.from("quotation_responses").select("*").eq("quotation_id", id).order("created_at", { ascending: false }),
+    supabase
+      .from("quotation_approvals")
+      .select("*")
+      .eq("organization_id", orgId)
+      .eq("quotation_id", id)
+      .eq("version_id", version.id)
+      .order("requested_at", { ascending: false }),
+    supabase
+      .from("quotation_responses")
+      .select("*")
+      .eq("organization_id", orgId)
+      .eq("quotation_id", id)
+      .eq("version_id", version.id)
+      .order("created_at", { ascending: false }),
     memberNameMap(orgId),
-    loadRecordPanels(orgId, "quotations", "quotation_id", id),
+    loadRecordPanels(ctx, "quotations", "quotation_id", id),
+    supabase.rpc("workspace_quotation_internal_note", { p_org: orgId, p_quote: id, p_version: version.id }),
   ]);
-  void recordRecentlyViewed("quotation", id, `${q.quote_number} · ${q.title}`);
+  const note = noteResult.error ? null : (quotationInternalNote.safeParse(noteResult.data).data ?? null);
+  void recordRecentlyViewed("quotation", id);
   const contact = q.contacts as unknown as { id: string; full_name: string; email: string | null } | null;
-  const company = q.companies as unknown as { id: string; name: string } | null;
+  const company = q.companies as unknown as { id: string; name: string; archived_at: string | null } | null;
   const deal = q.deals as unknown as { id: string; name: string } | null;
   const money = (v: number | string) => formatCurrency(v, q.currency, locale);
   const viewingCurrent = version?.id === q.current_version_id;
-  const canUpdate = canWrite(ctx, "quotations.update") && canActOnRecord(ctx, "quotations.update", q.owner_id, true);
-  const preparers = new Set([q.owner_id, version?.created_by, version?.submitted_by].filter(Boolean));
+  const team =
+    ctx.membership.team_id && q.owner_id
+      ? await supabase
+          .from("organization_memberships")
+          .select("user_id")
+          .eq("organization_id", orgId)
+          .eq("team_id", ctx.membership.team_id)
+          .eq("user_id", q.owner_id)
+          .maybeSingle()
+      : null;
+  const sameTeam = Boolean(!team?.error && team?.data);
+  const allowed = (p: string) => canWrite(ctx, p) && canActOnRecord(ctx, p, q.owner_id, sameTeam);
+  const canUpdate = allowed("quotations.update");
+  const pending = approvals?.find((a) => a.decision === "pending");
+  const preparers = new Set(
+    [q.owner_id, version.created_by, version.submitted_by, pending?.requested_by].filter(Boolean),
+  );
+  const internalLabel = (status: string) =>
+    status === "superseded"
+      ? copy("superseded")
+      : status === "withdrawn"
+        ? copy("withdrawn")
+        : t(`internal.${status}` as "internal.draft");
   const tz = ctx.organization.timezone;
 
   return (
@@ -79,29 +141,49 @@ export default async function QuotationDetailPage({
         title={`${q.quote_number} · ${q.title}`}
         meta={
           <>
-            <StatusBadge status={q.internal_status} label={t(`internal.${q.internal_status}` as "internal.draft")} />
-            <StatusBadge status={q.customer_status} label={t(`customer.${q.customer_status}` as "customer.sent")} />
+            <span className="text-xs text-muted">{t("internalStatus")}</span>
+            <StatusBadge status={version.status} label={internalLabel(version.status)} />
+            {viewingCurrent ? (
+              <>
+                <span className="text-xs text-muted">{t("customerStatus")}</span>
+                <StatusBadge status={q.customer_status} label={t(`customer.${q.customer_status}` as "customer.sent")} />
+              </>
+            ) : null}
             <span className="text-xs text-muted">{t("version", { version: version?.version_no ?? 1 })}</span>
           </>
         }
         actions={
-          viewingCurrent ? (
-            <QuotationActions
-              id={id}
-              number={q.quote_number}
-              internalStatus={q.internal_status}
-              customerStatus={q.customer_status}
-              approvalRequired={q.approval_required}
-              canUpdate={canUpdate}
-              canApprove={canWrite(ctx, "quotations.approve")}
-              canSend={canWrite(ctx, "quotations.send")}
-              canCreate={canWrite(ctx, "quotations.create")}
-              isPreparer={preparers.has(ctx.userId)}
-              contactEmail={contact?.email ?? null}
-              organizationName={ctx.organization.name}
-              emailConfigured={integrations.email}
-            />
-          ) : undefined
+          <>
+            <WorkspaceRecordFavorite kind="quotation" id={id} />
+            {viewingCurrent ? (
+              <QuotationActions
+                id={id}
+                number={q.quote_number}
+                internalStatus={q.internal_status}
+                customerStatus={q.customer_status}
+                versionId={version.id}
+                versionLocked={version.is_locked}
+                validityPassed={offerManualQuotationExpiry(version.valid_until, tz)}
+                validityKnown={Boolean(version.valid_until)}
+                hasRevisionRequest={Boolean(responses?.some((r) => r.event === "revision_requested"))}
+                approvalRequired={q.approval_required}
+                canUpdate={canUpdate}
+                canEditPricing={quotationPricingEditable(ctx)}
+                canApprove={allowed("quotations.approve") && Boolean(pending)}
+                canSend={allowed("quotations.send")}
+                canCreate={
+                  canWrite(ctx, "quotations.create") && quotationPricingEditable(ctx) && quotationTitleEditable(ctx)
+                }
+                isPreparer={preparers.has(ctx.userId)}
+                contactEmail={contact?.email ?? null}
+                hasLinkedContact={Boolean(q.contact_id)}
+                organizationName={ctx.organization.name}
+                workspaceId={ctx.organization.id}
+                timezone={ctx.organization.timezone}
+                emailConfigured={integrations.email && integrations.serviceRole}
+              />
+            ) : undefined}
+          </>
         }
       />
       {version?.is_locked ? (
@@ -109,6 +191,30 @@ export default async function QuotationDetailPage({
           <Lock className="me-1 inline size-3.5" />
           {t("locked")}
         </Alert>
+      ) : null}
+      {!viewingCurrent ? (
+        <div className="mb-3 flex flex-wrap gap-3">
+          {(["en", "ar"] as const).map((language) => (
+            <a
+              key={"preview-" + language}
+              className="text-sm font-medium text-primary hover:underline"
+              href={quotationPdfHref(id, version.id, language, true)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("previewPdf")} ({language === "ar" ? "العربية" : "EN"})
+            </a>
+          ))}
+          {(["en", "ar"] as const).map((language) => (
+            <a
+              key={"download-" + language}
+              className="text-sm font-medium text-primary hover:underline"
+              href={quotationPdfHref(id, version.id, language)}
+            >
+              {t("downloadPdf")} ({language === "ar" ? "العربية" : "EN"})
+            </a>
+          ))}
+        </div>
       ) : null}
       {!viewingCurrent ? (
         <Alert
@@ -124,6 +230,26 @@ export default async function QuotationDetailPage({
         </Alert>
       ) : null}
 
+      {prior ? (
+        <div className="mb-4 space-y-3">
+          <Link
+            href={`/app/quotations/${id}?version=${version.id}${comparing ? "" : "&compare=1"}`}
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            {comparisonCopy(comparing ? "hide" : "title")}
+          </Link>
+          {comparing ? (
+            <QuotationVersionComparison
+              orgId={orgId}
+              quoteId={id}
+              currency={q.currency}
+              locale={locale}
+              prior={prior}
+              selected={version}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <OptimusCommercialDetail>
         <div className="min-w-0 space-y-4">
           <Card>
@@ -220,7 +346,15 @@ export default async function QuotationDetailPage({
             timezone={tz}
             canCreate={canWrite(ctx, "activities.create")}
           />
-          <NotesCard entity="quotation" entityId={id} canWrite={ctx.accessLevel === "write"}>
+          <NotesCard
+            workspaceId={ctx.organization.id}
+            timezone={ctx.organization.timezone}
+            names={panels.names}
+            notes={panels.notes}
+            entity="quotation"
+            entityId={id}
+            canWrite={ctx.accessLevel === "write"}
+          >
             <Timeline entries={panels.timeline} names={panels.names} timezone={tz} />
           </NotesCard>
         </div>
@@ -237,6 +371,9 @@ export default async function QuotationDetailPage({
                       value: company ? (
                         <Link href={`/app/companies/${company.id}`} className="text-primary hover:underline">
                           {company.name}
+                          {company.archived_at && fieldAccess(ctx, "quotation", "company_id") !== "hidden" ? (
+                            <span className="ms-1 text-xs text-muted">({companyArchive("archived")})</span>
+                          ) : null}
                         </Link>
                       ) : null,
                     },
@@ -263,9 +400,9 @@ export default async function QuotationDetailPage({
                       label: t("approve"),
                       value: `${names.get(version.approved_by) ?? "—"} · ${formatDateTime(version.approved_at, locale, tz)}`,
                     },
-                    version?.internal_notes && {
+                    note?.note && {
                       label: t("internalNotes"),
-                      value: <span className="whitespace-pre-wrap">{version.internal_notes}</span>,
+                      value: <span className="whitespace-pre-wrap">{note.note}</span>,
                     },
                   ].filter(Boolean) as { label: string; value: React.ReactNode }[]
                 }
@@ -307,11 +444,7 @@ export default async function QuotationDetailPage({
                   <div className="flex items-center justify-between gap-2">
                     <StatusBadge
                       status={a.decision === "pending" ? "pending_approval" : a.decision}
-                      label={
-                        a.decision === "pending"
-                          ? t("internal.pending_approval")
-                          : t(`internal.${a.decision}` as "internal.approved")
-                      }
+                      label={a.decision === "pending" ? t("internal.pending_approval") : internalLabel(a.decision)}
                     />
                     <span className="text-xs text-muted">
                       {formatDateTime(a.decided_at ?? a.requested_at, locale, tz)}
@@ -330,19 +463,28 @@ export default async function QuotationDetailPage({
             <ul className="divide-y divide-border">
               {(responses ?? []).length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted">—</li> : null}
               {(responses ?? []).map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm">
                   <span>
                     {r.event === "revision_requested"
-                      ? t("createRevision")
+                      ? responseCopy("event")
                       : t(`customer.${r.event}` as "customer.sent")}{" "}
                     {r.channel ? <span className="text-xs text-muted">· {r.channel}</span> : null}
                   </span>
                   <span className="text-xs text-muted">{formatDateTime(r.created_at, locale, tz)}</span>
+                  {canUpdate && r.event === "revision_requested" && r.notes ? (
+                    <p className="w-full text-xs break-words whitespace-pre-wrap">{r.notes}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </Card>
-          <AttachmentsPanel entity="quotation" entityId={id} attachments={panels.attachments} canUpload={canUpdate} />
+          <AttachmentsPanel
+            workspaceId={ctx.organization.id}
+            entity="quotation"
+            entityId={id}
+            attachments={panels.attachments}
+            canUpload={canUpdate}
+          />
         </aside>
       </OptimusCommercialDetail>
     </>

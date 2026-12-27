@@ -31,14 +31,25 @@ export function CopyField({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function FormToggle({ id, active, disabled }: { id: string; active: boolean; disabled: boolean }) {
+export function FormToggle({
+  id,
+  name,
+  active,
+  disabled,
+}: {
+  id: string;
+  name: string;
+  active: boolean;
+  disabled: boolean;
+}) {
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   return (
     <Switch
       checked={active}
       disabled={disabled || pending}
       onCheckedChange={(v) => void run(() => toggleWebForm(id, v))}
-      aria-label="active"
+      aria-label={`${tc("active")}: ${name}`}
     />
   );
 }
@@ -75,7 +86,9 @@ export function MetaPageRow({
           size="icon-sm"
           variant="ghost"
           aria-label={tc("delete")}
-          onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteMetaPage(id))}
+          onClick={() =>
+            window.confirm(`${tc("areYouSure")} ${tc("cannotUndo")}`) && void run(() => deleteMetaPage(id))
+          }
         >
           <Trash2 />
         </Button>

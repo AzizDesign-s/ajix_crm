@@ -1,10 +1,13 @@
 "use client";
 
-import { CheckCircle2, Circle, Plus, Trash2 } from "lucide-react";
+import { useFormatLocale } from "@/components/format-locale";
+import { RepeatTaskButton } from "./repeat-task-button";
+
+import { CheckCircle2, Circle, ClipboardList, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { EmptyState } from "@/components/ui/feedback";
@@ -13,7 +16,9 @@ import { DateInput, DateTimeInput, Input, Textarea } from "@/components/ui/input
 import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { ACTIVITY_TYPES, LEAD_PRIORITIES } from "@/config/site";
+import { requestedActivityType } from "./quick-types";
 import { deleteActivity, saveActivity, setActivityStatus } from "@/features/records/actions";
+import { calendarWallTime } from "@/features/calendar/calendar-time";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -28,7 +33,9 @@ export type ActivityRow = {
   start_at: string | null;
   owner_name: string | null;
   related: { href: string; label: string } | null;
+  can_repeat?: boolean;
   can_edit: boolean;
+  can_delete: boolean;
 };
 
 export function ActivityForm({
@@ -36,21 +43,27 @@ export function ActivityForm({
   onOpenChange,
   owners,
   defaults,
+  calendarTimezone,
+  recurrenceTimezone,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   owners: Option[];
   defaults?: Record<string, string>;
+  calendarTimezone?: string;
+  recurrenceTimezone?: string;
 }) {
   const t = useTranslations("activities");
   const tc = useTranslations("common");
   const tt = useTranslations("activities.types");
+  const calendar = useTranslations("calendar");
   const tp = useTranslations("priority");
   const { run, pending } = useAction();
   const [type, setType] = useState(defaults?.type ?? "task");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const scheduled = type === "meeting";
-  const iso = (v: FormDataEntryValue | null) => (v ? new Date(String(v)).toISOString() : null);
+  const iso = (v: FormDataEntryValue | null, zone?: string) =>
+    !v ? null : zone ? calendarWallTime(String(v), zone) : new Date(String(v)).toISOString();
   return (
     <Modal
       open={open}
@@ -73,21 +86,32 @@ export function ActivityForm({
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          const zone = calendarTimezone ?? (f.get("recurrence") ? recurrenceTimezone : undefined);
+          const values = {
+            due_at: scheduled ? null : iso(f.get("due_at"), zone),
+            start_at: scheduled ? iso(f.get("start_at"), zone) : null,
+            end_at: scheduled ? iso(f.get("end_at"), zone) : null,
+          };
+          const activeFields = scheduled ? (["start_at", "end_at"] as const) : (["due_at"] as const);
+          const invalid = activeFields.filter((field) => f.get(field) && !values[field]);
+          if (invalid.length) {
+            setErrors(Object.fromEntries(invalid.map((field) => [field, calendar("invalidLocalTime")])));
+            return;
+          }
+          setErrors({});
           const ok = await run(async () => {
             const r = await saveActivity({
-              type,
               subject: f.get("subject"),
               description: f.get("description"),
               priority: f.get("priority"),
-              due_at: scheduled ? null : iso(f.get("due_at")),
-              start_at: scheduled ? iso(f.get("start_at")) : null,
-              end_at: scheduled ? iso(f.get("end_at")) : null,
+              ...values,
               location: f.get("location"),
               owner_id: f.get("owner_id"),
               recurrence: f.get("recurrence"),
               recurrence_until: f.get("recurrence_until"),
               all_day: f.get("all_day") === "on",
               ...(defaults ?? {}),
+              type,
             });
             if (!r.ok) setErrors(r.fieldErrors ?? {});
             return r;
@@ -95,6 +119,9 @@ export function ActivityForm({
           if (ok) onOpenChange(false);
         }}
       >
+        {calendarTimezone ? (
+          <p className="text-sm text-muted sm:col-span-2">{calendar("timezoneNote", { timezone: calendarTimezone })}</p>
+        ) : null}
         <FormField label={tc("type")}>
           <Select
             value={type}
@@ -114,7 +141,7 @@ export function ActivityForm({
         </FormField>
         {scheduled ? (
           <>
-            <FormField label={t("startAt")} required>
+            <FormField label={t("startAt")} required error={errors.start_at}>
               <DateTimeInput name="start_at" />
             </FormField>
             <FormField label={t("endAt")} error={errors.end_at}>
@@ -125,14 +152,17 @@ export function ActivityForm({
             </FormField>
           </>
         ) : (
-          <FormField label={t("dueAt")}>
+          <FormField label={t("dueAt")} error={errors.due_at}>
             <DateTimeInput name="due_at" />
           </FormField>
         )}
         <FormField label={tc("owner")}>
           <Select name="owner_id" options={owners} />
         </FormField>
-        <FormField label={t("recurrence")}>
+        <FormField
+          label={t("recurrence")}
+          hint={t("seriesHint", { timezone: calendarTimezone ?? recurrenceTimezone ?? "" })}
+        >
           <Select
             name="recurrence"
             options={[
@@ -162,20 +192,27 @@ export function ActivityList({
   owners,
   timezone,
   canCreate,
+  repeatOrganizationId,
 }: {
   rows: ActivityRow[];
   owners: Option[];
   timezone: string;
   canCreate: boolean;
+  repeatOrganizationId?: string;
 }) {
+  const checklist = useTranslations("taskChecklist");
   const t = useTranslations("activities");
   const tt = useTranslations("activities.types");
+
   const tp = useTranslations("priority");
   const tc = useTranslations("common");
+  const confirmText = useTranslations("confirmActions");
   const locale = useLocale();
+  const formatLocale = useFormatLocale();
   const params = useSearchParams();
   const router = useRouter();
   const { run, pending } = useAction();
+  const requested = requestedActivityType(params.get("type"));
   const [open, setOpen] = useState(params.get("new") === "1");
   const [now] = useState(() => Date.now());
 
@@ -190,6 +227,7 @@ export function ActivityList({
         </div>
       ) : null}
       <OptimusTable
+        adjustable
         id="workspace-activities"
         labels={{
           empty: t("emptyTitle"),
@@ -214,9 +252,12 @@ export function ActivityList({
             cells: {
               subject: (
                 <div className="max-w-sm whitespace-normal">
-                  <p className={cn("text-sm font-medium break-words", done && "text-muted line-through")}>
+                  <Link
+                    href={"/app/activities/" + a.id}
+                    className={cn("text-sm font-medium break-words hover:underline", done && "text-muted line-through")}
+                  >
                     {a.subject}
-                  </p>
+                  </Link>
                   {a.related ? (
                     <Link href={a.related.href} className="text-xs text-primary hover:underline">
                       {a.related.label}
@@ -227,7 +268,7 @@ export function ActivityList({
               type: tt(a.type as "task"),
               due: at ? (
                 <time dateTime={at} className={cn(overdue && "font-medium text-danger")}>
-                  {formatDateTime(at, locale, timezone)}
+                  {formatDateTime(at, formatLocale, timezone)}
                   {overdue ? " · " + t("overdue") : ""}
                 </time>
               ) : (
@@ -253,13 +294,28 @@ export function ActivityList({
                       <Circle className="size-5" aria-hidden />
                     )}
                   </button>
-                  {a.can_edit ? (
+                  {a.type === "task" ? (
+                    <Link
+                      href={"/app/activities/" + a.id + "/checklist"}
+                      className={buttonClass("ghost", "icon-sm", "size-10 shrink-0")}
+                      aria-label={checklist("title")}
+                    >
+                      <ClipboardList aria-hidden />
+                    </Link>
+                  ) : null}
+                  {a.can_repeat && repeatOrganizationId ? (
+                    <RepeatTaskButton id={a.id} organizationId={repeatOrganizationId} timezone={timezone} />
+                  ) : null}
+                  {a.can_delete ? (
                     <Button
                       size="icon-sm"
                       variant="ghost"
                       className="size-10"
                       aria-label={tc("delete")}
-                      onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteActivity(a.id))}
+                      onClick={() =>
+                        window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
+                        void run(() => deleteActivity(a.id))
+                      }
                     >
                       <Trash2 aria-hidden />
                     </Button>
@@ -277,6 +333,8 @@ export function ActivityList({
           if (!o && params.get("new")) router.replace(window.location.pathname);
         }}
         owners={owners}
+        recurrenceTimezone={timezone}
+        defaults={params.get("new") && requested ? { type: requested } : undefined}
       />
     </>
   );

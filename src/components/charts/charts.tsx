@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatLocale } from "@/components/format-locale";
 import { useLocale } from "next-intl";
 import {
   Area,
@@ -60,6 +61,8 @@ export function BarChartView({
   subtleHover = false,
   horizontal = false,
   colorKey,
+  legend,
+  stacked = false,
 }: {
   data: Datum[];
   xKey: string;
@@ -70,9 +73,15 @@ export function BarChartView({
   subtleHover?: boolean;
   horizontal?: boolean;
   colorKey?: string;
+  /** Puts the series of one row end to end, so the bar shows their total. */
+  stacked?: boolean;
+  /** Shown for several series unless set. */
+  legend?: boolean;
 }) {
   const locale = useLocale();
-  const fmt = (v: number) => (currency ? formatCompactCurrency(v, currency, locale) : formatNumber(v, locale));
+  const formatLocale = useFormatLocale();
+  const fmt = (v: number) =>
+    currency ? formatCompactCurrency(v, currency, formatLocale) : formatNumber(v, formatLocale);
   const rtl = locale === "ar";
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -161,14 +170,16 @@ export function BarChartView({
           }
           formatter={(v) => fmt(Number(v))}
         />
-        {bars.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {(legend ?? bars.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
         {bars.map((b, i) => (
           <Bar
             key={b.key}
             dataKey={b.key}
             name={b.label}
             fill={COLORS[i % COLORS.length]}
-            radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+            stackId={stacked ? "total" : undefined}
+            stroke={stacked ? "var(--surface)" : undefined}
+            radius={stacked ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
             maxBarSize={36}
           >
             {colorKey
@@ -191,6 +202,7 @@ export function AreaChartView({
   height = 260,
   wholeNumbers = false,
   subtleHover = false,
+  legend,
 }: {
   data: Datum[];
   xKey: string;
@@ -199,9 +211,12 @@ export function AreaChartView({
   height?: number;
   wholeNumbers?: boolean;
   subtleHover?: boolean;
+  legend?: boolean;
 }) {
   const locale = useLocale();
-  const fmt = (v: number) => (currency ? formatCompactCurrency(v, currency, locale) : formatNumber(v, locale));
+  const formatLocale = useFormatLocale();
+  const fmt = (v: number) =>
+    currency ? formatCompactCurrency(v, currency, formatLocale) : formatNumber(v, formatLocale);
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -261,7 +276,7 @@ export function AreaChartView({
           }
           formatter={(v) => fmt(Number(v))}
         />
-        {areas.length > 1 ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {(legend ?? areas.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
         {areas.map((a, i) => (
           <Area
             key={a.key}
@@ -283,13 +298,17 @@ export function DonutChartView({
   nameKey,
   valueKey,
   height = 240,
+  currency,
+  legend = true,
 }: {
   data: Datum[];
   nameKey: string;
   valueKey: string;
   height?: number;
+  currency?: string;
+  legend?: boolean;
 }) {
-  const locale = useLocale();
+  const formatLocale = useFormatLocale();
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
@@ -306,8 +325,13 @@ export function DonutChartView({
             <Cell key={i} fill={COLORS[i % COLORS.length]} />
           ))}
         </Pie>
-        <Tooltip {...tooltipStyle} formatter={(v) => formatNumber(Number(v), locale)} />
-        <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" />
+        <Tooltip
+          {...tooltipStyle}
+          formatter={(v) =>
+            currency ? formatCompactCurrency(Number(v), currency, formatLocale) : formatNumber(Number(v), formatLocale)
+          }
+        />
+        {legend ? <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" /> : null}
       </PieChart>
     </ResponsiveContainer>
   );

@@ -31,18 +31,29 @@ export async function createTicket(input: Record<string, unknown>) {
   }, "Ticket created");
 }
 
-export async function replyToTicket(ticketId: string, body: string, internal = false) {
+export async function replyToTicket(ticketId: string, body: string, internal = false, workspaceOrg?: string) {
   return runAction(
     async () => {
       const input = parseInput(replySchema, { ticketId, body, internal });
       if (internal) await requirePlatformAction("support.manage");
+      if (
+        workspaceOrg &&
+        (internal || !uuid.safeParse(workspaceOrg).success || (await getWorkspace()).organization.id !== workspaceOrg)
+      )
+        throw new ActionError("Ticket unavailable.", "forbidden");
       const supabase = await createClient();
       unwrap(
-        await supabase.rpc("reply_support_ticket", {
-          p_ticket: input.ticketId,
-          p_body: input.body,
-          p_internal: input.internal,
-        }),
+        workspaceOrg
+          ? await supabase.rpc("reply_workspace_support_ticket", {
+              p_org: workspaceOrg,
+              p_ticket: input.ticketId,
+              p_body: input.body,
+            })
+          : await supabase.rpc("reply_support_ticket", {
+              p_ticket: input.ticketId,
+              p_body: input.body,
+              p_internal: input.internal,
+            }),
         "replyTicket",
       );
     },

@@ -10,6 +10,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { saveOwnPlatformProfile } from "./profile-photo-actions";
+import { saveOwnWorkspacePhoto } from "@/features/profile/workspace-photo-action";
+import { WORKSPACE_PROFILE_PHOTO_API } from "@/features/profile/workspace-photo-model";
 import { inputPhotoError, PROFILE_PHOTO_ACCEPT, PROFILE_PHOTO_API } from "./profile-photo-model";
 import { settingsPersonalCopy } from "./settings-personal-copy";
 import { validDisplayName } from "./settings-personal-model";
@@ -19,6 +21,7 @@ function photoCopy(locale: string) {
     ? {
         title: "الصورة الشخصية",
         hint: "تظهر الصورة لك فقط. PNG أو JPEG أو WebP حتى 5 ميجابايت.",
+        sharedHint: "يمكن لزملائك في مساحة العمل رؤية صورتك. PNG أو JPEG أو WebP حتى 5 ميجابايت.",
         file: "اختر صورة",
         remove: "إزالة الصورة",
         cancel: "التراجع عن تغيير الصورة",
@@ -38,6 +41,7 @@ function photoCopy(locale: string) {
     : {
         title: "Profile photo",
         hint: "Only you see your photo. PNG, JPEG or WebP, up to 5 MB.",
+        sharedHint: "Colleagues in your workspace can see your photo. PNG, JPEG or WebP, up to 5 MB.",
         file: "Choose photo",
         remove: "Remove photo",
         cancel: "Undo photo change",
@@ -61,11 +65,13 @@ export function PlatformProfileControls({
   name,
   email,
   avatarUrl,
+  workspacePhotoOnly = false,
 }: {
   locale: string;
   name: string;
   email: string;
   avatarUrl?: string;
+  workspacePhotoOnly?: boolean;
 }) {
   const c = photoCopy(locale);
   const profile = settingsPersonalCopy(locale);
@@ -103,7 +109,11 @@ export function PlatformProfileControls({
 
   function applyPhoto(change: "uploaded" | "removed" | "unchanged") {
     if (change === "unchanged") return;
-    setAvatarOverride(change === "removed" ? null : PROFILE_PHOTO_API + "?v=" + Date.now());
+    setAvatarOverride(
+      change === "removed"
+        ? null
+        : (workspacePhotoOnly ? WORKSPACE_PROFILE_PHOTO_API : PROFILE_PHOTO_API) + "?v=" + Date.now(),
+    );
     setFailedAvatar(undefined);
     clearPhoto();
   }
@@ -117,12 +127,15 @@ export function PlatformProfileControls({
 
   const existing = avatarOverride === undefined ? avatarUrl : avatarOverride;
   const imageSrc = remove ? undefined : (preview ?? existing);
-  const nameChanged = value.trim() !== savedName;
+  const nameChanged = !workspacePhotoOnly && value.trim() !== savedName;
   const photoChanged = Boolean(file || remove);
 
   return (
     <Card>
-      <CardHeader title={profile.profile} description={profile.profileHint} />
+      <CardHeader
+        title={workspacePhotoOnly ? c.title : profile.profile}
+        description={workspacePhotoOnly ? c.sharedHint : profile.profileHint}
+      />
       <CardBody>
         <form
           className="space-y-5"
@@ -143,7 +156,7 @@ export function PlatformProfileControls({
             if (clean !== undefined) form.set("name", clean);
             begin(async () => {
               try {
-                const result = await saveOwnPlatformProfile(form);
+                const result = await (workspacePhotoOnly ? saveOwnWorkspacePhoto(form) : saveOwnPlatformProfile(form));
                 if (!result.ok) {
                   if (result.photoSaved && result.photoSaved !== "unchanged") {
                     applyPhoto(result.photoSaved);
@@ -190,7 +203,7 @@ export function PlatformProfileControls({
               </div>
               <div className="min-w-0 flex-1 basis-48">
                 <p className="mb-1 text-sm font-medium">{c.title}</p>
-                <FormField label={c.file} hint={c.hint} error={photoError}>
+                <FormField label={c.file} hint={workspacePhotoOnly ? c.sharedHint : c.hint} error={photoError}>
                   <input
                     ref={input}
                     type="file"
@@ -247,22 +260,26 @@ export function PlatformProfileControls({
                 ) : null}
               </div>
             </div>
-            <FormField label={profile.name} error={nameError} hint={profile.nameHint}>
-              <Input
-                value={value}
-                autoComplete="name"
-                dir="auto"
-                maxLength={200}
-                onChange={(event) => {
-                  setValue(event.target.value);
-                  setNameError(undefined);
-                  setMessage(undefined);
-                }}
-              />
-            </FormField>
-            <FormField label={profile.email} hint={profile.emailHint}>
-              <Input type="email" value={email} readOnly dir="ltr" />
-            </FormField>
+            {!workspacePhotoOnly ? (
+              <>
+                <FormField label={profile.name} error={nameError} hint={profile.nameHint}>
+                  <Input
+                    value={value}
+                    autoComplete="name"
+                    dir="auto"
+                    maxLength={200}
+                    onChange={(event) => {
+                      setValue(event.target.value);
+                      setNameError(undefined);
+                      setMessage(undefined);
+                    }}
+                  />
+                </FormField>
+                <FormField label={profile.email} hint={profile.emailHint}>
+                  <Input type="email" value={email} readOnly dir="ltr" />
+                </FormField>
+              </>
+            ) : null}
             <Button type="submit" loading={pending} disabled={pending || !(photoChanged || nameChanged)}>
               {c.save}
             </Button>

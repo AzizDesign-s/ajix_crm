@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input, PasswordInput } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
+import { signOut } from "@/features/shell/actions";
+import { passwordErrorKey, passwordFieldErrorKeys } from "./password-error-model";
+import { inviteErrorKey, inviteFieldErrorKeys } from "./invite-error-model";
 import { acceptInvitationAction, requestPasswordReset, signInAction, updatePasswordAction } from "./actions";
 
 function useFormState() {
@@ -114,7 +117,7 @@ export function LoginForm({ next, admin }: { next?: string; admin?: boolean }) {
   );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
   const t = useTranslations("auth");
   const tc = useTranslations("common");
   const { error, setError, pending, start } = useFormState();
@@ -127,9 +130,14 @@ export function ForgotPasswordForm() {
         <span aria-hidden="true">.</span>
       </h1>
       <p className={s.subtitle}>{t("forgotSubtitle")}</p>
+      {expired && !sent ? (
+        <Alert tone="warning" className="mt-8">
+          {t("resetLinkExpired")}
+        </Alert>
+      ) : null}
       {sent ? (
         <Alert tone="success" className="mt-8">
-          {t("resetSent")}
+          {t("resetSent")} {t("resetSameBrowser")}
         </Alert>
       ) : (
         <form
@@ -138,9 +146,10 @@ export function ForgotPasswordForm() {
             e.preventDefault();
             const email = new FormData(e.currentTarget).get("email");
             start(async () => {
+              setError(null);
               const r = await requestPasswordReset({ email });
               if (r.ok) setSent(true);
-              else setError(r.error);
+              else setError(t(r.code === "validation" ? "signInPanel.emailHelp" : passwordErrorKey(r.code)));
             });
           }}
         >
@@ -197,11 +206,17 @@ export function ResetPasswordForm() {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             start(async () => {
+              setError(null);
+              setFieldErrors({});
               const r = await updatePasswordAction({ password: form.get("password"), confirm: form.get("confirm") });
               if (r.ok) setDone(true);
               else {
-                setError(r.error);
-                setFieldErrors(r.fieldErrors ?? {});
+                setError(t(passwordErrorKey(r.code)));
+                setFieldErrors(
+                  Object.fromEntries(
+                    Object.entries(passwordFieldErrorKeys(r.fieldErrors)).map(([field, key]) => [field, t(key)]),
+                  ),
+                );
               }
             });
           }}
@@ -257,10 +272,12 @@ export function AcceptInviteForm({
 
   const submit = (payload: Record<string, unknown>) =>
     start(async () => {
+      setError(null);
+      setFieldErrors({});
       const r = await acceptInvitationAction({ token, ...payload });
       if (!r.ok) {
-        setError(r.error);
-        setFieldErrors(r.fieldErrors ?? {});
+        setError(t(inviteErrorKey(r.code)));
+        setFieldErrors(Object.fromEntries(inviteFieldErrorKeys(r.fieldErrors).map(([field, key]) => [field, t(key)])));
         return;
       }
       router.push(`/${locale}${r.data.redirect}`);
@@ -275,7 +292,25 @@ export function AcceptInviteForm({
       <div className="mt-8 space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {wrongAccount ? (
-          <Alert tone="warning">{t("inviteWrongAccount", { email: signedInEmail })}</Alert>
+          <>
+            <Alert tone="warning">{t("inviteWrongAccount", { email: signedInEmail })}</Alert>
+            <Button
+              className="w-full"
+              variant="outline"
+              size="lg"
+              loading={pending}
+              onClick={() =>
+                start(async () => {
+                  setError(null);
+                  const r = await signOut();
+                  if (r.ok) router.refresh();
+                  else setError(r.error);
+                })
+              }
+            >
+              {t("inviteSwitchAccount")}
+            </Button>
+          </>
         ) : signedInEmail ? (
           <Button className={s.signIn} size="lg" loading={pending} onClick={() => submit({})}>
             <span>{t("acceptInvite")}</span>
@@ -291,10 +326,11 @@ export function AcceptInviteForm({
             }}
           >
             <p className="text-sm font-medium wrap-anywhere">{t("inviteAccount", { email: invitation.email })}</p>
-            <FormField label={t("fullName")} required>
+            <FormField label={t("fullName")} error={fieldErrors.full_name} required>
               <Input
                 className={s.control}
                 name="full_name"
+                maxLength={120}
                 defaultValue={invitation.full_name ?? ""}
                 autoComplete="name"
               />

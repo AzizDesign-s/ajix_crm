@@ -61,7 +61,11 @@ export function EmptyState({
 
 export function ErrorState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-14 text-center" role="alert">
+    <div
+      className="flex flex-col items-center justify-center px-6 py-14 text-center"
+      role="alert"
+      data-feedback="error"
+    >
       <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft text-danger">
         <AlertTriangle className="size-6" />
       </div>

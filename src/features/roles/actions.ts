@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getTranslations } from "next-intl/server";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
@@ -15,11 +16,14 @@ const roleSchema = z.object({
     .max(200),
   fieldRules: z
     .array(
-      z.object({
-        entity: z.enum(["lead", "contact", "company", "deal", "product", "quotation"]),
-        field: z.string().regex(/^[a-z_]{1,60}$/),
-        access: z.enum(["hidden", "read", "edit"]),
-      }),
+      z
+        .object({
+          entity: z.enum(["lead", "contact", "company", "deal", "product", "quotation", "activity", "employee"]),
+          field: z.string().regex(/^[a-z_]{1,60}$/),
+          access: z.enum(["hidden", "read", "edit"]),
+        })
+        .refine((rule) => rule.entity !== "activity" || ["outcome", "participants"].includes(rule.field))
+        .refine((rule) => rule.entity !== "employee" || ["employee_code", "work_phone"].includes(rule.field)),
     )
     .max(200),
 });
@@ -31,25 +35,20 @@ export async function saveRoleAction(roleId: string | null, input: unknown) {
       throw new ActionError("You do not have permission to manage roles.", "forbidden");
     const data = parseInput(roleSchema, input);
     const supabase = await createClient();
-    const id = unwrap(
-      await supabase.rpc("save_role", {
-        p_org: ctx.organization.id,
-        p_role_id: roleId,
-        p_name: data.name,
-        p_description: data.description ?? null,
-        p_rank: data.rank,
-        p_permissions: data.permissions,
-      }),
-      "saveRole",
-    ) as string;
-    unwrap(
-      await supabase.rpc("save_field_permissions", {
-        p_org: ctx.organization.id,
-        p_role_id: id,
-        p_rules: data.fieldRules,
-      }),
-      "saveFieldPermissions",
-    );
+    const result = await supabase.rpc("save_role_with_fields", {
+      p_org: ctx.organization.id,
+      p_role_id: roleId,
+      p_name: data.name,
+      p_description: data.description ?? null,
+      p_rank: data.rank,
+      p_permissions: data.permissions,
+      p_rules: data.fieldRules,
+    });
+    if (result.error?.code === "PGRST202" || result.error?.code === "42883") {
+      const t = await getTranslations("roles");
+      throw new ActionError(t("databaseUpgradeRequired"), "workspace_upgrade_required");
+    }
+    const id = unwrap(result, "saveRole") as string;
     return { id };
   }, "Role saved");
 }

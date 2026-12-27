@@ -1,3 +1,8 @@
+import { AutomationRetryInspection } from "@/features/automation/retry-inspection";
+import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
+import { automationUsage, automationUsageParts } from "@/features/automation/automation-usage";
+import { automationHistoryCopy, executionStatuses, executionTriggers } from "@/features/automation/history-copy";
+import { z } from "zod";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { workspaceListCopy } from "../workspace-marketing-automation-copy";
 import { Plus } from "lucide-react";
@@ -9,10 +14,31 @@ import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { AutomationRowActions } from "@/features/automation/builder";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { first, type SearchParams } from "@/lib/list-params";
+import { first, parseListParams, type SearchParams } from "@/lib/list-params";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatNumber } from "@/lib/utils";
+
+const runHistorySchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        id: z.string(),
+        workflow_name: z.string(),
+        trigger_event: z.string(),
+        entity_type: z.string(),
+        depth: z.number().int(),
+        status: z.enum(executionStatuses),
+        attempts: z.number().int(),
+        has_rule_snapshot: z.boolean().optional(),
+        created_at: z.string(),
+        finished_at: z.string().nullable(),
+      }),
+    )
+    .max(100),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+});
 
 export async function generateMetadata() {
   const t = await getTranslations("automation");
@@ -31,7 +57,8 @@ export default async function AutomationPage({
   const ctx = await requirePermission("automation.manage");
   const t = await getTranslations("automation");
   const tc = await getTranslations("common");
-  const tab = first((await searchParams).tab) === "executions" ? "executions" : "workflows";
+  const sp = await searchParams;
+  const tab = first(sp.tab) === "executions" ? "executions" : "workflows";
   const supabase = await createClient();
   const orgId = ctx.organization.id;
   const tz = ctx.organization.timezone;
@@ -62,24 +89,27 @@ export default async function AutomationPage({
   );
 
   if (tab === "executions") {
-    const [{ data: runs, error: runsError }, { data: flows, error: flowsError }] = await Promise.all([
-      supabase
-        .from("automation_executions")
-        .select("id, workflow_id, trigger_event, entity_type, entity_id, depth, status, error, created_at, finished_at")
-        .eq("organization_id", orgId)
-        .order("created_at", { ascending: false })
-        .limit(100),
-      supabase.from("automation_workflows").select("id, name").eq("organization_id", orgId),
-    ]);
-    const names = new Map((flows ?? []).map((f) => [f.id, f.name]));
+    const history = automationHistoryCopy(locale);
+    const list = parseListParams(sp, { sortable: [], defaultSort: "created_at", filters: ["status"] });
+    const status = executionStatuses.find((candidate) => candidate === list.filters.status) ?? null;
+    const { data, error } = await supabase.rpc("workspace_automation_run_history", {
+      p_org: orgId,
+      p_status: status,
+      p_search: list.q,
+      p_offset: list.from,
+      p_limit: list.pageSize,
+    });
+    const result = runHistorySchema.safeParse(data);
     return (
       <>
         {header}
         {tabs}
-        {runsError || flowsError ? (
+        <p className="text-sm text-muted">{history.note}</p>
+        {error || !result.success ? (
           <ErrorState title={ui.error} />
         ) : (
           <OptimusTable
+            adjustable
             id="workspace-automation-executions"
             columns={[
               { key: "workflow", label: t("title"), required: true },
@@ -88,21 +118,59 @@ export default async function AutomationPage({
               { key: "depth", label: ui.depth },
               { key: "status", label: tc("status") },
               { key: "time", label: ui.time },
-              { key: "error", label: ui.issue },
+              { key: "finished", label: history.finished },
+              { key: "attempts", label: history.attempts },
+              { key: "provenance", label: t("ruleSnapshot") },
+              ...(canManage ? [{ key: "retry", label: ui.actions, required: true }] : []),
             ]}
-            labels={{ ...ui, empty: tc("noData") }}
-            rows={(runs ?? []).map((r) => ({
-              key: r.id,
-              cells: {
-                workflow: names.get(r.workflow_id) ?? "-",
-                trigger: t(`triggers.${r.trigger_event}` as "triggers.lead.created"),
-                entity: r.entity_type,
-                depth: formatNumber(r.depth, locale),
-                status: <StatusBadge status={r.status} label={r.status} />,
-                time: formatDateTime(r.created_at, locale, tz),
-                error: r.error ? <span className="max-w-72 break-words text-danger">{r.error}</span> : "-",
-              },
-            }))}
+            labels={{ ...ui, empty: history.none }}
+            toolbar={
+              <AdminListToolbar
+                searchPlaceholder={history.search}
+                resultCount={result.data.total}
+                filters={[
+                  {
+                    key: "status",
+                    label: tc("status"),
+                    options: executionStatuses.map((value) => ({ value, label: history.statuses[value] })),
+                  },
+                ]}
+              />
+            }
+            footer={
+              result.data.total > 0 ? (
+                <AdminListPagination page={result.data.page} pageSize={list.pageSize} total={result.data.total} />
+              ) : null
+            }
+            rows={result.data.rows.map((r) => {
+              const trigger = executionTriggers.find((value) => value === r.trigger_event);
+              const entity = Object.keys(history.entities).find((value) => value === r.entity_type);
+              return {
+                key: r.id,
+                cells: {
+                  workflow: r.workflow_name,
+                  trigger: trigger ? t(`triggers.${trigger}`) : history.unknown,
+                  entity: entity ? history.entities[entity as keyof typeof history.entities] : history.unknown,
+                  depth: formatNumber(r.depth, locale),
+                  status: <StatusBadge status={r.status} label={history.statuses[r.status]} />,
+                  time: formatDateTime(r.created_at, locale, tz),
+                  finished: formatDateTime(r.finished_at, locale, tz),
+                  attempts: formatNumber(r.attempts, locale),
+                  provenance:
+                    r.has_rule_snapshot === true
+                      ? t("ruleSnapshotPinned")
+                      : r.has_rule_snapshot === false
+                        ? t("ruleSnapshotMissing")
+                        : "—",
+                  retry:
+                    canManage && r.status === "failed" ? (
+                      <AutomationRetryInspection id={r.id} organizationId={orgId} />
+                    ) : (
+                      "—"
+                    ),
+                },
+              };
+            })}
           />
         )}
       </>
@@ -114,6 +182,8 @@ export default async function AutomationPage({
     .select("id, name, trigger_event, is_active, run_count, last_run_at, actions")
     .eq("organization_id", orgId)
     .order("created_at");
+  const usageRead = canManage ? await supabase.rpc("workspace_automation_usage", { p_org: orgId }) : null;
+  const usage = automationUsage.safeParse(usageRead?.error ? null : usageRead?.data);
   return (
     <>
       {header}
@@ -122,12 +192,14 @@ export default async function AutomationPage({
         <ErrorState title={ui.error} />
       ) : (
         <OptimusTable
+          adjustable
           id="workspace-automation-workflows"
           columns={[
             { key: "name", label: tc("name"), required: true },
             { key: "trigger", label: ui.trigger },
             { key: "steps", label: ui.steps },
             { key: "runs", label: t("runs") },
+            ...(usage.success ? [{ key: "month", label: t("usage.title") }] : []),
             { key: "last", label: t("lastRun") },
             { key: "actions", label: ui.actions, required: true },
           ]}
@@ -149,8 +221,17 @@ export default async function AutomationPage({
                     .join(", ")
                 : "-",
               runs: formatNumber(w.run_count, locale),
+              ...(usage.success
+                ? {
+                    month: usage.data[w.id]
+                      ? automationUsageParts(usage.data[w.id]!)
+                          .map((key) => t(`usage.${key}`, { count: usage.data[w.id]![key] }))
+                          .join(" · ")
+                      : t("usage.none"),
+                  }
+                : {}),
               last: formatDateTime(w.last_run_at, locale, tz),
-              actions: <AutomationRowActions id={w.id} active={w.is_active} canManage={canManage} />,
+              actions: <AutomationRowActions id={w.id} name={w.name} active={w.is_active} canManage={canManage} />,
             },
           }))}
         />

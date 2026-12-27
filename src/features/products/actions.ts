@@ -8,7 +8,7 @@ import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { productSchema } from "@/lib/validation/schemas";
 
-export async function saveProduct(input: Record<string, unknown>, id?: string) {
+export async function saveProduct(input: Record<string, unknown>, id?: string, expectedUpdatedAt?: string) {
   return runAction(
     () =>
       saveOwnedRecord({
@@ -18,6 +18,7 @@ export async function saveProduct(input: Record<string, unknown>, id?: string) {
         schema: productSchema,
         input,
         id,
+        expectedUpdatedAt,
         transform: (d) => ({ ...d, tax_rate: d.tax_category === "standard" ? d.tax_rate : 0 }),
       }),
     "Item saved",
@@ -41,10 +42,15 @@ export async function bulkProductAction(action: string, ids: string[]) {
         ? { deleted_at: new Date().toISOString(), status: "inactive" }
         : { status: input.action === "activate" ? "active" : "inactive" };
     const updated = unwrap(
-      await supabase.from("products").update(patch).in("id", input.ids).select("id"),
+      await supabase
+        .from("products")
+        .update(patch)
+        .in("id", input.ids)
+        .eq("organization_id", ctx.organization.id)
+        .select("id"),
       "bulkProducts",
     ) as { id: string }[];
-    return { updated: updated.length };
+    return { updated: updated.length, requested: input.ids.length };
   }, "Items updated");
 }
 

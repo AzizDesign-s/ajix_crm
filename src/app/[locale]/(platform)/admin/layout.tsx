@@ -9,6 +9,7 @@ import { platformBrandScope } from "@/features/platform/settings-branding-model"
 import { readPlatformBranding } from "@/features/platform/settings-branding-read";
 import { requirePlatform } from "@/lib/auth/platform";
 import { getAccessSummary } from "@/lib/auth/session";
+import { workspaceChoices } from "@/lib/auth/workspace-selector";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import "@/styles/platform-branding.css";
@@ -45,9 +46,8 @@ export default async function PlatformLayout({ children }: { children: ReactNode
         user={{
           name: summary.full_name ?? summary.email,
           email: summary.email,
-          isPlatform: true,
           avatarUrl,
-          hasWorkspace: summary.organizations.some((o) => o.membership_status === "active"),
+          hasWorkspace: workspaceChoices(summary.organizations).length > 0,
         }}
         notifications={notifications}
         quickCreate={

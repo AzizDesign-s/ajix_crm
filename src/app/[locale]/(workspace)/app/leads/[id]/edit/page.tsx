@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/forms/record-form";
 import { Breadcrumb } from "@/components/ui/page-header";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
+import { workspaceEditRevision } from "@/features/records/workspace-record-revision";
 import { saveLead } from "@/features/leads/actions";
 import { leadFormSections } from "@/features/leads/form";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -16,13 +17,23 @@ export default async function EditLeadPage({ params }: { params: Promise<{ local
   const tn = await getTranslations("nav");
   const tc = await getTranslations("common");
   const supabase = await createClient();
-  const { data: lead } = await supabase.from("leads").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
+  const { data: lead } = await supabase
+    .from("leads")
+    .select("*")
+    .eq("id", id)
+    .eq("organization_id", ctx.organization.id)
+    .is("deleted_at", null)
+    .is("archived_at", null)
+    .maybeSingle();
   if (!lead) notFound();
+  const loadedRevision = workspaceEditRevision.safeParse(lead.updated_at);
+  if (!loadedRevision.success) notFound();
+  const expectedUpdatedAt = loadedRevision.data;
   const sections = await leadFormSections(ctx, locale, "edit");
 
   async function update(values: Record<string, unknown>) {
     "use server";
-    return saveLead(values, id);
+    return saveLead(values, id, expectedUpdatedAt);
   }
 
   return (
@@ -45,6 +56,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ local
         defaultValues={redactFields(ctx, "lead", lead)}
         action={update}
         submitLabel={tc("saveChanges")}
+        allowContinue
         redirectTo={`/app/leads/${id}`}
         cancelHref={`/app/leads/${id}`}
       />

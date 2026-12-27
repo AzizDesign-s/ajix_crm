@@ -22,7 +22,6 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
-import { useLocalePath } from "@/hooks/use-locale-path";
 import { Link, useRouter } from "@/i18n/navigation";
 import { provisioningJourney } from "./provisioning-journey-copy";
 import type { ProvisioningDeliveryResult, ProvisioningDelivery } from "./provisioning-delivery";
@@ -103,7 +102,6 @@ export function ProvisionWizard({
   const ui = organizationOptimusCopy(locale);
   const journey = provisioningJourney(locale);
   const tc = useTranslations("common");
-  const lp = useLocalePath();
   const router = useRouter();
   const { run, pending } = useAction();
   const [step, setStep] = useState(0);
@@ -168,7 +166,7 @@ export function ProvisionWizard({
           <div className="flex flex-wrap gap-2">
             <Button
               variant="gradient"
-              onClick={() => router.push(lp("/admin/organizations/" + invite.id + "?tab=onboarding"))}
+              onClick={() => router.push("/admin/organizations/" + invite.id + "?tab=onboarding")}
             >
               {journey.openOnboarding}
             </Button>
@@ -744,7 +742,9 @@ export function AnnouncementControls({ id, published }: { id: string; published:
         size="icon-sm"
         variant="ghost"
         aria-label={tc("delete")}
-        onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteAnnouncement(id))}
+        onClick={() =>
+          window.confirm(`${tc("areYouSure")} ${tc("cannotUndo")}`) && void run(() => deleteAnnouncement(id))
+        }
       >
         <Trash2 />
       </Button>

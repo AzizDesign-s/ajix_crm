@@ -28,6 +28,8 @@ export function mapDbError(error: DbError | null | undefined): { message: string
     case "23503":
       return { message: "A related record is missing or belongs to another workspace.", code: "reference" };
     case "23514":
+      if (error.message === "Enter an expected close date before entering this stage.")
+        return { message: error.message, code: "check" };
       return { message: "One of the values is not allowed.", code: "check" };
     case "22P02":
     case "22007":

@@ -31,7 +31,11 @@ export async function SettingsProfile({ locale }: { locale: string }) {
       {error ? (
         <Alert tone="warning">{c.mfaError}</Alert>
       ) : (
-        <SecurityCard mfaEnabled={enabled} mfaHref={"/mfa?next=" + encodeURIComponent("/admin/settings?tab=profile")} />
+        <SecurityCard
+          sessionVerified={summary.aal === "aal2"}
+          mfaEnabled={enabled}
+          mfaHref={"/mfa?next=" + encodeURIComponent("/admin/settings?tab=profile")}
+        />
       )}
     </div>
   );

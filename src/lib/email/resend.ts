@@ -1,6 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { integrations, serverEnv } from "@/config/server-env";
+import { replaceTemplateTokens } from "./template-tokens";
 import { logger } from "@/lib/logger";
 
 export type SendResult =
@@ -50,10 +51,8 @@ const escapeHtml = (s: string) =>
 
 /** Renders {{variable}} placeholders. Values are escaped for HTML output. */
 export function renderTemplate(template: string, vars: Record<string, string | null | undefined>) {
-  const text = template.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_, key: string) => vars[key] ?? "");
-  const html = escapeHtml(template)
-    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_, key: string) => escapeHtml(vars[key] ?? ""))
-    .replace(/\n/g, "<br>");
+  const text = replaceTemplateTokens(template, vars);
+  const html = replaceTemplateTokens(escapeHtml(template), vars, escapeHtml).replace(/\n/g, "<br>");
   return {
     text,
     html: `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f172a">${html}</div>`,

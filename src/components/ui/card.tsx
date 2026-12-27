@@ -40,6 +40,7 @@ export function StatCard({
   href,
   tone = "default",
   emphasis = false,
+  info,
 }: {
   label: string;
   value: ReactNode;
@@ -49,6 +50,8 @@ export function StatCard({
   href?: string;
   tone?: "default" | "success" | "warning" | "danger";
   emphasis?: boolean;
+  /** A control explaining the number. It sits beside the card's link, never inside it. */
+  info?: ReactNode;
 }) {
   const toneClass = {
     default: "bg-primary-soft text-primary-soft-foreground",
@@ -61,7 +64,7 @@ export function StatCard({
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-medium text-muted">{label}</p>
         {icon ? (
-          <span className={cn("flex size-7 items-center justify-center rounded-md [&_svg]:size-4", toneClass)}>
+          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:size-4", toneClass)}>
             {icon}
           </span>
         ) : null}
@@ -81,14 +84,20 @@ export function StatCard({
     "block rounded-xl border border-border bg-surface p-5 shadow-xs transition-shadow",
     emphasis && "crm-stat-featured",
   );
-  if (href) {
-    return (
-      <a href={href} className={cn(cls, "hover:shadow-md focus-visible:shadow-md")}>
-        {body}
-      </a>
-    );
-  }
-  return <div className={cls}>{body}</div>;
+  const card = href ? (
+    <a href={href} className={cn(cls, info && "h-full pb-9", "hover:shadow-md focus-visible:shadow-md")}>
+      {body}
+    </a>
+  ) : (
+    <div className={cn(cls, info && "h-full pb-9")}>{body}</div>
+  );
+  if (!info) return card;
+  return (
+    <div className="relative">
+      {card}
+      <div className="absolute end-2 bottom-1.5">{info}</div>
+    </div>
+  );
 }
 
 export function ChartCard({

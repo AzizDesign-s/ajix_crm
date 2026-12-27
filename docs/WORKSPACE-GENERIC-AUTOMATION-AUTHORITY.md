@@ -1,0 +1,32 @@
+# Workspace generic automation — reviewed capability boundary
+
+Migration: 20260101012300_workspace_generic_automation_authority.sql
+
+## Proven issue and bounded solution
+
+The old generic security-definer action accepted a notification recipient UUID without an organization or record check. A disposable rollback-only proof inserted a Falcon notification addressed to a user who belonged only to Oasis. Other actions trusted the generic workflow definition but had no immutable activation actor. The UI's created_by value is never accepted as authorization proof.
+
+Supported live generic rule capability is intentionally narrow: an active Full organization administrator (protected superuser role) with a verified MFA factor and a current AAL2 authenticated session may activate a lead-created, assigned or status-changed rule for their own active, non-converted leads only. Conditions are limited to owner, priority, score and source key. Supported effects are one each of self/owner notification, self-assigned follow-up task with validated due hours, and priority change. Current activities module eligibility is required for tasks. No arbitrary reassignment, arbitrary third-party recipients, arbitrary field update, tag mutation, generic email, deals/quotation or generic overdue action is approved by this boundary.
+
+Activation authorization lasts 30 days and is captured with the exact workflow definition, actor, verified factor and unique generation. Existing definitions and history are not modified or retrospectively attributed to an actor. Legacy configured-active rules remain visible, but their queued effects fail closed. Disable/re-enable an eligible rule with a current verified administrator session to activate it explicitly. Edits to active rule definitions generate new authority, invalidating previously queued generations. Current role, license, subscription, module, verified factor, matching generation, and active self-owned record are locked and rechecked before conditions and effects. A locked record is left queued; unavailable authority or record is explicitly skipped. The specialized personal lead assignment and overdue notice implementations remain independent.
+
+Generic email is not enabled. Only jobs with the exact historical automation-origin idempotency key and matching template identifier are held terminally with a diagnostic and retain their payload/attempts. The retry path refuses those jobs; ordinary independent email origins retain the current recipient boundary. No actual provider delivery was tested. Before a future hosted change, quiesce older workers and ensure the migrated schema and new worker are deployed together; an already in-flight old worker cannot be recalled by new source.
+
+## Verification and limitations
+
+- Dedicated rollback-only synthetic database probe: the original cross-tenant notification was reproduced before the fix; afterward cross-tenant recipient and record, foreign assignment, unsupported action, AAL1 activation, expired/revoked authority and old configured-active rules are denied without effects. Exact current administrator can create self notification, self task and priority change. Deactivation/re-activation invalidates old generation even when definition is unchanged.
+- Existing condition and Meta follow-up regression tests now activate a synthetic verified administrator-owned lead rule through authenticated RLS while retaining the positive task, notification, and loop-depth assertions.
+- Exact-origin generic email hold leaves non-generic claims and their ordinary failure/retry and successful old history intact. Provider failures, transport exception, idempotency, recipient and stale claim were exercised with mocks only.
+- Verified in the dedicated local disposable clone; not proof of live signed-in localhost, hosted schema, provider delivery or the generalized workflow builder scope.
+
+## Additive reviewed tag capability (12380)
+
+The initial 12300 action boundary is extended only to adding one existing workspace tag per rule, to the same activating administrator's current active owned lead. The UUID must be canonical and present in the exact workspace at activation and again at execution. The current protected Full administrator fence supplies the unrestricted lead edit scope; the actual authenticated activation additionally checks lead read/update action and visible tags/id. A lock on the lead and tag catalog identity, unique association key and a maximum of 30 tags prevent a duplicate insertion or runaway expansion. An unchanged duplicate returns changed=false and does not emit another audit event. New additions append an organization audit record of the system effect with authorized actor, rule/execution, and tag identifiers only. A deleted tag or stale ownership causes a skipped effect, and the cap produces a failed run without partial effects.
+
+Existing manual tag mutation remains restricted to the hardened Contact/Company paths. Lead detail now shows persisted tags through separate read-only, record-scoped and field-aware projection in normal and restricted views; the Role Editor exposes the lead tags visibility field. Hidden rules suppress the projection, read/edit visibility does not grant otherwise unavailable manual mutation. Arbitrary assignments, external email, and other unsupported actions remain unreviewed.
+
+Verified on a distinct disposable clone from the combined 255-migration checkpoint: 34/34 targeted integration tests passed (new action/projection + prior conditions and database-security workflows). This remains local synthetic proof, not signed-in hosted/browser/provider acceptance.
+
+## Tag audit visibility (12390)
+
+An additional rollback probe confirmed that an organization audit.read grant could expose raw lead-tag UUID metadata even when that same role's lead tags field was hidden. Migration 12390 narrows authenticated SELECT only for organization-scope lead record.tag_added events, using the current Lead tag projection's record and field authorization. It does not expand audit permissions or affect unrelated events; existing authorized platform audit readers remain independent. The dedicated synthetic test verified hidden tags and hidden ID denial, own-only rather than peer disclosure for a read-only tags field, authorized owner/platform visibility, and unrelated audit preservation. No hosted audit data was accessed or changed.

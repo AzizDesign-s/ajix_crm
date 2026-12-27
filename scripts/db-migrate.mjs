@@ -1,11 +1,10 @@
-// Applies supabase/migrations/*.sql in order to DATABASE_URL, recording each
-// file in ajix_meta.schema_migrations so it is applied exactly once. The final
-// privilege-hardening migration (…9000_function_grants.sql) is idempotent and
-// re-applied on every run. Alternative: `npx supabase db push`.
+// Applies each migration exactly once. Dry-run is read-only and historical
+// ledger gaps must be reconciled before a mutating run.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { arg, loadEnv, requireEnv } from "./lib/env.mjs";
+import { migrationPlan } from "./lib/migration-plan.mjs";
 
 loadEnv();
 requireEnv("DATABASE_URL");
@@ -21,35 +20,62 @@ const client = new pg.Client({
 
 await client.connect();
 try {
-  await client.query("create schema if not exists ajix_meta");
-  await client.query(
-    "create table if not exists ajix_meta.schema_migrations (name text primary key, applied_at timestamptz not null default now())",
-  );
-  await client.query("revoke all on schema ajix_meta from public");
-  const { rows } = await client.query("select name from ajix_meta.schema_migrations");
-  const applied = new Set(rows.map((r) => r.name));
-  let count = 0;
-  for (const file of files) {
-    const always = file.includes("function_grants");
-    if (applied.has(file) && !always) continue;
-    console.log(`${dryRun ? "[dry-run] would apply" : "Applying"} ${file}`);
-    if (dryRun) continue;
-    await client.query("begin");
-    try {
-      await client.query(readFileSync(join(dir, file), "utf8"));
-      await client.query(
-        "insert into ajix_meta.schema_migrations (name) values ($1) on conflict (name) do update set applied_at = now()",
-        [file],
-      );
-      await client.query("commit");
-      count += 1;
-    } catch (error) {
-      await client.query("rollback");
-      console.error(`\nMigration ${file} failed: ${error.message}`);
-      process.exit(1);
-    }
+  if (dryRun) await client.query("begin read only");
+  else {
+    const {
+      rows: [{ locked }],
+    } = await client.query("select pg_try_advisory_lock(hashtext('ajix.crm.migration.runner')) as locked");
+    if (!locked) throw new Error("Another migration runner is active; try again after it finishes.");
   }
-  console.log(count ? `\nApplied ${count} migration file(s).` : "\nDatabase is up to date.");
+  const {
+    rows: [state],
+  } = await client.query(
+    "select to_regclass('ajix_meta.schema_migrations') is not null as ledger_exists, to_regclass('public.organizations') is not null as application_exists",
+  );
+  const { rows } = state.ledger_exists
+    ? await client.query("select name from ajix_meta.schema_migrations")
+    : { rows: [] };
+  const applied = new Set(rows.map((r) => r.name));
+  const plan = migrationPlan(files, applied, {
+    ledgerExists: state.ledger_exists,
+    applicationExists: state.application_exists,
+  });
+  if (dryRun) {
+    for (const file of plan.pending) console.log(`[dry-run] pending ${file}`);
+    if (plan.blocker) {
+      console.log(`[dry-run] apply blocked: ${plan.blocker}`);
+      if (plan.earlierPending.length) console.log("Earlier pending: " + plan.earlierPending.join(", "));
+      if (plan.unknown.length) console.log("Unknown recorded files: " + plan.unknown.join(", "));
+    }
+    console.log(`[dry-run] ${plan.pending.length} pending migration(s); no writes performed.`);
+    await client.query("rollback");
+  } else {
+    if (plan.blocker) throw new Error(plan.blocker);
+    await client.query("create schema if not exists ajix_meta");
+    await client.query(
+      "create table if not exists ajix_meta.schema_migrations (name text primary key, applied_at timestamptz not null default now())",
+    );
+    await client.query("revoke all on schema ajix_meta from public");
+    let count = 0;
+    for (const file of plan.pending) {
+      console.log(`Applying ${file}`);
+      await client.query("begin");
+      try {
+        await client.query(readFileSync(join(dir, file), "utf8"));
+        await client.query("insert into ajix_meta.schema_migrations (name) values ($1)", [file]);
+        await client.query("commit");
+        count++;
+      } catch (error) {
+        await client.query("rollback");
+        throw new Error(`Migration ${file} failed: ${error.message}`);
+      }
+    }
+    console.log(count ? `\nApplied ${count} migration file(s).` : "\nDatabase is up to date.");
+  }
+} catch (error) {
+  if (dryRun) await client.query("rollback").catch(() => {});
+  console.error(error.message);
+  process.exitCode = 1;
 } finally {
   await client.end();
 }

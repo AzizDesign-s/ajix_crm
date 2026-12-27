@@ -1,13 +1,20 @@
+import { PipelineHistory } from "@/features/deals/pipeline-history";
+import { PipelineInsight } from "@/features/deals/pipeline-insight";
+import { insightPeriod } from "@/features/deals/pipeline-insight-model";
 import {
   OptimusCommercialHeader as PageHeader,
   OptimusCommercialScreen,
 } from "@/features/platform/optimus-commercial-ui";
 import { List, Plus } from "lucide-react";
+import { closedStages } from "@/features/deals/stage-access-read";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
 import { buttonClass } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { WorkspaceBoardFallback } from "@/features/crm/workspace-board-fallback";
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
 import { LinkTabs } from "@/components/ui/page-header";
+import { readBranchPipelines, startingPipeline } from "@/features/branches/branch-pipelines";
 import { getPipelines, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { DealBoard } from "@/features/deals/components";
 import { Link } from "@/i18n/navigation";
@@ -31,27 +38,35 @@ export default async function DealBoardPage({
 }) {
   const { locale } = await params;
   const ctx = await requirePermission("deals.read");
+  if (needsSafeDirectory(ctx))
+    return <WorkspaceBoardFallback ctx={ctx} entity="deals" page={(await searchParams).projectionPage} />;
   const t = await getTranslations("deals");
+  const board = await getTranslations("workspaceKanban");
   const tn = await getTranslations("nav");
   const orgId = ctx.organization.id;
   const [pipelines, names] = await Promise.all([getPipelines(orgId), memberNameMap(orgId)]);
   const requested = first((await searchParams).pipeline);
-  const pipeline = pipelines.find((p) => p.id === requested) ?? pipelines.find((p) => p.is_default) ?? pipelines[0];
+  const pipeline = startingPipeline(pipelines, requested, (await readBranchPipelines(orgId))?.mine);
   if (!pipeline) return <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
 
   const supabase = await createClient();
   const since = daysAgoIso(30);
-  const { data: deals } = await supabase
+  const { data: deals, error } = await supabase
     .from("deals")
     .select(
       "id, name, value, currency, stage_id, status, owner_id, expected_close_date, won_at, lost_at, companies(name)",
     )
+    .eq("organization_id", orgId)
     .eq("pipeline_id", pipeline.id)
     .is("deleted_at", null)
     .or(`status.eq.open,won_at.gte.${since},lost_at.gte.${since}`)
     .order("updated_at", { ascending: false })
     .limit(600);
 
+  if (error) return <ErrorState title={board("unavailable")} body={board("retry")} />;
+  if (!pipeline.stages.length) return <ErrorState title={board("noColumns")} body={board("configuration")} />;
+  const closed = await closedStages(orgId);
+  const noEntry = (await getTranslations("stageAccess"))("closed");
   const columns: KanbanColumn[] = pipeline.stages.map((s) => {
     const items = (deals ?? []).filter((d) => d.stage_id === s.id);
     return {
@@ -59,7 +74,8 @@ export default async function DealBoardPage({
       title: `${localizedName(s, locale)} · ${s.probability}%`,
       tone: s.kind === "won" ? "green" : s.kind === "lost" ? "red" : s.color,
       currency: ctx.organization.currency,
-      total: items.reduce((sum, d) => sum + Number(d.value), 0),
+      ...(closed.includes(s.id) ? { noEntry } : {}),
+
       items: items.map((d) => ({
         id: d.id,
         title: d.name,
@@ -101,6 +117,18 @@ export default async function DealBoardPage({
         />
       ) : null}
       <DealBoard columns={columns} readOnly={!canWrite(ctx, "deals.update")} />
+      <PipelineInsight
+        org={orgId}
+        pipeline={pipeline.id}
+        days={insightPeriod(first((await searchParams).days))}
+        locale={locale}
+      />
+      <PipelineHistory
+        ctx={ctx}
+        pipelineId={pipeline.id}
+        locale={locale}
+        stages={pipelines.flatMap((p) => p.stages.map((s) => ({ id: s.id, label: localizedName(s, locale) })))}
+      />
     </OptimusCommercialScreen>
   );
 }

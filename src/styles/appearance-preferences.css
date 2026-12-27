@@ -60,3 +60,72 @@ html.ajix-theme-switching *::before,
 html.ajix-theme-switching *::after {
   transition: none !important;
 }
+
+/* Personal text size. Layout uses rem, so spacing grows with the text. */
+html[data-ajix-textsize="large"] {
+  font-size: 112.5%;
+}
+html[data-ajix-textsize="larger"] {
+  font-size: 125%;
+}
+
+/* Personal accent colours. tests/unit/build-batch-five-models.test.ts checks their contrast. */
+html[data-ajix-accent="blue"] main[data-optimus-content],
+html[data-ajix-accent="blue"]:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #2451bb;
+  --opt-accent-fill: #2451bb;
+  --opt-accent-hover: #1a3e99;
+  --opt-highlight: #e6efff;
+  --primary-hover: #1a3e99;
+  --primary-soft-foreground: #214598;
+  --ring: #2451bb;
+  --action-fill-foreground: #ffffff;
+  --action-gradient: var(--opt-accent-fill);
+  --action-gradient-hover: var(--opt-accent-hover);
+}
+
+html.dark[data-ajix-accent="blue"] main[data-optimus-content],
+html.dark[data-ajix-accent="blue"]:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #92baff;
+  --opt-accent-fill: #92baff;
+  --opt-accent-hover: #b5d2ff;
+  --opt-highlight: #172d53;
+  --primary-hover: #b5d2ff;
+  --primary-soft-foreground: #c0daff;
+  --ring: #92baff;
+  --action-fill-foreground: #0a1b39;
+  --action-gradient: var(--opt-accent-fill);
+  --action-gradient-hover: var(--opt-accent-hover);
+}
+
+html[data-ajix-accent="green"] main[data-optimus-content],
+html[data-ajix-accent="green"]:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #0f6b46;
+  --opt-accent-fill: #0f6b46;
+  --opt-accent-hover: #0a5236;
+  --opt-highlight: #e0f5ea;
+  --primary-hover: #0a5236;
+  --primary-soft-foreground: #0c5a3b;
+  --ring: #0f6b46;
+  --action-fill-foreground: #ffffff;
+  --action-gradient: var(--opt-accent-fill);
+  --action-gradient-hover: var(--opt-accent-hover);
+}
+
+html.dark[data-ajix-accent="green"] main[data-optimus-content],
+html.dark[data-ajix-accent="green"]:has(main[data-optimus-content])
+  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
+  --opt-accent: #6fd6a5;
+  --opt-accent-fill: #6fd6a5;
+  --opt-accent-hover: #97e4be;
+  --opt-highlight: #10352a;
+  --primary-hover: #97e4be;
+  --primary-soft-foreground: #a9ebcb;
+  --ring: #6fd6a5;
+  --action-fill-foreground: #04231a;
+  --action-gradient: var(--opt-accent-fill);
+  --action-gradient-hover: var(--opt-accent-hover);
+}

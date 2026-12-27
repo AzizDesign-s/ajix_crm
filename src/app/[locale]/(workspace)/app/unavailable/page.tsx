@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 import { getWorkspace } from "@/lib/auth/workspace";
+import { WORKSPACE_ENTRY } from "@/features/profile/workspace-landing-model";
 import { can } from "@/lib/permissions";
 import { first, type SearchParams } from "@/lib/list-params";
 
@@ -26,7 +27,7 @@ export default async function UnavailablePage({ searchParams }: { searchParams: 
         body={t("moduleUnavailableBody")}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Link href="/app" className={buttonClass("outline")}>
+            <Link href={WORKSPACE_ENTRY} className={buttonClass("outline")}>
               {t("goHome")}
             </Link>
             {canManage ? (

@@ -14,7 +14,10 @@ export function Providers({ children, dir }: { children: ReactNode; dir: "ltr" |
       <TooltipProvider>
         {children}
         <Toaster
-          position={dir === "rtl" ? "bottom-left" : "bottom-right"}
+          // Forms end with their save button, so a message at the bottom would cover it.
+          position="top-center"
+          offset={{ top: 96 }}
+          mobileOffset={{ top: 92, left: 16, right: 16 }}
           richColors
           closeButton
           dir={dir}

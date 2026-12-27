@@ -9,7 +9,15 @@ import type { PlatformHelpArticle } from "./platform-help-editor-model";
 
 type Draft = Pick<
   PlatformHelpArticle,
-  "id" | "title_en" | "title_ar" | "body_en" | "body_ar" | "review_state" | "may_review"
+  | "id"
+  | "title_en"
+  | "title_ar"
+  | "body_en"
+  | "body_ar"
+  | "review_state"
+  | "may_review"
+  | "audience"
+  | "review_generation"
 >;
 export function PlatformHelpEditor({ locale, draft }: { locale: string; draft?: Draft }) {
   const ar = locale === "ar";
@@ -61,12 +69,18 @@ export function PlatformHelpEditor({ locale, draft }: { locale: string; draft?: 
         <form action={submit} className="space-y-2 border-t border-border pt-3">
           <input type="hidden" name="id" value={draft.id} />
           <input type="hidden" name="intent" value="publish" />
+          <input type="hidden" name="audience" value={draft.audience ?? "internal"} />
+          <input type="hidden" name="generation" value={draft.review_generation ?? ""} />
           <fieldset disabled={pending} className="space-y-2">
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="confirm" value="yes" required />
-              {ar
-                ? "أؤكد نشر النسخة المحفوظة لجميع موظفي المنصة فقط."
-                : "Publish the saved version to platform staff only. Unsaved edits are not included."}
+              {draft.audience === "workspace"
+                ? ar
+                  ? "أوافق على نشر النسخة المعتمدة لجميع مساحات العملاء المؤهلة. لا تُنشر التعديلات غير المحفوظة."
+                  : "Publish this approved version to all eligible customer workspaces. Unsaved changes are not included."
+                : ar
+                  ? "نشر النسخة المحفوظة للموظفين فقط. لا تُنشر التعديلات غير المحفوظة."
+                  : "Publish the saved version to platform staff only. Unsaved edits are not included."}
             </label>
             <Button type="submit" variant="outline">
               {ar ? "نشر المقال" : "Publish article"}
@@ -203,6 +217,8 @@ function ReviewControls({ locale, draft }: { locale: string; draft: Draft }) {
               onConfirm={async () => {
                 const data = new FormData();
                 data.set("id", draft.id);
+                data.set("audience", draft.audience ?? "internal");
+                if (draft.review_generation !== undefined) data.set("generation", String(draft.review_generation));
                 data.set("intent", a.intent);
                 data.set("confirm", "yes");
                 const ok = await reviewPlatformHelp(data);

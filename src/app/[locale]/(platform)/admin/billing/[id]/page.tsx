@@ -1,3 +1,5 @@
+import { BillingContactCard } from "@/features/billing/billing-contact-card";
+import { InvoiceTransferReferencePanel } from "@/features/billing/invoice-transfer-reference-panel";
 import { Download, Pencil, ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -265,6 +267,7 @@ export default async function InvoiceDetail({
           </CardBody>
         </Card>
         <div className="min-w-0 space-y-5">
+          <BillingContactCard org={inv.organization_id} editable={false} />
           <Card>
             <CardHeader title={detail.summary} />
             <CardBody className="space-y-4">
@@ -350,6 +353,15 @@ export default async function InvoiceDetail({
           </ul>
         </Card>
       </div>
+      {inv.issued_at && inv.status !== "draft" ? (
+        <InvoiceTransferReferencePanel
+          organization={inv.organization_id}
+          invoice={inv.id}
+          locale={locale}
+          platform
+          canManage={manage}
+        />
+      ) : null}
     </>
   );
 }

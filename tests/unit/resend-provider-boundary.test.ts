@@ -30,6 +30,12 @@ vi.mock("@/lib/supabase/admin", () => ({
           m.eq(table, field, value);
           return query;
         },
+        is: (field: string, value: unknown) => {
+          if (table !== "leads" || !["deleted_at", "archived_at", "converted_at"].includes(field) || value !== null)
+            throw new Error("Unexpected mock activity filter");
+          m.eq(table, field, value);
+          return query;
+        },
         maybeSingle: () => m.terminal(table),
         single: () => m.terminal(table),
         insert: m.insert,
@@ -51,7 +57,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.integrations.email = true;
   m.send.mockResolvedValue({ data: { id: "mock-message" }, error: null });
-  m.rpc.mockImplementation(async (rpc: string) => ({ data: rpc === "claim_jobs" ? [job] : null, error: null }));
+  m.rpc.mockImplementation(async (rpc: string, args?: Record<string, unknown>) => ({
+    data:
+      rpc === "claim_jobs"
+        ? [job]
+        : rpc === "workspace_automation_recipient_current"
+          ? args?.p_org === job.organization_id &&
+            args.p_kind === "lead" &&
+            args.p_record === job.payload.entity_id &&
+            args.p_contact === null &&
+            args.p_to === message.to
+          : null,
+    error: null,
+  }));
   m.insert.mockResolvedValue({ error: null });
   m.terminal.mockImplementation(async (table: string) => ({
     data: {
@@ -85,6 +103,16 @@ test("repeat claims reuse the same provider idempotency key, unlike direct sends
   await runScheduledWork("qa");
   await runScheduledWork("qa");
   expect(m.eq).toHaveBeenCalledWith("leads", "organization_id", job.organization_id);
+  for (const field of ["deleted_at", "archived_at", "converted_at"]) {
+    expect(m.eq).toHaveBeenCalledWith("leads", field, null);
+  }
+  expect(m.rpc).toHaveBeenCalledWith("workspace_automation_recipient_current", {
+    p_org: job.organization_id,
+    p_kind: "lead",
+    p_record: job.payload.entity_id,
+    p_contact: null,
+    p_to: message.to,
+  });
   expect(m.send).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: [message.to] }), {
     idempotencyKey: "ajix-job/" + job.id,
   });
@@ -92,4 +120,22 @@ test("repeat claims reuse the same provider idempotency key, unlike direct sends
   expect(m.rpc).toHaveBeenCalledWith("complete_job", { p_job_id: job.id, p_ok: true });
   await sendEmail(message);
   expect(m.send).toHaveBeenLastCalledWith(expect.anything(), undefined);
+});
+
+test("a stale generic email claim is held even when the provider is configured", async () => {
+  const fixture = {
+    ...job,
+    payload: { ...job.payload, template_id: "20000000-0000-4000-8000-000000000002" },
+    idempotency_key: "automation:10000000-0000-4000-8000-000000000001:20000000-0000-4000-8000-000000000002",
+  };
+  m.rpc.mockImplementation(async (rpc: string) => ({ data: rpc === "claim_jobs" ? [fixture] : null, error: null }));
+  const result = await runScheduledWork("qa");
+  expect(result.jobs).toEqual({ claimed: 1, succeeded: 0, failed: 1, unrecorded: 0 });
+  expect(m.send).not.toHaveBeenCalled();
+  expect(m.terminal).not.toHaveBeenCalled();
+  expect(m.rpc).toHaveBeenCalledWith("complete_job", {
+    p_job_id: job.id,
+    p_ok: false,
+    p_error: "Generic automation email held: reviewed activation authority unavailable",
+  });
 });

@@ -5,10 +5,17 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { Option } from "@/components/ui/select";
+import { Select, type Option } from "@/components/ui/select";
+import { ACTIVITY_TYPES } from "@/config/site";
 import { ActivityForm } from "@/features/activities/components";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import {
+  calendarAddDays as addDays,
+  calendarDay as dayKey,
+  calendarVisibleDays,
+  eventCalendarDays,
+} from "./calendar-time";
 
 export type CalendarEvent = {
   id: string;
@@ -17,11 +24,25 @@ export type CalendarEvent = {
   end: string | null;
   type: string;
   status: string;
-  href: string;
+  /** Null for a meeting this person was added to but may not open. */
+  href: string | null;
+  invited?: boolean;
   owner: string | null;
   allDay: boolean;
 };
 export type CalendarViewMode = "month" | "week" | "day" | "agenda";
+
+function EventLink({
+  href,
+  ...props
+}: {
+  href: string | null;
+  className: string;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return href ? <Link href={href} {...props} /> : <span {...props} />;
+}
 
 const TYPE_COLOR: Record<string, string> = {
   meeting: "bg-primary-soft text-primary-soft-foreground border-primary/30",
@@ -33,23 +54,15 @@ const TYPE_COLOR: Record<string, string> = {
   whatsapp: "bg-success-soft text-success border-success/30",
 };
 
-/** YYYY-MM-DD of an instant in the given IANA timezone. */
-function dayKey(date: Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-function addDays(key: string, days: number) {
-  const d = new Date(`${key}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 export function CalendarView({
   events,
   view,
   anchor,
   timezone,
   owners,
+  assignable,
+  who,
+  filters,
   canCreate,
 }: {
   events: CalendarEvent[];
@@ -57,9 +70,13 @@ export function CalendarView({
   anchor: string;
   timezone: string;
   owners: Option[];
+  assignable: Option[];
+  who: "mine" | "team";
+  filters: { type: string | null; owner: string | null } | null;
   canCreate: boolean;
 }) {
   const t = useTranslations("calendar");
+  const tf = useTranslations("workspaceCalendarFilters");
   const controls = useTranslations("common");
   const tt = useTranslations("activities.types");
   const locale = useLocale();
@@ -71,13 +88,18 @@ export function CalendarView({
 
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
+    const days = calendarVisibleDays(anchor, view);
     for (const e of events) {
-      const k = dayKey(new Date(e.start), timezone);
-      map.set(k, [...(map.get(k) ?? []), e]);
+      for (const day of eventCalendarDays(e.start, e.end, days, timezone)) {
+        const list = map.get(day) ?? [];
+        list.push(e);
+        map.set(day, list);
+      }
     }
-    for (const list of map.values()) list.sort((a, b) => a.start.localeCompare(b.start));
+    for (const list of map.values())
+      list.sort((a, b) => Number(b.allDay) - Number(a.allDay) || Date.parse(a.start) - Date.parse(b.start));
     return map;
-  }, [events, timezone]);
+  }, [events, timezone, anchor, view]);
 
   const go = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params.toString());
@@ -109,26 +131,23 @@ export function CalendarView({
   );
 
   const EventChip = ({ e }: { e: CalendarEvent }) => (
-    <Link
+    <EventLink
       href={e.href}
       className={cn(
         "block truncate rounded border px-1.5 py-0.5 text-2xs hover:brightness-95",
         TYPE_COLOR[e.type] ?? TYPE_COLOR.task,
         e.status === "completed" && "line-through opacity-60",
       )}
-      title={`${e.title} · ${tt(e.type as "task")}`}
+      title={`${e.title} · ${e.invited ? t("invited") : tt(e.type as "task")}${e.invited && e.owner ? ` · ${e.owner}` : ""}`}
     >
       {!e.allDay ? <span className="tabular opacity-75">{time(e.start)} </span> : null}
       {e.title}
-    </Link>
+    </EventLink>
   );
 
   let body: React.ReactNode;
   if (view === "month") {
-    const first = new Date(`${anchor.slice(0, 8)}01T12:00:00Z`);
-    const offset = (first.getUTCDay() + 6) % 7;
-    const start = addDays(first.toISOString().slice(0, 10), -offset);
-    const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+    const days = calendarVisibleDays(anchor, view);
     body = (
       <div role="grid" aria-label={title}>
         <div
@@ -190,9 +209,7 @@ export function CalendarView({
       </div>
     );
   } else if (view === "week" || view === "day") {
-    const startOffset = view === "week" ? (new Date(`${anchor}T12:00:00Z`).getUTCDay() + 6) % 7 : 0;
-    const start = addDays(anchor, -startOffset);
-    const days = Array.from({ length: view === "week" ? 7 : 1 }, (_, i) => addDays(start, i));
+    const days = calendarVisibleDays(anchor, view);
     body = (
       <div
         className={cn(
@@ -212,7 +229,7 @@ export function CalendarView({
             </h3>
             <div className="space-y-1">
               {(byDay.get(d) ?? []).map((e) => (
-                <Link
+                <EventLink
                   key={e.id}
                   href={e.href}
                   className={cn("block rounded-md border px-2 py-1.5 text-xs", TYPE_COLOR[e.type] ?? TYPE_COLOR.task)}
@@ -220,10 +237,10 @@ export function CalendarView({
                   <span className="block font-medium">{e.title}</span>
                   <span className="tabular opacity-80">
                     {e.allDay ? t("day") : `${time(e.start)}${e.end ? ` – ${time(e.end)}` : ""}`} ·{" "}
-                    {tt(e.type as "task")}
+                    {e.invited ? t("invited") : tt(e.type as "task")}
                     {e.owner ? ` · ${e.owner}` : ""}
                   </span>
-                </Link>
+                </EventLink>
               ))}
               {(byDay.get(d) ?? []).length === 0 && view === "day" ? (
                 <p className="py-10 text-center text-sm text-muted">{t("noEvents")}</p>
@@ -253,12 +270,15 @@ export function CalendarView({
               <ul className="space-y-1">
                 {(byDay.get(k) ?? []).map((e) => (
                   <li key={e.id}>
-                    <Link href={e.href} className="flex items-center gap-2 text-sm hover:text-primary">
+                    <EventLink href={e.href} className="flex items-center gap-2 text-sm hover:text-primary">
                       <span className="tabular w-14 shrink-0 text-xs text-muted">{e.allDay ? "—" : time(e.start)}</span>
                       <span className={cn("size-2 shrink-0 rounded-full border", TYPE_COLOR[e.type])} aria-hidden />
                       <span className="truncate">{e.title}</span>
-                      <span className="text-xs text-muted">{tt(e.type as "task")}</span>
-                    </Link>
+                      <span className="text-xs text-muted">
+                        {e.invited ? t("invited") : tt(e.type as "task")}
+                        {e.invited && e.owner ? ` · ${e.owner}` : ""}
+                      </span>
+                    </EventLink>
                   </li>
                 ))}
               </ul>
@@ -320,7 +340,7 @@ export function CalendarView({
                 key={w}
                 type="button"
                 aria-pressed={(params.get("who") ?? "mine") === w}
-                onClick={() => go({ who: w })}
+                onClick={() => go({ who: w, owner: "all" })}
                 className={cn(
                   "min-h-11 rounded-md px-2.5 py-1 text-xs font-medium sm:min-h-8",
                   (params.get("who") ?? "mine") === w
@@ -332,6 +352,25 @@ export function CalendarView({
               </button>
             ))}
           </div>
+          <Select
+            className="min-w-36"
+            aria-label={tf("type")}
+            value={filters?.type ?? "all"}
+            onChange={(event) => go({ type: event.target.value })}
+            options={[
+              { value: "all", label: tf("allTypes") },
+              ...ACTIVITY_TYPES.map((value) => ({ value, label: tt(value) })),
+            ]}
+          />
+          {who === "team" ? (
+            <Select
+              className="min-w-40"
+              aria-label={tf("owner")}
+              value={filters?.owner ?? "all"}
+              onChange={(event) => go({ owner: event.target.value })}
+              options={[{ value: "all", label: tf("allOwners") }, ...owners]}
+            />
+          ) : null}
           {canCreate ? (
             <Button size="sm" className="min-h-11 sm:min-h-9" onClick={() => setCreating(true)}>
               <Plus />
@@ -340,6 +379,17 @@ export function CalendarView({
           ) : null}
         </div>
       </div>
+      {!filters ? (
+        <div
+          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 text-sm text-warning"
+          role="status"
+        >
+          {tf("invalid")}
+          <Button variant="outline" size="sm" onClick={() => go({ type: "all", owner: "all" })}>
+            {tf("reset")}
+          </Button>
+        </div>
+      ) : null}
       {view === "week" || view === "month" ? (
         <section className="overflow-x-auto" tabIndex={0} aria-label={title}>
           <div className="min-w-[34rem]">{body}</div>
@@ -348,7 +398,13 @@ export function CalendarView({
         body
       )}
       <p className="border-t border-border px-4 py-2 text-2xs text-muted">{t("timezoneNote", { timezone })}</p>
-      <ActivityForm open={creating} onOpenChange={setCreating} owners={owners} defaults={{ type: "meeting" }} />
+      <ActivityForm
+        calendarTimezone={timezone}
+        open={creating}
+        onOpenChange={setCreating}
+        owners={assignable}
+        defaults={{ type: "meeting" }}
+      />
     </div>
   );
 }

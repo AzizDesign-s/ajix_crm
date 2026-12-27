@@ -68,3 +68,17 @@ The signed-in test runs only when `E2E_EMAIL` and `E2E_PASSWORD` are set (a seed
 6. Import a small CSV of leads that repeats an existing email, then review the duplicate under Leads → Duplicates.
 7. Create a web form and submit to it with `curl`.
 8. Request support access from the Super Admin side, then approve it in the customer workspace.
+
+### Non-destructive Windows/disposable migration rehearsal
+
+Use a **dedicated local PostgreSQL cluster** for test data, not your configured Supabase database. Identify its data directory with `SHOW data_directory` using the local admin connection. Set the explicit base URL and expected directory, and choose a fresh QA database name:
+
+```powershell
+$env:AJIX_TEST_BASE_DATABASE_URL = 'postgresql://postgres@127.0.0.1:55439'
+$env:AJIX_TEST_DATA_DIRECTORY = '<exact disposable local cluster directory>'
+npm.cmd run db:rehearse -- ajix_fresh_rehearsal_qa --seed
+$env:TEST_DATABASE_URL = 'postgresql://postgres@127.0.0.1:55439/ajix_fresh_rehearsal_qa'
+npm.cmd run test:integration
+```
+
+This command rejects remote endpoints and mismatched directories, refuses an existing database name, creates only an empty local database, installs the synthetic Supabase stub and all migrations exactly once, optionally inserts fictional test fixtures, and then confirms zero pending files using the read-only dry run. It never drops or overwrites a database and never uses your configured provider credentials. This is **not** a hosted Supabase backup, live Auth/Storage test, or production migration.

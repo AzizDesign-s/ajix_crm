@@ -41,6 +41,7 @@ export function PasswordInput({
 }
 
 export function SearchInput({ className, onClear, ...props }: ComponentProps<"input"> & { onClear?: () => void }) {
+  const t = useTranslations("common");
   return (
     <div className={cn("relative", className)}>
       <Search
@@ -53,7 +54,7 @@ export function SearchInput({ className, onClear, ...props }: ComponentProps<"in
           type="button"
           onClick={onClear}
           className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-foreground"
-          aria-label="Clear search"
+          aria-label={t("clearSearch")}
         >
           <X className="size-3.5" />
         </button>

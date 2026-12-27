@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { AuthAccessFrame } from "@/components/layouts/auth-access-frame";
 import { publicEnv } from "@/config/env";
+import { safeAuthNext } from "@/features/auth/access-routing";
 import { MfaForm } from "@/features/auth/mfa-form";
 import { go } from "@/lib/auth/redirect";
 import { getAccessSummary } from "@/lib/auth/session";
@@ -14,8 +15,7 @@ export async function generateMetadata() {
 export default async function MfaPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const summary = await getAccessSummary();
   if (!summary) return go("/login");
-  const nextRaw = first((await searchParams).next) ?? "/";
-  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/";
+  const next = safeAuthNext(first((await searchParams).next)) ?? "/";
   return (
     <AuthAccessFrame panelPalette="amber" panelCopy="mfaPanel">
       <MfaForm

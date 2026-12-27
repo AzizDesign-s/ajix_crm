@@ -6,7 +6,7 @@ import { getWorkspace } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { inviteSchema, teamSchema } from "@/lib/validation/schemas";
+import { inviteSchema } from "@/lib/validation/schemas";
 import { sendInvitationEmail } from "./invite-email";
 
 export async function inviteMember(input: unknown) {
@@ -36,6 +36,32 @@ export async function inviteMember(input: unknown) {
     ) as string;
     return sendInvitationEmail(token, data.email, ctx.organization.name, data.full_name);
   }, "Invitation created");
+}
+
+const resentInvitation = z.object({
+  token: z.string().min(1),
+  email: z.string().min(1),
+  full_name: z.string().nullable(),
+});
+
+/** Replaces a pending or lapsed invitation code. Recipient, role and team are read from the stored invitation. */
+export async function resendInvitation(id: string) {
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    if (!canWrite(ctx, "team.manage"))
+      throw new ActionError("You do not have permission to invite users.", "forbidden");
+    const invitation = z.string().uuid().parse(id);
+    if (!(await rateLimit(`invite-send:${ctx.organization.id}`, 50, 3600)))
+      throw new ActionError("Too many invitations. Try again later.", "rate_limited");
+    const supabase = await createClient();
+    const data = unwrap(
+      await supabase.rpc("workspace_resend_invitation", { p_org: ctx.organization.id, p_invite: invitation }),
+      "resendInvitation",
+    );
+    if (data === null) throw new ActionError("This invitation is no longer pending. Refresh the list.", "conflict");
+    const resent = resentInvitation.parse(data);
+    return sendInvitationEmail(resent.token, resent.email, ctx.organization.name, resent.full_name);
+  }, "Invitation resent");
 }
 
 export async function revokeInvitation(id: string) {
@@ -89,39 +115,6 @@ export async function reassignRecords(fromUser: string, toUser: string, entities
       "reassign",
     ) as Record<string, number>;
   }, "Records reassigned");
-}
-
-export async function saveTeam(input: Record<string, unknown>, id?: string) {
-  return runAction(async () => {
-    const ctx = await getWorkspace();
-    const data = parseInput(teamSchema, input);
-    const supabase = await createClient();
-    if (id) {
-      unwrap(
-        await supabase.from("teams").update(data).eq("id", z.string().uuid().parse(id)).select("id").single(),
-        "updateTeam",
-      );
-      return { id };
-    }
-    const created = unwrap(
-      await supabase
-        .from("teams")
-        .insert({ ...data, organization_id: ctx.organization.id })
-        .select("id")
-        .single(),
-      "createTeam",
-    );
-    return { id: created.id as string };
-  }, "Team saved");
-}
-
-export async function deleteTeam(id: string) {
-  return runAction(async () => {
-    const supabase = await createClient();
-    const { data } = await supabase.from("teams").delete().eq("id", z.string().uuid().parse(id)).select("id");
-    if (!data?.length) throw new ActionError("Team could not be deleted.", "forbidden");
-    return undefined;
-  });
 }
 
 export async function createDepartment(name: string) {

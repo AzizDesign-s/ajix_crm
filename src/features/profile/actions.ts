@@ -1,9 +1,11 @@
 "use server";
 
+import { passwordUpdateCode } from "@/features/auth/password-error-model";
+import { verifyCurrentPassword } from "@/features/auth/verify-current-password";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getAccessSummary } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { passwordSchema, profileSchema } from "@/lib/validation/schemas";
+import { changePasswordSchema, profileSchema } from "@/lib/validation/schemas";
 
 export async function saveProfile(input: Record<string, unknown>) {
   return runAction(async () => {
@@ -18,24 +20,19 @@ export async function saveProfile(input: Record<string, unknown>) {
 
 export async function changePassword(input: unknown) {
   return runAction(async () => {
-    const data = parseInput(passwordSchema, input);
+    const data = parseInput(changePasswordSchema, input);
     const supabase = await createClient();
+    const { data: session } = await supabase.auth.getUser();
+    if (!session.user?.email) throw new ActionError("Your session has expired.", "unauthenticated");
+    await verifyCurrentPassword(session.user.id, session.user.email, data.current);
     const { error } = await supabase.auth.updateUser({ password: data.password });
     if (error)
       throw new ActionError(
         error.code === "same_password"
           ? "Choose a password you have not used before."
           : "Password could not be changed. Sign in again and retry.",
-        "password",
+        passwordUpdateCode(error.code),
       );
     return undefined;
   }, "Password changed");
-}
-
-export async function signOutAllSessions() {
-  return runAction(async () => {
-    const supabase = await createClient();
-    await supabase.auth.signOut({ scope: "global" });
-    return undefined;
-  }, "Signed out everywhere");
 }

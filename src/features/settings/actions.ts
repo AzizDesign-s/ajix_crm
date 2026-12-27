@@ -1,10 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { formatOptions } from "@/lib/format-preferences";
+import { PIPELINE_TEMPLATES, STAGE_COLORS } from "./pipeline-model";
 import { customFieldSchema, organizationProfileSchema, organizationSettingsSchema } from "@/lib/validation/schemas";
 
 async function requireSettings() {
@@ -32,38 +35,49 @@ export async function saveOrganizationSettings(input: unknown) {
     const ctx = await requireSettings();
     const data = parseInput(organizationSettingsSchema, input);
     const supabase = await createClient();
-    const { data: current } = await supabase
-      .from("organization_settings")
-      .select("tax_settings, quotation_settings, business_hours")
-      .eq("organization_id", ctx.organization.id)
-      .single();
     unwrap(
-      await supabase
-        .from("organization_settings")
-        .update({
-          fiscal_year_start_month: data.fiscal_year_start_month,
-          date_format: data.date_format,
-          tax_settings: {
-            ...(current?.tax_settings ?? {}),
-            vat_enabled: data.vat_enabled,
-            default_rate: data.default_rate,
-            tax_label: data.tax_label,
-          },
-          quotation_settings: {
-            ...(current?.quotation_settings ?? {}),
-            approval_required: data.approval_required,
-            validity_days: data.validity_days,
-            prefix: data.prefix,
-            default_terms: data.default_terms ?? "",
-          },
-          business_hours: { ...(current?.business_hours ?? {}), start: data.business_start, end: data.business_end },
-          updated_by: ctx.userId,
-        })
-        .eq("organization_id", ctx.organization.id)
-        .select("organization_id")
-        .single(),
+      await supabase.rpc("workspace_save_configuration_with_schedule", {
+        p_org: ctx.organization.id,
+        p_fiscal_month: data.fiscal_year_start_month,
+        p_date_format: data.date_format,
+        p_vat_enabled: data.vat_enabled,
+        p_default_rate: data.default_rate,
+        p_tax_label: data.tax_label,
+        p_approval_required: data.approval_required,
+        p_validity_days: data.validity_days,
+        p_prefix: data.prefix,
+        p_default_terms: data.default_terms ?? "",
+        p_business_start: data.business_start,
+        p_business_end: data.business_end,
+        p_business_days: data.business_days,
+      }),
       "saveOrgSettings",
     );
+    return undefined;
+  }, "Settings saved");
+}
+
+export async function saveDisplayFormats(input: unknown) {
+  return runAction(async () => {
+    const ctx = await requireSettings();
+    const data = parseInput(
+      z.strictObject({
+        date: z.enum(formatOptions.date),
+        time: z.enum(formatOptions.time),
+        number: z.enum(formatOptions.number),
+      }),
+      input,
+    );
+    const { error } = await (
+      await createClient()
+    ).rpc("workspace_save_display_formats", {
+      p_org: ctx.organization.id,
+      p_date: data.date,
+      p_time: data.time,
+      p_number: data.number,
+    });
+    if (error) unwrap({ data: null, error }, "saveDisplayFormats");
+    revalidatePath("/[locale]/app", "layout");
     return undefined;
   }, "Settings saved");
 }
@@ -120,54 +134,24 @@ export async function setModuleActive(moduleKey: string, active: boolean) {
 
 /* ------------------------------- Pipelines -------------------------------- */
 
-export async function createPipeline(name: string) {
+export async function createPipeline(name: string, template?: string) {
   return runAction(async () => {
     const ctx = await getWorkspace();
     const supabase = await createClient();
-    const pipeline = unwrap(
-      await supabase
-        .from("pipelines")
-        .insert({
-          organization_id: ctx.organization.id,
-          name: z.string().trim().min(1).max(80).parse(name),
-          created_by: ctx.userId,
-        })
-        .select("id")
-        .single(),
+    const id = unwrap(
+      template
+        ? await supabase.rpc("workspace_create_pipeline_from_template", {
+            p_org: ctx.organization.id,
+            p_name: z.string().trim().min(1).max(80).parse(name),
+            p_template: z.enum(PIPELINE_TEMPLATES).parse(template),
+          })
+        : await supabase.rpc("workspace_create_pipeline", {
+            p_org: ctx.organization.id,
+            p_name: z.string().trim().min(1).max(80).parse(name),
+          }),
       "createPipeline",
     );
-    unwrap(
-      await supabase.from("pipeline_stages").insert([
-        {
-          organization_id: ctx.organization.id,
-          pipeline_id: pipeline.id,
-          name: "New",
-          kind: "open",
-          probability: 10,
-          sort_order: 1,
-        },
-        {
-          organization_id: ctx.organization.id,
-          pipeline_id: pipeline.id,
-          name: "Won",
-          kind: "won",
-          probability: 100,
-          sort_order: 90,
-          color: "green",
-        },
-        {
-          organization_id: ctx.organization.id,
-          pipeline_id: pipeline.id,
-          name: "Lost",
-          kind: "lost",
-          probability: 0,
-          sort_order: 99,
-          color: "red",
-        },
-      ]),
-      "createStages",
-    );
-    return { id: pipeline.id as string };
+    return { id: id as string };
   }, "Pipeline created");
 }
 
@@ -176,20 +160,41 @@ export async function setDefaultPipeline(pipelineId: string) {
     const ctx = await getWorkspace();
     const supabase = await createClient();
     unwrap(
-      await supabase
-        .from("pipelines")
-        .update({ is_default: false })
-        .eq("organization_id", ctx.organization.id)
-        .eq("is_default", true),
-    );
-    unwrap(
-      await supabase
-        .from("pipelines")
-        .update({ is_default: true })
-        .eq("id", z.string().uuid().parse(pipelineId))
-        .select("id")
-        .single(),
+      await supabase.rpc("workspace_set_default_pipeline", {
+        p_org: ctx.organization.id,
+        p_pipeline: z.string().uuid().parse(pipelineId),
+      }),
       "setDefault",
+    );
+  });
+}
+
+export async function renamePipeline(pipelineId: string, name: string) {
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    const supabase = await createClient();
+    const result = await supabase.rpc("workspace_rename_pipeline", {
+      p_org: ctx.organization.id,
+      p_pipeline: z.string().uuid().parse(pipelineId),
+      p_name: z.string().trim().min(1).max(80).parse(name),
+    });
+    if (result.error?.code === "23505") throw new ActionError("Another pipeline already uses this name.", "duplicate");
+    unwrap(result, "renamePipeline");
+    return undefined;
+  });
+}
+
+export async function setPipelineArchived(pipelineId: string, archived: boolean) {
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    const supabase = await createClient();
+    unwrap(
+      await supabase.rpc("workspace_set_pipeline_archived", {
+        p_org: ctx.organization.id,
+        p_pipeline: z.string().uuid().parse(pipelineId),
+        p_archived: z.boolean().parse(archived),
+      }),
+      "archivePipeline",
     );
     return undefined;
   });
@@ -199,6 +204,7 @@ const stageSchema = z.object({
   name: z.string().trim().min(1).max(80),
   kind: z.enum(["open", "won", "lost"]),
   probability: z.coerce.number().int().min(0).max(100),
+  color: z.enum(STAGE_COLORS).optional(),
   required_fields: z.array(z.enum(["value", "expected_close_date", "contact_id", "company_id"])).default([]),
 });
 
@@ -257,16 +263,15 @@ export async function reorderStages(stageIds: string[]) {
 
 export async function deleteStage(stageId: string) {
   return runAction(async () => {
+    const ctx = await getWorkspace();
     const supabase = await createClient();
-    const { count } = await supabase.from("deals").select("id", { count: "exact", head: true }).eq("stage_id", stageId);
-    if (count) throw new ActionError("Move the deals out of this stage before deleting it.", "in_use");
-    const { data } = await supabase
-      .from("pipeline_stages")
-      .delete()
-      .eq("id", z.string().uuid().parse(stageId))
-      .select("id");
-    if (!data?.length) throw new ActionError("Stage could not be deleted.", "forbidden");
-    return undefined;
+    const result = await supabase.rpc("workspace_delete_pipeline_stage", {
+      p_org: ctx.organization.id,
+      p_stage: z.string().uuid().parse(stageId),
+    });
+    if (result.error?.code === "23503")
+      throw new ActionError("Move the deals out of this stage before deleting it.", "in_use");
+    unwrap(result, "deleteStage");
   });
 }
 
@@ -313,14 +318,12 @@ export async function toggleLeadConfig(table: "lead_statuses" | "lead_sources", 
     await requireSettings();
     const supabase = await createClient();
     const t = z.enum(["lead_statuses", "lead_sources"]).parse(table);
-    const { data: row } = await supabase
-      .from(t)
-      .select("is_system")
-      .eq("id", z.string().uuid().parse(id))
-      .maybeSingle();
-    if (t === "lead_statuses" && row?.is_system && !active)
-      throw new ActionError("System statuses can be renamed but not disabled.", "rule");
-    unwrap(await supabase.from(t).update({ is_active: active }).eq("id", id).select("id").single(), "toggleConfig");
+    const rowId = z.string().uuid().parse(id);
+    if (t === "lead_statuses" && !active) {
+      const { data: row } = await supabase.from("lead_statuses").select("is_system").eq("id", rowId).maybeSingle();
+      if (row?.is_system) throw new ActionError("System statuses can be renamed but not disabled.", "rule");
+    }
+    unwrap(await supabase.from(t).update({ is_active: active }).eq("id", rowId).select("id").single(), "toggleConfig");
     return undefined;
   });
 }
@@ -429,7 +432,14 @@ export async function createTag(name: string, color: string) {
 export async function deleteTag(id: string) {
   return runAction(async () => {
     const supabase = await createClient();
-    unwrap(await supabase.from("tags").delete().eq("id", z.string().uuid().parse(id)));
+    const ctx = await getWorkspace();
+    unwrap(
+      await supabase.rpc("workspace_delete_tag", {
+        p_org: ctx.organization.id,
+        p_tag: z.string().uuid().parse(id),
+      }),
+      "deleteTag",
+    );
     return undefined;
   });
 }

@@ -8,13 +8,16 @@ import { Alert, Skeleton } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { getBrowserClient } from "@/lib/supabase/browser";
+import { authenticators, type Authenticator } from "./authenticator-model";
+import { TwoFactorHelp } from "./two-factor-help";
 import s from "./login-form.module.css";
 
 type Mode =
   | { kind: "loading" }
   | { kind: "ready" }
-  | { kind: "verify"; factorId: string }
+  | { kind: "verify"; factorId: string; choices: Authenticator[] }
   | { kind: "setup"; factorId: string; qr: string; secret: string }
   | { kind: "error"; message: string };
 
@@ -44,7 +47,9 @@ export function MfaForm({
       if (!active) return;
       if (listError) return setMode({ kind: "error", message: listError.message });
       const verified = data.totp[0];
-      setMode(verified ? { kind: "verify", factorId: verified.id } : { kind: "ready" });
+      setMode(
+        verified ? { kind: "verify", factorId: verified.id, choices: authenticators(data.totp) } : { kind: "ready" },
+      );
     })();
     return () => {
       active = false;
@@ -61,7 +66,7 @@ export function MfaForm({
         const { data, error: listError } = await supabase.auth.mfa.listFactors();
         if (listError) return setError(listError.message);
         const verified = data.totp[0];
-        if (verified) return setMode({ kind: "verify", factorId: verified.id });
+        if (verified) return setMode({ kind: "verify", factorId: verified.id, choices: authenticators(data.totp) });
         // A unique name avoids collisions with earlier, unfinished setups.
         const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
           factorType: "totp",
@@ -135,6 +140,18 @@ export function MfaForm({
             }}
           >
             {error ? <Alert tone="danger">{error}</Alert> : null}
+            {mode.kind === "verify" && mode.choices.length > 1 ? (
+              <FormField label={t("mfaDevice")}>
+                <Select
+                  value={mode.factorId}
+                  options={mode.choices.map(({ id, name }) => ({ value: id, label: name ?? t("mfaDefaultDevice") }))}
+                  onChange={(e) => {
+                    setCode("");
+                    setMode({ ...mode, factorId: e.target.value });
+                  }}
+                />
+              </FormField>
+            ) : null}
             <div className={s.field}>
               <FormField label={t("mfaCode")} required>
                 <Input
@@ -155,6 +172,7 @@ export function MfaForm({
             </Button>
           </form>
         ) : null}
+        {mode.kind === "verify" ? <TwoFactorHelp /> : null}
       </div>
     </>
   );

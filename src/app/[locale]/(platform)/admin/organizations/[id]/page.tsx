@@ -1,3 +1,4 @@
+import { OrganizationWorkspaceSetupProgress } from "@/features/platform/organization-workspace-setup-progress";
 import { OrganizationEntitlementHistory } from "@/features/platform/organization-entitlement-history";
 import { CreditCard, Database, Pencil, UsersRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -297,6 +298,7 @@ export default async function OrganizationDetail({
           snapshot={checklist.success ? checklist.data : undefined}
           canReadModules={canReadModules}
         />
+        <OrganizationWorkspaceSetupProgress organization={id} locale={locale} />
         <OrganizationOnboardingTasks org={id} locale={locale} data={tasks.success ? tasks.data : null} />
         <Card id="owner-invitations" className="scroll-mt-24">
           <CardHeader title={locale === "ar" ? "دعوات المالك" : "Owner invitations"} description={orgCopy.ownerHelp} />

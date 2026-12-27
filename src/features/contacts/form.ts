@@ -1,8 +1,11 @@
 import "server-only";
+import { secondaryMethodAccess } from "./secondary-methods";
+import { companyAddressAccess } from "./company-addresses-model";
 import { getTranslations } from "next-intl/server";
 import type { FormSection } from "@/components/forms/record-form";
-import { companyOptions, getCustomFields, memberOptions } from "@/features/crm/lookups";
-import { fieldAccess, type WorkspaceContext } from "@/lib/permissions";
+import { companyOptions, getCustomFields, assignableOptions } from "@/features/crm/lookups";
+import { withRecordLayout } from "@/features/customization/record-layout-read";
+import { can, fieldAccess, hasModule, type WorkspaceContext } from "@/lib/permissions";
 import { customFieldSpecs } from "@/lib/validation/custom-fields";
 
 function applyFieldRules(ctx: WorkspaceContext, entity: string, sections: FormSection[]) {
@@ -14,13 +17,22 @@ function applyFieldRules(ctx: WorkspaceContext, entity: string, sections: FormSe
   }));
 }
 
-export async function contactFormSections(ctx: WorkspaceContext, locale: string): Promise<FormSection[]> {
+export async function contactFormSections(
+  ctx: WorkspaceContext,
+  locale: string,
+  includeCustom = true,
+  currentCompanyId?: string | null,
+  historical = true,
+  arranged = true,
+): Promise<FormSection[]> {
   const t = await getTranslations("contacts");
   const tc = await getTranslations("common");
   const [companies, owners, custom] = await Promise.all([
-    companyOptions(ctx.organization.id),
-    memberOptions(ctx.organization.id),
-    getCustomFields(ctx.organization.id, "contact"),
+    companyOptions(ctx.organization.id, currentCompanyId, historical),
+    assignableOptions(ctx, historical ? "contacts.update" : "contacts.create"),
+    includeCustom && hasModule(ctx, "customization")
+      ? getCustomFields(ctx.organization.id, "contact")
+      : Promise.resolve([]),
   ]);
   const sections: FormSection[] = [
     {
@@ -34,8 +46,6 @@ export async function contactFormSections(ctx: WorkspaceContext, locale: string)
         { name: "job_title", label: tc("jobTitle") },
         { name: "department", label: t("department") },
         { name: "company_id", label: tc("company"), type: "select", options: companies },
-        { name: "extra_emails", label: t("additionalEmails"), hint: "a@x.com, b@y.com" },
-        { name: "extra_phones", label: t("additionalPhones"), hint: "+971 4 …, +971 50 …" },
         {
           name: "preferred_channel",
           label: t("preferredChannel"),
@@ -52,16 +62,60 @@ export async function contactFormSections(ctx: WorkspaceContext, locale: string)
       ],
     },
   ];
-  if (custom.length) sections.push({ title: tc("details"), fields: customFieldSpecs(custom, locale) });
-  return applyFieldRules(ctx, "contact", sections);
+  if (custom.length)
+    sections.push({
+      title: tc("details"),
+      fields: customFieldSpecs(
+        custom.filter(
+          (d) =>
+            fieldAccess(ctx, "contact", "custom_fields") === "edit" &&
+            [d.key, "custom_field." + d.key, "custom_fields." + d.key].every(
+              (k) => fieldAccess(ctx, "contact", k) === "edit",
+            ),
+        ),
+        locale,
+      ),
+    });
+  const visible: FormSection[] = applyFieldRules(ctx, "contact", sections);
+  const secondary: FormSection["fields"] = [];
+  const emailAccess = secondaryMethodAccess(ctx, "email"),
+    phoneAccess = secondaryMethodAccess(ctx, "phone");
+  if (emailAccess !== "hidden")
+    secondary.push({
+      name: "extra_emails",
+      label: t("additionalEmails"),
+      type: "textarea",
+      hint: t("secondaryEmailHint"),
+      readOnly: emailAccess === "read",
+    });
+  if (phoneAccess !== "hidden")
+    secondary.push({
+      name: "extra_phones",
+      label: t("additionalPhones"),
+      type: "textarea",
+      hint: t("secondaryPhoneHint"),
+      readOnly: phoneAccess === "read",
+    });
+  if (secondary.length) visible.push({ title: t("secondaryMethods"), fields: secondary });
+  return arranged ? withRecordLayout(ctx, "contact", locale, visible) : visible;
 }
 
-export async function companyFormSections(ctx: WorkspaceContext, locale: string): Promise<FormSection[]> {
+export async function companyFormSections(
+  ctx: WorkspaceContext,
+  locale: string,
+  includeCustom = true,
+  includeAddresses = true,
+  arranged = true,
+): Promise<FormSection[]> {
   const t = await getTranslations("companies");
   const tc = await getTranslations("common");
+  const ta = await getTranslations("workspaceCompanyAddresses");
+  const access = companyAddressAccess(ctx);
   const [owners, custom] = await Promise.all([
-    memberOptions(ctx.organization.id),
-    getCustomFields(ctx.organization.id, "company"),
+    assignableOptions(ctx, can(ctx, "companies.update") ? "companies.update" : "companies.create"),
+    includeCustom && hasModule(ctx, "customization")
+      ? getCustomFields(ctx.organization.id, "company")
+      : Promise.resolve([]),
   ]);
   const sizes = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((s) => ({ value: s, label: s }));
   const sections: FormSection[] = [
@@ -78,16 +132,48 @@ export async function companyFormSections(ctx: WorkspaceContext, locale: string)
         { name: "size_range", label: t("size"), type: "select", options: sizes },
         { name: "annual_revenue", label: t("annualRevenue"), type: "currency", currency: ctx.organization.currency },
         { name: "tax_registration_number", label: t("trn") },
-        { name: "address", label: tc("address"), span: 2 },
-        { name: "city", label: tc("city") },
-        { name: "country", label: tc("country") },
+
         { name: "owner_id", label: tc("owner"), type: "select", options: owners },
         { name: "description", label: tc("description"), type: "textarea", span: 2 },
       ],
     },
   ];
-  if (custom.length) sections.push({ title: tc("details"), fields: customFieldSpecs(custom, locale) });
-  return applyFieldRules(ctx, "company", sections);
+  if (includeAddresses && access !== "hidden") {
+    const readOnly = access !== "edit";
+    sections.push({
+      title: ta("primary"),
+      fields: [
+        { name: "address", label: tc("address"), span: 2, readOnly },
+        { name: "city", label: tc("city"), readOnly },
+        { name: "country", label: tc("country"), readOnly },
+      ],
+    });
+    for (const kind of ["billing", "shipping"] as const)
+      sections.push({
+        title: ta(kind),
+        fields: [
+          { name: kind + "_address", label: tc("address"), span: 2, readOnly },
+          { name: kind + "_city", label: tc("city"), readOnly },
+          { name: kind + "_country", label: tc("country"), readOnly },
+        ],
+      });
+  }
+  if (custom.length)
+    sections.push({
+      title: tc("details"),
+      fields: customFieldSpecs(
+        custom.filter(
+          (d) =>
+            fieldAccess(ctx, "company", "custom_fields") === "edit" &&
+            [d.key, "custom_field." + d.key, "custom_fields." + d.key].every(
+              (k) => fieldAccess(ctx, "company", k) === "edit",
+            ),
+        ),
+        locale,
+      ),
+    });
+  const allowed = applyFieldRules(ctx, "company", sections);
+  return arranged ? withRecordLayout(ctx, "company", locale, allowed) : allowed;
 }
 
 export { applyFieldRules };

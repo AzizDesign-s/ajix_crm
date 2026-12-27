@@ -4,10 +4,15 @@ import type { FormSection } from "@/components/forms/record-form";
 import { CURRENCIES, TAX_CATEGORIES } from "@/config/site";
 import { applyFieldRules } from "@/features/contacts/form";
 import { getCustomFields, getProductCategories } from "@/features/crm/lookups";
+import { withRecordLayout } from "@/features/customization/record-layout-read";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { customFieldSpecs } from "@/lib/validation/custom-fields";
 
-export async function productFormSections(ctx: WorkspaceContext, locale: string): Promise<FormSection[]> {
+export async function productFormSections(
+  ctx: WorkspaceContext,
+  locale: string,
+  arranged = true,
+): Promise<FormSection[]> {
   const t = await getTranslations("products");
   const tc = await getTranslations("common");
   const [categories, custom] = await Promise.all([
@@ -77,5 +82,6 @@ export async function productFormSections(ctx: WorkspaceContext, locale: string)
     },
   ];
   if (custom.length) sections.push({ title: tc("details"), fields: customFieldSpecs(custom, locale) });
-  return applyFieldRules(ctx, "product", sections);
+  const allowed = applyFieldRules(ctx, "product", sections);
+  return arranged ? withRecordLayout(ctx, "product", locale, allowed) : allowed;
 }

@@ -1,15 +1,17 @@
 "use client";
 
+import { useFormatLocale } from "@/components/format-locale";
 import { RotateCcw, ThumbsDown, Trash2, Trophy } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { KanbanBoard, type KanbanColumn } from "@/components/kanban/kanban-board";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { CurrencyInput, Input, Textarea } from "@/components/ui/input";
-import { Modal } from "@/components/ui/overlay";
+import { ConfirmDialog, Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
+import { cataloguePriceIn } from "@/features/quotations/list-price-model";
 import { useAction } from "@/hooks/use-action";
 import { cn, formatCurrency } from "@/lib/utils";
 import { addDealProduct, moveDealStage, removeDealProduct, reopenDeal, syncDealValueFromProducts } from "./actions";
@@ -104,20 +106,29 @@ export function DealStageControl({
   status,
   stageId,
   stages,
+  closed = [],
+  closedFrom,
   canEdit,
 }: {
   dealId: string;
   status: string;
   stageId: string;
   stages: { id: string; name: string; kind: string; probability: number }[];
+  /** Stages this person's role may not move deals into. */
+  closed?: string[];
+  /** The open stage a won or lost deal was closed from. */
+  closedFrom?: string | null;
   canEdit: boolean;
 }) {
   const t = useTranslations("deals");
+  const access = useTranslations("stageAccess");
   const { run, pending } = useAction();
   const prompt = useLostReasonPrompt();
   const openStages = stages.filter((s) => s.kind === "open");
-  const won = stages.find((s) => s.kind === "won");
-  const lost = stages.find((s) => s.kind === "lost");
+  const won = stages.find((s) => s.kind === "won" && !closed.includes(s.id));
+  const lost = stages.find((s) => s.kind === "lost" && !closed.includes(s.id));
+  const reopenable = openStages.filter((s) => !closed.includes(s.id));
+  const reopenStage = reopenable.find((s) => s.id === closedFrom) ?? reopenable.at(-1);
   const currentIndex = openStages.findIndex((s) => s.id === stageId);
 
   return (
@@ -130,7 +141,8 @@ export function DealStageControl({
             <li key={s.id} className="min-w-28 flex-1">
               <button
                 type="button"
-                disabled={!canEdit || pending || status !== "open" || current}
+                disabled={!canEdit || pending || status !== "open" || current || closed.includes(s.id)}
+                title={canEdit && closed.includes(s.id) ? access("closed") : undefined}
                 onClick={() => void run(() => moveDealStage(dealId, s.id))}
                 aria-current={current ? "step" : undefined}
                 className={cn(
@@ -177,12 +189,12 @@ export function DealStageControl({
               {t("markLost")}
             </Button>
           ) : null}
-          {status !== "open" && openStages[openStages.length - 1] ? (
+          {status !== "open" && reopenStage ? (
             <Button
               size="sm"
               variant="outline"
               loading={pending}
-              onClick={() => void run(() => reopenDeal(dealId, openStages[openStages.length - 1]!.id))}
+              onClick={() => void run(() => reopenDeal(dealId, reopenStage.id))}
             >
               <RotateCcw />
               {t("reopen")}
@@ -214,17 +226,19 @@ export function DealProducts({
 }: {
   dealId: string;
   lines: DealProductRow[];
-  products: (Option & { price: number; tax: number })[];
+  products: (Option & { price: number; currency: string; tax: number })[];
   currency: string;
   canEdit: boolean;
 }) {
   const t = useTranslations("quotations");
+  const confirmText = useTranslations("confirmActions");
   const tc = useTranslations("common");
   const td = useTranslations("deals");
-  const locale = useLocale();
+  const formatLocale = useFormatLocale();
   const { run, pending } = useAction();
   const [productId, setProductId] = useState("");
   const selected = products.find((p) => p.value === productId);
+  const price = cataloguePriceIn(currency, selected);
   const total = lines.reduce((s, l) => s + Number(l.line_total), 0);
   return (
     <Card>
@@ -238,7 +252,7 @@ export function DealProducts({
               loading={pending}
               onClick={() => void run(() => syncDealValueFromProducts(dealId))}
             >
-              = {formatCurrency(total, currency, locale)}
+              = {formatCurrency(total, currency, formatLocale)}
             </Button>
           ) : undefined
         }
@@ -271,14 +285,18 @@ export function DealProducts({
           <FormField label={t("quantity")}>
             <Input name="quantity" type="number" min="0.001" step="any" defaultValue="1" required />
           </FormField>
-          <FormField label={t("unitPrice")}>
-            <CurrencyInput
-              key={productId}
-              name="unit_price"
-              currency={currency}
-              defaultValue={selected?.price ?? ""}
-              required
-            />
+          <FormField
+            label={t("unitPrice")}
+            hint={
+              selected && price === null
+                ? td("otherCurrencyPrice", {
+                    price: formatCurrency(selected.price, selected.currency, formatLocale),
+                    currency,
+                  })
+                : undefined
+            }
+          >
+            <CurrencyInput key={productId} name="unit_price" currency={currency} defaultValue={price ?? ""} required />
           </FormField>
           <Button type="submit" loading={pending} disabled={!productId}>
             {tc("add")}
@@ -289,20 +307,29 @@ export function DealProducts({
         {lines.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted">—</li> : null}
         {lines.map((l) => (
           <li key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-            <span className="min-w-0 flex-1 truncate">{l.name}</span>
-            <span className="tabular text-xs text-muted">
-              {Number(l.quantity)} × {formatCurrency(l.unit_price, currency, locale)}
+            <span dir="auto" className="min-w-0 flex-1 truncate rtl:text-right">
+              {l.name}
             </span>
-            <span className="tabular w-28 text-end font-medium">{formatCurrency(l.line_total, currency, locale)}</span>
+            <span className="tabular text-xs text-muted">
+              {Number(l.quantity)} × {formatCurrency(l.unit_price, currency, formatLocale)}
+            </span>
+            <span className="tabular w-28 text-end font-medium">
+              {formatCurrency(l.line_total, currency, formatLocale)}
+            </span>
             {canEdit ? (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={tc("remove")}
-                onClick={() => void run(() => removeDealProduct(l.id))}
-              >
-                <Trash2 />
-              </Button>
+              <ConfirmDialog
+                destructive
+                title={confirmText("dealProduct.title", { name: l.name })}
+                body={confirmText("dealProduct.body")}
+                confirmLabel={tc("remove")}
+                cancelLabel={tc("cancel")}
+                trigger={
+                  <Button size="icon-sm" variant="ghost" aria-label={tc("remove")}>
+                    <Trash2 />
+                  </Button>
+                }
+                onConfirm={() => run(() => removeDealProduct(l.id))}
+              />
             ) : null}
           </li>
         ))}

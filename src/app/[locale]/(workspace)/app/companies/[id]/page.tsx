@@ -1,75 +1,90 @@
+import { RecordPager } from "@/components/shared/record-pager";
+import { recordColumnScope } from "@/components/data-table/record-column-visibility-model";
+import { companyAddressAccess, companyAddressDisplay } from "@/features/contacts/company-addresses-model";
+import { DirectoryArchiveDetail, loadDirectoryArchiveState } from "@/features/contacts/contact-archive-view";
+import { RelatedWorkspaceRecords } from "@/features/crm/related-workspace-records";
+import { WorkspaceSafeDirectory } from "@/features/crm/workspace-safe-directory";
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
+import { WorkspaceRecordImage } from "@/features/records/workspace-record-image";
 import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RecordHeaderActions } from "@/components/shared/record-header-actions";
 import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/components/shared/record-panels";
-import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/page-header";
-import { getCustomFields, memberNameMap } from "@/features/crm/lookups";
+import { arrangeDetails } from "@/features/customization/record-layout-model";
+import { loadRecordLayout } from "@/features/customization/record-layout-read";
+import { memberNameMap } from "@/features/crm/lookups";
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
-import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { canActOnRecord, canWrite, fieldAccess, hasModule } from "@/lib/permissions";
+import { canActOnRecord, canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { RecordSectionLinks } from "@/components/shared/record-section-links";
+import { linkedDealItems, RecordSummary } from "@/features/records/record-summary";
+import { recordMetaItems } from "@/features/records/record-meta";
+import { formatCurrency } from "@/lib/utils";
 
 export default async function CompanyDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await requirePermission("companies.read");
+  const archiveState = await loadDirectoryArchiveState(ctx, "companies", id);
+  if (needsSafeDirectory(ctx))
+    return (
+      <WorkspaceSafeDirectory
+        ctx={ctx}
+        entity="companies"
+        id={id}
+        companyArchive={archiveState}
+        related={
+          <>
+            <WorkspaceRecordImage ctx={ctx} kind="company" id={id} />
+            <RelatedWorkspaceRecords
+              ctx={ctx}
+              parent="companies"
+              id={id}
+              locale={locale}
+              companyArchived={Boolean(archiveState?.archived_at)}
+            />
+          </>
+        }
+      />
+    );
   const t = await getTranslations("companies");
   const tc = await getTranslations("common");
   const tn = await getTranslations("nav");
-  const tq = await getTranslations("quotations");
   const supabase = await createClient();
   const { data: company } = await supabase
     .from("companies")
-    .select("*")
+    .select(
+      "id,addresses,archived_at,annual_revenue,created_at,updated_at,created_by,updated_by,description,email,industry,legal_name,name,owner_id,phone,segment,size_range,tax_registration_number,website",
+    )
     .eq("id", id)
+    .eq("organization_id", ctx.organization.id)
     .is("deleted_at", null)
     .maybeSingle();
   if (!company) notFound();
   const orgId = ctx.organization.id;
-  const [names, panels, contacts, deals, quotes, fav, customDefs] = await Promise.all([
+  const [names, panels, fav] = await Promise.all([
     memberNameMap(orgId),
-    loadRecordPanels(orgId, "companies", "company_id", id),
-    supabase
-      .from("contacts")
-      .select("id, full_name, job_title, email")
-      .eq("company_id", id)
-      .is("deleted_at", null)
-      .order("full_name"),
-    hasModule(ctx, "deals")
-      ? supabase
-          .from("deals")
-          .select("id, name, status, value, currency")
-          .eq("company_id", id)
-          .is("deleted_at", null)
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] }),
-    hasModule(ctx, "quotations")
-      ? supabase
-          .from("quotations")
-          .select("id, quote_number, title, internal_status")
-          .eq("company_id", id)
-          .is("deleted_at", null)
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] }),
-    supabase
-      .from("favorites")
-      .select("entity_id")
-      .eq("user_id", ctx.userId)
-      .eq("entity_type", "company")
-      .eq("entity_id", id)
-      .maybeSingle(),
-    getCustomFields(orgId, "company"),
+    loadRecordPanels(ctx, "companies", "company_id", id),
+    supabase.rpc("workspace_record_bookmarks", {
+      p_org: ctx.organization.id,
+      p_operation: "status",
+      p_kind: "company",
+      p_id: id,
+    }),
   ]);
-  void recordRecentlyViewed("company", id, company.name);
-  const canEdit = canWrite(ctx, "companies.update") && canActOnRecord(ctx, "companies.update", company.owner_id, true);
+  void recordRecentlyViewed("company", id);
+  const archived = company.archived_at !== null;
+  const canEdit =
+    !archived && canWrite(ctx, "companies.update") && canActOnRecord(ctx, "companies.update", company.owner_id, true);
   const visible = (f: string) => fieldAccess(ctx, "company", f) !== "hidden";
-  const address = ((company.addresses as { line1?: string; city?: string; country?: string }[]) ?? [])[0];
+  const ta = await getTranslations("workspaceCompanyAddresses");
+  const addressAccess = companyAddressAccess(ctx);
+  const addresses = addressAccess === "hidden" ? null : companyAddressDisplay(company.addresses);
 
   return (
     <>
@@ -80,26 +95,45 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         title={company.name}
         description={[company.industry, company.segment].filter(Boolean).join(" · ") || undefined}
         actions={
-          <RecordHeaderActions
-            entity="company"
-            id={id}
-            editHref={`/app/companies/${id}/edit`}
-            canEdit={canEdit}
-            canDelete={canWrite(ctx, "companies.delete")}
-            favorite={Boolean(fav.data)}
-          />
+          <>
+            <DirectoryArchiveDetail ctx={ctx} directory="companies" id={id} state={archiveState} />
+            <RecordPager
+              table="companies"
+              id={id}
+              scope={recordColumnScope("companies", ctx.organization.id, ctx.userId)}
+              canDuplicate={canWrite(ctx, "companies.create")}
+            />
+            <RecordHeaderActions
+              entity="company"
+              id={id}
+              editHref={`/app/companies/${id}/edit`}
+              canEdit={canEdit}
+              canDelete={!archived && canWrite(ctx, "companies.delete")}
+              favorite={Boolean(fav.data)}
+            />
+          </>
         }
       >
-        <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-          <div className="space-y-4">
-            <Card>
+        <RecordSummary
+          table="companies"
+          id={id}
+          name={company.name}
+          owner={visible("owner_id") ? (company.owner_id ? (names.get(company.owner_id) ?? "—") : null) : undefined}
+          canEdit={canEdit}
+          items={await linkedDealItems(ctx, "company_id", id, locale)}
+        />
+        <RecordSectionLinks show={["overview", "activities", "timeline", "details", "attachments"]} />
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-4">
+            <Card id="record-overview" className="scroll-mt-20">
               <CardHeader title={tc("overview")} />
               <CardBody>
                 <DescriptionList
-                  items={
+                  items={arrangeDetails(
                     [
-                      { label: t("legalName"), value: company.legal_name },
+                      { field: "legal_name", label: t("legalName"), value: company.legal_name },
                       {
+                        field: "website",
                         label: tc("website"),
                         value: company.website ? (
                           <a
@@ -112,128 +146,88 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                           </a>
                         ) : null,
                       },
-                      { label: tc("email"), value: company.email },
-                      { label: tc("phone"), value: company.phone ? <span dir="ltr">{company.phone}</span> : null },
-                      { label: t("size"), value: company.size_range },
+                      { field: "email", label: tc("email"), value: company.email },
+                      {
+                        field: "phone",
+                        label: tc("phone"),
+                        value: company.phone ? <span dir="ltr">{company.phone}</span> : null,
+                      },
+                      { field: "size_range", label: t("size"), value: company.size_range },
                       visible("annual_revenue") && {
+                        field: "annual_revenue",
                         label: t("annualRevenue"),
                         value: formatCurrency(company.annual_revenue, ctx.organization.currency, locale),
                       },
-                      visible("tax_registration_number") && { label: t("trn"), value: company.tax_registration_number },
-                      {
-                        label: tc("address"),
-                        value: address
-                          ? [address.line1, address.city, address.country].filter(Boolean).join(", ")
-                          : null,
+                      visible("tax_registration_number") && {
+                        field: "tax_registration_number",
+                        label: t("trn"),
+                        value: company.tax_registration_number,
                       },
-                      { label: tc("description"), value: company.description },
-                      ...customDefs.map((d) => ({
-                        label: locale === "ar" && d.label_ar ? d.label_ar : d.label,
-                        value: (company.custom_fields as Record<string, unknown>)?.[d.key] as string | null,
-                      })),
-                    ].filter(Boolean) as { label: string; value: React.ReactNode }[]
-                  }
+                      ...(addressAccess === "hidden"
+                        ? []
+                        : addresses === null
+                          ? [{ label: tc("address"), value: ta("unavailable") }]
+                          : addresses.map((row) => ({
+                              label: row.kind ? ta(row.kind.toLowerCase()) : row.label || ta("other"),
+                              value: row.value,
+                            }))),
+                      { field: "description", label: tc("description"), value: company.description },
+                    ].filter(Boolean) as { field?: string; label: string; value: React.ReactNode }[],
+                    await loadRecordLayout(ctx.organization.id, "company"),
+                  )}
                 />
               </CardBody>
             </Card>
+            <WorkspaceRecordImage ctx={ctx} kind="company" id={id} />
             <ActivitiesPanel
               activities={panels.activities}
               link={{ company_id: id }}
               timezone={ctx.organization.timezone}
-              canCreate={canWrite(ctx, "activities.create")}
+              canCreate={!archived && canWrite(ctx, "activities.create")}
+              allowStatusChanges={!archived}
             />
-            <NotesCard entity="company" entityId={id} canWrite={ctx.accessLevel === "write"}>
+            <NotesCard
+              workspaceId={ctx.organization.id}
+              timezone={ctx.organization.timezone}
+              names={panels.names}
+              notes={panels.notes}
+              entity="company"
+              entityId={id}
+              canWrite={!archived && ctx.accessLevel === "write"}
+            >
               <Timeline entries={panels.timeline} names={panels.names} timezone={ctx.organization.timezone} />
             </NotesCard>
           </div>
-          <aside className="space-y-4">
-            <Card>
+          <aside className="min-w-0 space-y-4">
+            <Card id="record-details" className="scroll-mt-20">
               <CardHeader title={tc("details")} />
               <CardBody>
                 <DescriptionList
                   columns={1}
                   items={[
-                    { label: tc("owner"), value: company.owner_id ? names.get(company.owner_id) : null },
                     {
-                      label: tc("createdAt"),
-                      value: formatDateTime(company.created_at, locale, ctx.organization.timezone),
+                      label: tc("owner"),
+                      value: visible("owner_id") && company.owner_id ? names.get(company.owner_id) : null,
                     },
+                    ...recordMetaItems(company, {
+                      visible,
+                      names,
+                      label: tc,
+                      locale,
+                      timezone: ctx.organization.timezone,
+                    }),
                   ]}
                 />
               </CardBody>
             </Card>
-            <Card>
-              <CardHeader
-                title={t("contacts")}
-                actions={
-                  canWrite(ctx, "contacts.create") ? (
-                    <Link href={`/app/contacts/new?company=${id}`} className="text-xs text-primary hover:underline">
-                      + {tc("add")}
-                    </Link>
-                  ) : undefined
-                }
-              />
-              <ul className="divide-y divide-border">
-                {(contacts.data ?? []).length === 0 ? (
-                  <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-                ) : null}
-                {(contacts.data ?? []).map((c) => (
-                  <li key={c.id} className="px-5 py-2.5">
-                    <Link href={`/app/contacts/${c.id}`} className="text-sm font-medium hover:text-primary">
-                      {c.full_name}
-                    </Link>
-                    <p className="truncate text-xs text-muted">{[c.job_title, c.email].filter(Boolean).join(" · ")}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-            {hasModule(ctx, "deals") ? (
-              <Card>
-                <CardHeader title={tn("deals")} />
-                <ul className="divide-y divide-border">
-                  {(deals.data ?? []).length === 0 ? (
-                    <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-                  ) : null}
-                  {(deals.data ?? []).map(
-                    (d: { id: string; name: string; status: string; value: number; currency: string }) => (
-                      <li key={d.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                        <Link href={`/app/deals/${d.id}`} className="truncate text-sm hover:text-primary">
-                          {d.name}
-                        </Link>
-                        <span className="flex shrink-0 items-center gap-2 text-xs">
-                          <StatusBadge status={d.status} label={d.status} />
-                          <span className="tabular">{formatCurrency(d.value, d.currency, locale)}</span>
-                        </span>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </Card>
-            ) : null}
-            {hasModule(ctx, "quotations") ? (
-              <Card>
-                <CardHeader title={tn("quotations")} />
-                <ul className="divide-y divide-border">
-                  {(quotes.data ?? []).length === 0 ? (
-                    <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-                  ) : null}
-                  {(quotes.data ?? []).map(
-                    (q: { id: string; quote_number: string; title: string; internal_status: string }) => (
-                      <li key={q.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                        <Link href={`/app/quotations/${q.id}`} className="truncate text-sm hover:text-primary">
-                          {q.quote_number}
-                        </Link>
-                        <StatusBadge
-                          status={q.internal_status}
-                          label={tq(`internal.${q.internal_status}` as "internal.draft")}
-                        />
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </Card>
-            ) : null}
-            <AttachmentsPanel entity="company" entityId={id} attachments={panels.attachments} canUpload={canEdit} />
+            <RelatedWorkspaceRecords ctx={ctx} parent="companies" id={id} locale={locale} companyArchived={archived} />
+            <AttachmentsPanel
+              workspaceId={ctx.organization.id}
+              entity="company"
+              entityId={id}
+              attachments={panels.attachments}
+              canUpload={canEdit}
+            />
           </aside>
         </div>
       </WorkspaceDirectoryFrame>

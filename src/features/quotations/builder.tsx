@@ -1,11 +1,14 @@
 "use client";
 
+import { useFormatLocale } from "@/components/format-locale";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { UnsavedNavigationGuard } from "@/components/forms/unsaved-navigation-guard";
 import { OptimusCreateSection } from "@/components/platform/optimus-create-form";
+import { editableQuotationInternalNote, type QuotationNoteAccess } from "./internal-note-model";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
@@ -17,7 +20,13 @@ import { computeDocument, computeLine, type TaxCategory } from "@/lib/money";
 import { formatCurrency } from "@/lib/utils";
 import { createQuotationAction, saveQuotationDraftAction, submitQuotationAction } from "./actions";
 
+import { QuoteListPrice } from "./list-price-picker";
+import { canApplyVerifiedListPrice } from "./list-price-model";
+
+import { applyTemplateTerms, type QuoteTermsTemplate } from "./terms-template-model";
+
 export type BuilderItem = {
+  copiedPriceCurrency?: string;
   key: string;
   product_id: string | null;
   item_type: "product" | "service" | "custom";
@@ -37,6 +46,7 @@ export type CatalogueItem = {
   name: string;
   item_type: "product" | "service";
   unit_price: number;
+  currency: string;
   tax_rate: number;
   tax_category: TaxCategory;
   unit: string;
@@ -49,6 +59,10 @@ const newKey = () => `l${Date.now()}${counter++}`;
 
 export function QuotationBuilder({
   quotationId,
+  priceListsAvailable,
+  termsTemplates,
+  internalNotesAccess,
+  titleReadOnly = false,
   initial,
   catalogue,
   contacts,
@@ -58,6 +72,10 @@ export function QuotationBuilder({
   approvalRequired,
 }: {
   quotationId?: string;
+  priceListsAvailable?: boolean;
+  termsTemplates?: QuoteTermsTemplate[];
+  internalNotesAccess: QuotationNoteAccess;
+  titleReadOnly?: boolean;
   initial: {
     title: string;
     currency: string;
@@ -80,24 +98,23 @@ export function QuotationBuilder({
 }) {
   const t = useTranslations("quotations");
   const tc = useTranslations("common");
+  const discountApproval = useTranslations("quotationDiscountApproval");
+  const tList = useTranslations("quotationListPrices");
   const tp = useTranslations("products");
   const td = useTranslations("deals");
   const tn = useTranslations("nav");
   const locale = useLocale();
+  const formatLocale = useFormatLocale();
   const router = useRouter();
   const [header, setHeader] = useState({ ...initial, items: undefined });
+  const currencyRef = useRef(initial.currency);
   const [items, setItems] = useState<BuilderItem[]>(initial.items);
   const [pick, setPick] = useState("");
+  const [chosenTemplate, setChosenTemplate] = useState("");
+  const templatesCopy = useTranslations("quotationTermsTemplates");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const [dirty, setDirty] = useState(false);
-
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [dirty]);
 
   const totals = useMemo(() => {
     try {
@@ -133,6 +150,8 @@ export function QuotationBuilder({
             quantity: "1",
             unit: item.unit,
             unit_price: String(item.unit_price),
+            // A price in another currency has to be entered by hand; the number is never relabelled.
+            copiedPriceCurrency: item.currency,
             discount_percent: "0",
             tax_rate: String(item.tax_rate),
             tax_category: item.tax_category,
@@ -154,6 +173,7 @@ export function QuotationBuilder({
     ]);
   };
   const setH = (k: string, v: string) => {
+    if (k === "currency") currencyRef.current = v;
     setDirty(true);
     setHeader((h) => ({ ...h, [k]: v }));
   };
@@ -168,7 +188,7 @@ export function QuotationBuilder({
     valid_until: header.valid_until || null,
     terms: header.terms,
     customer_notes: header.customer_notes,
-    internal_notes: header.internal_notes,
+    ...editableQuotationInternalNote(internalNotesAccess, header.internal_notes),
     items: items.map((i) => ({
       product_id: i.product_id,
       item_type: i.item_type,
@@ -183,8 +203,12 @@ export function QuotationBuilder({
     })),
   });
 
+  const mismatchedPrice = items.some(
+    (item) => item.copiedPriceCurrency && item.copiedPriceCurrency !== header.currency,
+  );
   const save = (submit: boolean) =>
     start(async () => {
+      if (mismatchedPrice) return;
       setErrors({});
       const result = quotationId
         ? await saveQuotationDraftAction(quotationId, payload())
@@ -205,14 +229,15 @@ export function QuotationBuilder({
       router.refresh();
     });
 
-  const money = (v: string | number) => formatCurrency(v, header.currency, locale);
+  const money = (v: string | number) => formatCurrency(v, header.currency, formatLocale);
 
   return (
     <div className="min-w-0 space-y-4">
+      {dirty ? <UnsavedNavigationGuard pending={pending} /> : null}
       <OptimusCreateSection title={tc("details")} titleId="quotation-builder-details" icon={<FileText />}>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FormField label={t("quoteTitle")} required error={errors.title} className="lg:col-span-2">
-            <Input value={header.title} onChange={(e) => setH("title", e.target.value)} />
+            <Input value={header.title} readOnly={titleReadOnly} onChange={(e) => setH("title", e.target.value)} />
           </FormField>
           <FormField label={tc("currency")}>
             <Select
@@ -268,7 +293,7 @@ export function QuotationBuilder({
                 placeholder={t("addFromCatalogue")}
                 options={catalogue.map((c) => ({
                   value: c.id,
-                  label: `${c.name} · ${formatCurrency(c.unit_price, header.currency, locale)}`,
+                  label: `${c.name} · ${formatCurrency(c.unit_price, c.currency, formatLocale)}`,
                 }))}
                 onChange={(e) => {
                   const item = catalogue.find((c) => c.id === e.target.value);
@@ -379,9 +404,39 @@ export function QuotationBuilder({
                         step="0.01"
                         className="tabular text-end"
                         value={item.unit_price}
-                        onChange={(e) => update(item.key, { unit_price: e.target.value })}
+                        onChange={(e) =>
+                          update(item.key, { unit_price: e.target.value, copiedPriceCurrency: undefined })
+                        }
                         aria-label={`${t("unitPrice")} ${index + 1}`}
                       />
+                      {priceListsAvailable && item.product_id ? (
+                        <QuoteListPrice
+                          key={
+                            header.currency +
+                            ":" +
+                            item.product_id +
+                            ":" +
+                            item.unit_price +
+                            ":" +
+                            (item.copiedPriceCurrency ?? "")
+                          }
+                          quote={quotationId}
+                          product={item.product_id}
+                          currency={header.currency}
+                          onApply={(amount) => {
+                            const currentCurrency = currencyRef.current;
+                            if (currentCurrency !== header.currency) return;
+                            setDirty(true);
+                            setItems((list) =>
+                              list.map((line) =>
+                                canApplyVerifiedListPrice(line, item, currentCurrency, header.currency)
+                                  ? { ...line, unit_price: amount, copiedPriceCurrency: header.currency }
+                                  : line,
+                              ),
+                            );
+                          }}
+                        />
+                      ) : null}
                     </td>
                     <td className="px-2 py-2">
                       <Input
@@ -428,7 +483,10 @@ export function QuotationBuilder({
                         size="icon-sm"
                         variant="ghost"
                         aria-label={`${tc("remove")} ${index + 1}`}
-                        onClick={() => setItems((l) => l.filter((i) => i.key !== item.key))}
+                        onClick={() => {
+                          setDirty(true);
+                          setItems((l) => l.filter((i) => i.key !== item.key));
+                        }}
                       >
                         <Trash2 />
                       </Button>
@@ -468,21 +526,69 @@ export function QuotationBuilder({
           <FormField label={t("customerNotes")}>
             <Textarea rows={5} value={header.customer_notes} onChange={(e) => setH("customer_notes", e.target.value)} />
           </FormField>
-          <FormField label={t("terms")}>
-            <Textarea rows={5} value={header.terms} onChange={(e) => setH("terms", e.target.value)} />
-          </FormField>
-          <FormField label={t("internalNotes")}>
-            <Textarea rows={5} value={header.internal_notes} onChange={(e) => setH("internal_notes", e.target.value)} />
-          </FormField>
+          <div className="space-y-2">
+            {!quotationId && termsTemplates?.length ? (
+              <div className="mb-2 space-y-2">
+                <Select
+                  value={chosenTemplate}
+                  aria-label={templatesCopy("choose")}
+                  placeholder={templatesCopy("choose")}
+                  options={termsTemplates.map((row) => ({
+                    value: row.id,
+                    label: locale === "ar" ? row.name_ar : row.name,
+                  }))}
+                  onChange={(e) => setChosenTemplate(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!chosenTemplate}
+                  onClick={() => {
+                    const template = termsTemplates.find((row) => row.id === chosenTemplate);
+                    if (!template) return;
+                    const next = applyTemplateTerms(header.issue_date, template);
+                    if (!next) {
+                      toast.error(templatesCopy("invalidDate"));
+                      return;
+                    }
+                    setDirty(true);
+                    setHeader((old) => ({ ...old, ...next }));
+                  }}
+                >
+                  {templatesCopy("apply")}
+                </Button>
+                <p className="text-xs text-muted">{templatesCopy("applyHelp")}</p>
+              </div>
+            ) : null}
+            <FormField label={t("terms")}>
+              <Textarea rows={5} value={header.terms} onChange={(e) => setH("terms", e.target.value)} />
+            </FormField>
+          </div>
+          {internalNotesAccess !== "hidden" ? (
+            <FormField label={t("internalNotes")}>
+              <Textarea
+                rows={5}
+                readOnly={internalNotesAccess === "read"}
+                value={header.internal_notes}
+                onChange={(e) => setH("internal_notes", e.target.value)}
+              />
+            </FormField>
+          ) : null}
         </CardBody>
       </Card>
 
       <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-xl border border-border bg-surface/95 px-3 py-3 shadow-sm backdrop-blur sm:px-4">
-        <Button variant="outline" onClick={() => save(false)} loading={pending}>
+        {mismatchedPrice ? (
+          <Alert tone="warning" className="w-full">
+            {tList("currencyMismatch")}
+          </Alert>
+        ) : null}
+        <Button variant="outline" onClick={() => save(false)} loading={pending} disabled={mismatchedPrice}>
           {t("saveDraft")}
         </Button>
-        <Button onClick={() => save(true)} loading={pending} disabled={items.length === 0}>
-          {approvalRequired ? t("submitForApproval") : t("finalize")}
+        <Button onClick={() => save(true)} loading={pending} disabled={items.length === 0 || mismatchedPrice}>
+          {approvalRequired ? t("submitForApproval") : discountApproval("submit")}
         </Button>
       </div>
     </div>

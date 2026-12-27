@@ -3,17 +3,34 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import { Controller, useForm, useWatch, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import type { ZodType } from "zod";
 import { Button } from "@/components/ui/button";
 import { OptimusCreateFrame, OptimusCreateSection } from "@/components/platform/optimus-create-form";
 import createStyles from "@/components/platform/optimus-create-form.module.css";
-import { Checkbox } from "@/components/ui/controls";
+import { Checkbox, MultiSelect } from "@/components/ui/controls";
 import { FormField } from "@/components/ui/form-field";
+import { ConfirmDialog } from "@/components/ui/overlay";
+import { Alert } from "@/components/ui/feedback";
+import { fieldMaxLength } from "./field-max-length";
+import { decodeDraft, encodeDraft, readDraft, writeDraft } from "./record-draft";
+import { recordFormOutcome } from "./record-form-outcome";
+import { UnsavedNavigationGuard } from "./unsaved-navigation-guard";
+import { fieldState } from "@/features/customization/record-layout-model";
 import { CurrencyInput, DateInput, DateTimeInput, Input, PhoneInput, Textarea } from "@/components/ui/input";
 import { Select, type Option } from "@/components/ui/select";
+import { SEARCHABLE_FROM, SearchableSelect } from "@/components/ui/searchable-select";
+import { useActionMessage } from "@/hooks/use-action-message";
 import { useLocalePath } from "@/hooks/use-locale-path";
 import type { ActionResult } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -71,6 +88,7 @@ export type FieldSpec = {
     | "currency"
     | "textarea"
     | "select"
+    | "multiselect"
     | "date"
     | "datetime"
     | "checkbox"
@@ -90,6 +108,14 @@ export type FieldSpec = {
   /** For dependent selects (e.g. stage depends on pipeline): options filtered by option.group === value of field. */
   dependsOn?: string;
   groupedOptions?: (Option & { group: string })[];
+  /** Left out by the workspace layout. The value is still kept and sent, so saving never clears it. */
+  concealed?: boolean;
+  /** Workspace rules: shown only while one of these matches. */
+  showRules?: { field: string; is: string[] }[];
+  /** Workspace rules: required while any of these matches. */
+  requireRules?: { field: string; is: string[] }[];
+  /** Workspace limits: lowest and highest number, or shortest and longest text. */
+  limits?: { min?: number; max?: number };
 };
 
 export type FormSection = { title?: string; description?: string; fields: FieldSpec[] };
@@ -102,6 +128,8 @@ function toDateTimeLocal(value: unknown) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+const noSubscription = () => () => {};
+
 export function RecordForm({
   schema,
   sections,
@@ -110,6 +138,9 @@ export function RecordForm({
   submitLabel,
   redirectTo,
   cancelHref,
+  allowCreateAnother = false,
+  allowContinue = false,
+  draftKey,
   readOnly = false,
   footer,
   platformLayout,
@@ -122,6 +153,11 @@ export function RecordForm({
   /** Path to navigate to after success; ":id" is replaced with the returned id. */
   redirectTo?: string;
   cancelHref?: string;
+  allowCreateAnother?: boolean;
+  /** Offers saving without leaving the edit page. */
+  allowContinue?: boolean;
+  /** Keeps an unfinished new record in this browser tab. Include the workspace and user so drafts never mix. */
+  draftKey?: string;
   readOnly?: boolean;
   footer?: ReactNode;
   platformLayout?: { title: string; description?: string; actions?: ReactNode; aside?: ReactNode; icon?: ReactNode };
@@ -129,7 +165,9 @@ export function RecordForm({
   const t = useTranslations("common");
   const router = useRouter();
   const localePath = useLocalePath();
+  const readable = useActionMessage();
   const [pending, startTransition] = useTransition();
+  const submitting = useRef(false);
 
   const normalized: Record<string, unknown> = {};
   for (const section of sections) {
@@ -149,67 +187,150 @@ export function RecordForm({
   });
   const { register, handleSubmit, control, formState, setError, reset } = form;
   const values = useWatch({ control });
-
+  const draftFields = sections
+    .flatMap((s) => s.fields.filter((f) => f.type !== "hidden" && !f.readOnly && !f.concealed))
+    .map((f) => f.name);
+  const storedDraft = useSyncExternalStore(
+    noSubscription,
+    () => (draftKey ? readDraft(draftKey) : null),
+    () => null,
+  );
+  const [draftClosed, setDraftClosed] = useState(false);
+  const [openedAt] = useState(() => Date.now());
+  const restorable =
+    !draftClosed && !readOnly && !formState.isDirty ? decodeDraft(storedDraft, draftFields, openedAt) : null;
+  const draftNames = draftFields.join("\n");
   useEffect(() => {
-    if (!formState.isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [formState.isDirty]);
+    if (!draftKey || !formState.isDirty) return;
+    const timer = setTimeout(() => writeDraft(draftKey, encodeDraft(values, draftNames.split("\n"), Date.now())), 600);
+    return () => clearTimeout(timer);
+  }, [draftKey, draftNames, formState.isDirty, values]);
+  const dropDraft = () => {
+    if (draftKey) writeDraft(draftKey, null);
+    setDraftClosed(true);
+  };
+  const restoreDraft = () => {
+    for (const [name, value] of restorable ?? []) form.setValue(name, value, { shouldDirty: true });
+    setDraftClosed(true);
+  };
 
-  const onSubmit = handleSubmit((data) => {
-    const payload: Record<string, unknown> = {};
-    const custom: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
-      if (key.startsWith("custom_fields.")) custom[key.slice(14)] = value;
-      else if (key === "custom_fields" && value && typeof value === "object") Object.assign(custom, value);
-      else payload[key] = value;
-    }
-    for (const section of sections)
-      for (const f of section.fields)
-        if (f.type === "datetime" && typeof payload[f.name] === "string" && payload[f.name])
-          payload[f.name] = new Date(payload[f.name] as string).toISOString();
-    if (Object.keys(custom).length) payload.custom_fields = custom;
-
-    startTransition(async () => {
-      const result = await action(payload);
-      if (!result.ok) {
-        if (result.fieldErrors) {
-          for (const [field, message] of Object.entries(result.fieldErrors)) setError(field, { message });
-        }
-        toast.error(result.error);
-        return;
+  const submitRecord = (another: boolean, stay = false) =>
+    handleSubmit((data) => {
+      if (submitting.current) return;
+      const payload: Record<string, unknown> = {};
+      const custom: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(data)) {
+        if (key.startsWith("custom_fields.")) custom[key.slice(14)] = value;
+        else if (key === "custom_fields" && value && typeof value === "object") Object.assign(custom, value);
+        else payload[key] = value;
       }
-      toast.success(result.message ?? t("saved"));
-      reset(data);
-      if (redirectTo) router.push(localePath(redirectTo.replace(":id", result.data?.id ?? "")));
-      else router.refresh();
+      for (const section of sections)
+        for (const f of section.fields)
+          if (f.type === "datetime" && typeof payload[f.name] === "string" && payload[f.name])
+            payload[f.name] = new Date(payload[f.name] as string).toISOString();
+      if (Object.keys(custom).length) payload.custom_fields = custom;
+
+      submitting.current = true;
+      startTransition(async () => {
+        try {
+          const result = await action(payload);
+          if (!result.ok) {
+            if (result.fieldErrors) {
+              for (const [index, [field, message]] of Object.entries(result.fieldErrors).entries())
+                setError(field, { message }, { shouldFocus: index === 0 });
+            }
+            toast.error(result.error);
+            return;
+          }
+          toast.success(result.message ?? t("saved"));
+          const outcome = recordFormOutcome({ another, allowCreateAnother, redirectTo, id: result.data?.id, stay });
+          dropDraft();
+          if (outcome.kind === "reset") {
+            reset(normalized);
+            router.refresh();
+            return;
+          }
+          // The typed values, not the parsed ones: blanks become undefined there and would count as unsaved.
+          reset(form.getValues());
+          if (outcome.kind === "navigate") router.push(localePath(outcome.href));
+          else router.refresh();
+        } catch {
+          toast.error(t("unknownError"));
+        } finally {
+          submitting.current = false;
+        }
+      });
     });
-  });
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => submitRecord(false)(event);
+  const createAnother = () => submitRecord(true)();
 
   const errorOf = (name: string) => {
     const parts = name.split(".");
     let node: unknown = formState.errors;
     for (const p of parts) node = (node as Record<string, unknown> | undefined)?.[p];
-    return (node as { message?: string } | undefined)?.message;
+    const message = (node as { message?: string } | undefined)?.message;
+    return message && readable(message);
   };
 
-  const renderField = (f: FieldSpec) => {
-    if (f.showWhen && !f.showWhen.in.includes(String(values[f.showWhen.field] ?? ""))) return null;
+  const isShown = (f: FieldSpec) =>
+    fieldState(f, values).shown && (!f.showWhen || f.showWhen.in.includes(String(values[f.showWhen.field] ?? "")));
+  const limitHint = ({ type, limits = {} }: FieldSpec) => {
+    const text = type !== "number" && type !== "currency";
+    const { min, max } = limits;
+    if (min !== undefined && max !== undefined) return t(text ? "limitLengthBetween" : "limitBetween", { min, max });
+    if (min !== undefined) return t(text ? "limitLengthMin" : "limitMin", { min });
+    return max !== undefined ? t(text ? "limitLengthMax" : "limitMax", { max }) : null;
+  };
+  const renderField = (spec: FieldSpec) => {
+    if (!isShown(spec)) return null;
+    const f: FieldSpec = {
+      ...spec,
+      required: fieldState(spec, values).required,
+      hint: [spec.hint, limitHint(spec)].filter(Boolean).join(" · ") || undefined,
+    };
     if (f.type === "hidden") return <input key={f.name} type="hidden" {...register(f.name)} />;
     const disabled = readOnly || f.readOnly;
     const common = { disabled, placeholder: f.placeholder };
     let input: ReactNode;
+    let counter: number | null = null;
     switch (f.type) {
       case "textarea":
         input = <Textarea {...register(f.name)} {...common} />;
+        counter = disabled ? null : fieldMaxLength(SCHEMAS[schema]!, f.name);
         break;
       case "select": {
         const options = f.dependsOn
           ? (f.groupedOptions ?? []).filter((o) => o.group === String(values[f.dependsOn!] ?? ""))
           : (f.options ?? []);
+        if (options.length >= SEARCHABLE_FROM)
+          return (
+            <Controller
+              key={f.name}
+              name={f.name}
+              control={control}
+              render={({ field }) => (
+                <FormField
+                  label={f.label}
+                  hint={f.hint}
+                  error={errorOf(f.name)}
+                  required={f.required}
+                  optionalLabel={!f.required && !disabled ? t("optional") : undefined}
+                  className={cn(f.span === 2 && "sm:col-span-2", platformLayout && createStyles.fieldBody)}
+                >
+                  <SearchableSelect
+                    label={f.label}
+                    options={options}
+                    value={String(field.value ?? "")}
+                    clearable={!f.required}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    triggerRef={field.ref}
+                    disabled={disabled}
+                  />
+                </FormField>
+              )}
+            />
+          );
         input = (
           <Select
             options={options}
@@ -223,6 +344,46 @@ export function RecordForm({
         }
         break;
       }
+      case "multiselect":
+        return (
+          <Controller
+            key={f.name}
+            name={f.name}
+            control={control}
+            render={({ field }) => {
+              const options = f.options ?? [];
+              const raw = Array.isArray(field.value)
+                ? field.value
+                : typeof field.value === "string"
+                  ? [field.value]
+                  : [];
+              const selected = raw.filter(
+                (v): v is string => typeof v === "string" && options.some((o) => o.value === v),
+              );
+              return (
+                <FormField
+                  label={f.label}
+                  hint={f.hint}
+                  error={errorOf(f.name)}
+                  required={f.required}
+                  optionalLabel={!f.required && !disabled ? t("optional") : undefined}
+                  className={cn(f.span === 2 && "sm:col-span-2", platformLayout && createStyles.fieldBody)}
+                >
+                  <MultiSelect
+                    label={f.label}
+                    placeholder={f.placeholder ?? "-"}
+                    value={selected}
+                    options={options}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    triggerRef={field.ref}
+                    disabled={disabled}
+                  />
+                </FormField>
+              );
+            }}
+          />
+        );
       case "currency":
         input = (
           <CurrencyInput currency={f.currency ?? String(values.currency ?? "AED")} {...register(f.name)} {...common} />
@@ -282,9 +443,21 @@ export function RecordForm({
       <FormField
         key={f.name}
         label={f.label}
-        hint={f.hint}
+        hint={
+          counter === null ? (
+            f.hint
+          ) : (
+            <>
+              {f.hint ? <span className="me-2">{f.hint}</span> : null}
+              <span className="tabular">
+                {t("characterCount", { used: String(values[f.name] ?? "").length, limit: counter })}
+              </span>
+            </>
+          )
+        }
         error={errorOf(f.name)}
         required={f.required}
+        optionalLabel={!f.required && !disabled ? t("optional") : undefined}
         className={cn(f.span === 2 && "sm:col-span-2", platformLayout && createStyles.fieldBody)}
       >
         {input as never}
@@ -292,17 +465,54 @@ export function RecordForm({
     );
   };
 
+  const cancelAction = (size: "md" | "lg" = "md") => {
+    if (!cancelHref) return null;
+    const leave = () => {
+      dropDraft();
+      reset(normalized);
+      router.push(localePath(cancelHref));
+    };
+    if (!formState.isDirty)
+      return (
+        <Button type="button" variant="outline" size={size} disabled={pending} onClick={leave}>
+          {t("cancel")}
+        </Button>
+      );
+    return (
+      <ConfirmDialog
+        trigger={
+          <Button type="button" variant="outline" size={size} disabled={pending}>
+            {t("cancel")}
+          </Button>
+        }
+        title={t("unsavedChanges")}
+        confirmLabel={t("discardChanges")}
+        cancelLabel={t("keepEditing")}
+        destructive
+        onConfirm={leave}
+      />
+    );
+  };
+
   if (platformLayout) {
     return (
       <form onSubmit={onSubmit} noValidate>
+        {!readOnly && formState.isDirty ? <UnsavedNavigationGuard pending={pending} /> : null}
         <OptimusCreateFrame
           {...platformLayout}
           footer={
             readOnly ? undefined : (
               <div className="flex w-full flex-wrap items-center justify-end gap-2">
-                {cancelHref ? (
-                  <Button type="button" variant="outline" size="lg" onClick={() => router.push(localePath(cancelHref))}>
-                    {t("cancel")}
+                {cancelAction("lg")}
+                {allowCreateAnother ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={pending}
+                    onClick={() => void createAnother()}
+                  >
+                    {t("saveAndCreateAnother")}
                   </Button>
                 ) : null}
                 <Button type="submit" variant="gradient" size="lg" loading={pending}>
@@ -312,16 +522,18 @@ export function RecordForm({
             )
           }
         >
-          {sections.map((section, i) => (
-            <OptimusCreateSection
-              key={i}
-              title={section.title ?? platformLayout.title}
-              description={section.description}
-              icon={platformLayout.icon}
-            >
-              <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
-            </OptimusCreateSection>
-          ))}
+          {sections.map((section, i) =>
+            !section.fields.some(isShown) ? null : (
+              <OptimusCreateSection
+                key={i}
+                title={section.title ?? platformLayout.title}
+                description={section.description}
+                icon={platformLayout.icon}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+              </OptimusCreateSection>
+            ),
+          )}
           {footer}
         </OptimusCreateFrame>
       </form>
@@ -329,24 +541,46 @@ export function RecordForm({
   }
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      {sections.map((section, i) => (
-        <fieldset key={i} className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-          {section.title ? <legend className="sr-only">{section.title}</legend> : null}
-          {section.title ? (
-            <div className="mb-4">
-              <h2 className="text-sm font-semibold">{section.title}</h2>
-              {section.description ? <p className="mt-0.5 text-xs text-muted">{section.description}</p> : null}
-            </div>
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
-        </fieldset>
-      ))}
+      {!readOnly && formState.isDirty ? <UnsavedNavigationGuard pending={pending} /> : null}
+      {restorable ? (
+        <Alert title={t("draftFound")}>
+          <p>{t("draftNote")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={restoreDraft}>
+              {t("draftRestore")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={dropDraft}>
+              {t("draftDiscard")}
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
+      {sections.map((section, i) =>
+        !section.fields.some(isShown) ? null : (
+          <fieldset key={i} className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+            {section.title ? <legend className="sr-only">{section.title}</legend> : null}
+            {section.title ? (
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold">{section.title}</h2>
+                {section.description ? <p className="mt-0.5 text-xs text-muted">{section.description}</p> : null}
+              </div>
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+          </fieldset>
+        ),
+      )}
       {footer}
       {!readOnly ? (
-        <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 border-t border-border bg-background/90 px-1 py-3 backdrop-blur">
-          {cancelHref ? (
-            <Button variant="outline" onClick={() => router.push(localePath(cancelHref))}>
-              {t("cancel")}
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/90 px-1 py-3 backdrop-blur">
+          {cancelAction()}
+          {allowCreateAnother ? (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => void createAnother()}>
+              {t("saveAndCreateAnother")}
+            </Button>
+          ) : null}
+          {allowContinue ? (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => void submitRecord(false, true)()}>
+              {t("saveAndContinue")}
             </Button>
           ) : null}
           <Button type="submit" loading={pending}>

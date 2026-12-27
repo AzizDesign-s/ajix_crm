@@ -1,3 +1,4 @@
+import { ImportHistory } from "@/features/imports/import-history";
 import { WorkspaceDirectoryFrame } from "@/features/crm/workspace-directory-frame";
 import { getTranslations } from "next-intl/server";
 import { ImportWizard } from "@/features/imports/import-wizard";
@@ -15,7 +16,7 @@ export default async function ImportProductsPage() {
         title={`${t("title")} · ${tn("products")}`}
         breadcrumbs={[{ label: tn("products"), href: "/app/products" }, { label: t("title") }]}
       >
-        <ImportWizard entity="product" doneHref="/app/products" />
+        <ImportWizard entity="product" doneHref="/app/products" history={<ImportHistory entity="product" />} />
       </WorkspaceDirectoryFrame>
     </div>
   );

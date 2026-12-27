@@ -24,7 +24,7 @@ export function securityCenterCopy(locale: string) {
         profile: "إعدادات أمان حسابي",
         limitations: "البيانات غير المتاحة هنا",
         limitationsNote:
-          "لا يعرض هذا المركز الجلسات الأخرى أو الأجهزة أو محاولات الدخول الفاشلة أو نسبة تفعيل التحقق بخطوتين. لا يغيّر أي سياسة أمان.",
+          "لا تعرض هذه الصفحة جرد الأجهزة أو محاولات تسجيل الدخول الفاشلة أو تفعيل التحقق لدى الفريق. ولا تغيّر سياسة الأمان أو تلغي الجلسات.",
       }
     : {
         title: "Security Center",
@@ -43,6 +43,6 @@ export function securityCenterCopy(locale: string) {
         profile: "My account security",
         limitations: "What this page doesn't show",
         limitationsNote:
-          "Other sessions, devices, failed sign-ins, and team-wide MFA adoption are not shown here. This page does not change any security policy.",
+          "Device inventory, failed sign-ins, and team-wide MFA adoption are not shown here. This page does not change security policy or revoke sessions.",
       };
 }

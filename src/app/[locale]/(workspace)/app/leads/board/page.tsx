@@ -7,6 +7,10 @@ import { List, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
 import { buttonClass } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/feedback";
+import { WorkspaceBoardFallback } from "@/features/crm/workspace-board-fallback";
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
+import type { SearchParams } from "@/lib/list-params";
 import { getLeadStatuses, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { LeadBoard } from "@/features/leads/board";
 import { Link } from "@/i18n/navigation";
@@ -16,10 +20,19 @@ import { createClient } from "@/lib/supabase/server";
 
 const PER_COLUMN = 50;
 
-export default async function LeadBoardPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LeadBoardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const { locale } = await params;
   const ctx = await requirePermission("leads.read");
+  if (needsSafeDirectory(ctx))
+    return <WorkspaceBoardFallback ctx={ctx} entity="leads" page={(await searchParams).projectionPage} />;
   const t = await getTranslations("leads");
+  const board = await getTranslations("workspaceKanban");
   const tp = await getTranslations("priority");
   const orgId = ctx.organization.id;
   const [statuses, names] = await Promise.all([getLeadStatuses(orgId), memberNameMap(orgId)]);
@@ -37,24 +50,27 @@ export default async function LeadBoardPage({ params }: { params: Promise<{ loca
         .eq("status_id", s.id)
         .is("deleted_at", null)
         .is("archived_at", null)
+        .is("converted_at", null)
         .order("created_at", { ascending: false })
         .limit(PER_COLUMN),
     ),
   );
 
+  if (results.some((result) => result.error)) return <ErrorState title={board("unavailable")} body={board("retry")} />;
+  if (!active.length) return <ErrorState title={board("noColumns")} body={board("configuration")} />;
   const columns: KanbanColumn[] = active.map((s, i) => ({
     id: s.id,
     title: localizedName(s, locale),
     tone: s.color,
     currency: ctx.organization.currency,
-    total: (results[i]?.data ?? []).reduce((sum, l) => sum + Number(l.estimated_value ?? 0), 0),
+
     items: (results[i]?.data ?? []).map((l) => ({
       id: l.id,
       title: l.full_name,
       subtitle: l.company_name,
       href: `/app/leads/${l.id}`,
       owner: l.owner_id ? names.get(l.owner_id) : null,
-      value: l.estimated_value ? Number(l.estimated_value) : null,
+      value: l.estimated_value == null ? null : Number(l.estimated_value),
       currency: l.currency,
       badge:
         l.priority === "high" || l.priority === "urgent"

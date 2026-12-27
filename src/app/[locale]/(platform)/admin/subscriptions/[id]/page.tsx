@@ -1,3 +1,10 @@
+import { PackageChangePanel } from "@/features/platform/package-change-panel";
+import { RestrictedLinkManagementPanel } from "@/features/platform/restricted-link-management-panel";
+import { RestrictedCapacityInquiryPanel } from "@/features/platform/restricted-capacity-inquiry-panel";
+import { RestrictedCapacityReviewStatus } from "@/features/platform/restricted-capacity-review-status";
+import { RestrictedMemberLicensePanel } from "@/features/platform/restricted-member-license-panel";
+import { RestrictedCapacityPanel } from "@/features/platform/restricted-capacity-panel";
+import { WorkspaceLicenseRequestPanel } from "@/features/platform/workspace-license-request-panel";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -293,6 +300,55 @@ export default async function SubscriptionDetail({
           </div>
         </OptimusCommercialDetail>
       )}
+      {canManage ? <RestrictedCapacityPanel subscription={sub.id} locale={locale} /> : null}
+      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+        <RestrictedCapacityReviewStatus
+          organization={sub.organization_id}
+          subscription={sub.id}
+          version={sub.package_versions.id}
+          locale={locale}
+        />
+      ) : null}
+      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+        <RestrictedMemberLicensePanel
+          organization={sub.organization_id}
+          subscription={sub.id}
+          version={sub.package_versions.id}
+          locale={locale}
+        />
+      ) : null}
+      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+        <RestrictedLinkManagementPanel
+          organization={sub.organization_id}
+          subscription={sub.id}
+          version={sub.package_versions.id}
+          locale={locale}
+        />
+      ) : null}
+      {canPlatform(access, "organizations.read") ? (
+        <WorkspaceLicenseRequestPanel
+          target={sub.id}
+          locale={locale}
+          scope="platform"
+          canManage={canPlatform(access, "subscriptions.manage")}
+        />
+      ) : null}
+      {canPlatform(access, "organizations.read") && canPlatform(access, "subscriptions.read") ? (
+        <>
+          <RestrictedCapacityInquiryPanel
+            organization={sub.organization_id}
+            subscription={sub.id}
+            locale={locale}
+            canManage={canManage && canPlatform(access, "organizations.manage")}
+          />
+          <PackageChangePanel
+            organization={sub.organization_id}
+            subscription={sub.id}
+            locale={locale}
+            canManage={canManage && canPlatform(access, "organizations.manage")}
+          />
+        </>
+      ) : null}
     </>
   );
 }

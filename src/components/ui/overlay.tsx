@@ -14,6 +14,7 @@ import {
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { useReturnFocus } from "./return-focus";
 
 /* ---------------------------------- Modal --------------------------------- */
 
@@ -37,6 +38,7 @@ export function Modal({
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   const t = useTranslations("common");
+  const returnFocus = useReturnFocus();
   const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -44,6 +46,7 @@ export function Modal({
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
         <RDialog.Content
+          {...returnFocus}
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-surface-elevated shadow-lg data-[state=open]:animate-slide-up",
             widths[size],
@@ -97,6 +100,7 @@ export function Sheet({
   trigger?: ReactNode;
 }) {
   const t = useTranslations("common");
+  const returnFocus = useReturnFocus();
   const position = {
     end: "inset-y-0 end-0 h-full w-full max-w-md border-s",
     start: "inset-y-0 start-0 h-full w-full max-w-xs border-e",
@@ -108,6 +112,7 @@ export function Sheet({
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
         <RDialog.Content
+          {...returnFocus}
           className={cn(
             "fixed z-50 flex flex-col border-border bg-surface-elevated shadow-lg data-[state=open]:animate-fade-in",
             position,
@@ -201,6 +206,7 @@ export type MenuItem =
       icon?: ReactNode;
       onSelect?: () => void;
       href?: string;
+      newTab?: boolean;
       destructive?: boolean;
       disabled?: boolean;
     }
@@ -263,7 +269,17 @@ export function DropdownMenu({
                 asChild={Boolean(item.href)}
                 className={cn(menuItemClass, item.destructive && "text-danger [&_svg]:text-danger")}
               >
-                {item.href ? <a href={item.href}>{content}</a> : content}
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target={item.newTab ? "_blank" : undefined}
+                    rel={item.newTab ? "noopener noreferrer" : undefined}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  content
+                )}
               </RDropdown.Item>
             );
           })}
@@ -348,15 +364,19 @@ export function Popover({
   align = "start",
   className,
   label,
+  open,
+  onOpenChange,
 }: {
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "center" | "end";
   className?: string;
   label?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <RPopover.Root>
+    <RPopover.Root open={open} onOpenChange={onOpenChange}>
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
         <RPopover.Content

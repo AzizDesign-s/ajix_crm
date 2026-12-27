@@ -1,18 +1,33 @@
+import { readMemberPhotos } from "@/features/team/member-photos";
+import { WorkspaceInvitationHistory } from "@/features/team/workspace-invitation-history";
+import { teamInsightsAccess } from "@/features/team/workspace-team-insights-model";
+import { WorkspaceUnitWorkload } from "@/features/team/workspace-unit-workload";
+import { WorkspaceEmployeeDirectoryExport } from "@/features/team/workspace-employee-directory-export";
 import { UsersRound } from "lucide-react";
 import { WorkspaceAdminHeader } from "../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Link } from "@/i18n/navigation";
+import { employeeDirectoryFilter, filterEmployeeDirectory } from "@/features/team/employee-directory-model";
 
+import { WorkspaceDepartments, type WorkspaceDepartment } from "@/features/team/workspace-departments";
+import { WorkspaceOffboardingPreview } from "@/features/team/workspace-offboarding-preview";
+import { buttonClass } from "@/components/ui/button";
+import { first, type SearchParams } from "@/lib/list-params";
 import { getMembers } from "@/features/crm/lookups";
 import {
   InviteButton,
   MembersTable,
+  ResendInvitationButton,
   RevokeInvitationButton,
   TeamsManager,
   type MemberRow,
 } from "@/features/team/components";
+import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
-import { canWrite } from "@/lib/permissions";
+import { can, canActOnRecord, canWrite, scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 
@@ -21,25 +36,61 @@ export async function generateMetadata() {
   return { title: t("title") };
 }
 
-export default async function TeamPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function TeamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const { locale } = await params;
   const ctx = await requirePermission("team.read");
   const t = await getTranslations("team");
+  const raw = await searchParams;
+  const directory = employeeDirectoryFilter({
+    q: first(raw.q),
+    status: first(raw.status),
+    team: first(raw.team),
+    department: first(raw.department),
+    branch: first(raw.branch),
+    role: first(raw.role),
+    license: first(raw.license),
+    view: first(raw.view),
+  });
+  const search = directory.query;
   const orgId = ctx.organization.id;
   const supabase = await createClient();
   const canManage = canWrite(ctx, "team.manage");
-  const [members, { data: memberships }, { data: roles }, { data: teams }, invitations] = await Promise.all([
+  const canViewHierarchy = can(ctx, "team.manage") && (await getAccessSummary())?.aal === "aal2";
+  const verifiedManager = canManage && canViewHierarchy;
+  const th = await getTranslations("workspaceReportingHierarchy");
+  const insightsCopy = await getTranslations("workspaceTeamInsights");
+  const tb = await getTranslations("workspaceBulkInvitation");
+  const te = await getTranslations("workspaceEmployeeDetail");
+  const teamScope = scopeOf(ctx, "team.manage");
+  const canBulkInvite = verifiedManager && (teamScope === "all" || (teamScope === "team" && ctx.membership.team_id));
+  const [
+    members,
+    { data: memberships, error: membershipsError },
+    { data: roles, error: rolesError },
+    { data: teams, error: teamsError },
+    invitations,
+  ] = await Promise.all([
     getMembers(orgId),
     supabase
       .from("organization_memberships")
-      .select("id, user_id, role_id, team_id, status, joined_at, job_title")
+      .select("id, user_id, role_id, team_id, department_id, branch_id, status, joined_at, job_title, license_key")
       .eq("organization_id", orgId),
     supabase
       .from("organization_roles")
-      .select("id, name, rank, is_superuser")
+      .select("id, name, rank, is_superuser, archived_at")
       .eq("organization_id", orgId)
       .order("rank", { ascending: false }),
-    supabase.from("teams").select("id, name, description, leader_id").eq("organization_id", orgId).order("name"),
+    supabase
+      .from("teams")
+      .select("id, name, description, leader_id, archived_at, updated_at")
+      .eq("organization_id", orgId)
+      .order("name"),
     canManage
       ? supabase
           .from("invitations")
@@ -49,6 +100,30 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
   ]);
+  const leaderPermissions = verifiedManager
+    ? await supabase.rpc("workspace_leader_manageable_teams", { p_org: orgId })
+    : null;
+  const manageableLeadership = new Set(
+    !leaderPermissions?.error && Array.isArray(leaderPermissions?.data) ? leaderPermissions.data : [],
+  );
+  const [departments, branches] = await Promise.all([
+    supabase.rpc("workspace_departments", { p_org: orgId }),
+    canManage
+      ? supabase.from("workspace_branches").select("id,name").eq("organization_id", orgId).order("name")
+      : Promise.resolve(null),
+  ]);
+  const departmentList =
+    departments.error || !Array.isArray(departments.data) ? null : (departments.data as WorkspaceDepartment[]);
+  const departmentById = new Map((canManage ? (departmentList ?? []) : []).map((d) => [d.id, d.name]));
+  const branchById = new Map((branches?.error ? [] : (branches?.data ?? [])).map((b) => [b.id, b.name]));
+  const departmentOptions = Array.from(departmentById, ([value, label]) => ({ value, label }));
+  const branchOptions = Array.from(branchById, ([value, label]) => ({ value, label }));
+  const departmentFilterAvailable = canManage && departmentList !== null;
+  const branchFilterAvailable = canManage && branches !== null && !branches.error;
+  const filterUnavailable = Boolean(
+    (directory.department && !departmentFilterAvailable) || (directory.branch && !branchFilterAvailable),
+  );
+  const directoryLoadError = Boolean(membershipsError || rolesError || teamsError);
   const roleById = new Map((roles ?? []).map((r) => [r.id, r]));
   const teamById = new Map((teams ?? []).map((tm) => [tm.id, tm.name]));
   const memberById = new Map(members.map((m) => [m.user_id, m]));
@@ -62,20 +137,34 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
       name: p?.name ?? "—",
       email: p?.email ?? "",
       role_id: m.role_id,
+      license_key:
+        m.license_key === "full" || m.license_key === "lite" || m.license_key === "billing" ? m.license_key : null,
       role_name: role?.name ?? "—",
       team_id: m.team_id,
+      department_id: departmentFilterAvailable ? m.department_id : undefined,
+      branch_id: branchFilterAvailable ? m.branch_id : undefined,
+      department_name: m.department_id ? (departmentById.get(m.department_id) ?? null) : null,
+      branch_name: m.branch_id ? (branchById.get(m.branch_id) ?? null) : null,
       team_name: m.team_id ? (teamById.get(m.team_id) ?? null) : null,
       status: m.status,
       joined_at: m.joined_at,
       job_title: m.job_title,
-      manageable: canManage && m.user_id !== ctx.userId && (role?.rank ?? 0) < myRank,
+      manageable: canManage && m.license_key === "full" && m.user_id !== ctx.userId && (role?.rank ?? 0) < myRank,
     };
   });
+  const visibleRows = filterUnavailable || directoryLoadError ? [] : filterEmployeeDirectory(rows, directory, locale);
+  const directoryRoleOptions = Array.from(
+    new Map(rows.filter((row) => roleById.has(row.role_id)).map((row) => [row.role_id, row.role_name])),
+    ([value, label]) => ({ value, label }),
+  ).sort((a, b) => a.label.localeCompare(b.label, locale));
   const assignableRoles = (roles ?? [])
-    .filter((r) => ctx.role.is_superuser || r.rank < ctx.role.rank)
+    .filter((r) => !r.archived_at && (ctx.role.is_superuser || r.rank < ctx.role.rank))
     .map((r) => ({ value: r.id, label: r.name }));
-  const teamOptions = (teams ?? []).map((tm) => ({ value: tm.id, label: tm.name }));
-  const activeMembers = members.filter((m) => m.status === "active").map((m) => ({ value: m.user_id, label: m.name }));
+  const directoryTeamOptions = (teams ?? []).map((tm) => ({ value: tm.id, label: tm.name }));
+  const teamOptions = (teams ?? []).filter((tm) => !tm.archived_at).map((tm) => ({ value: tm.id, label: tm.name }));
+  const activeMembers = rows
+    .filter((m) => m.status === "active" && m.license_key === "full")
+    .map((m) => ({ value: m.user_id, label: m.name }));
   const seats = ctx.subscription?.user_limit
     ? t("seats", { used: ctx.subscription.seats_used, limit: ctx.subscription.user_limit })
     : t("seatsUnlimited", { used: ctx.subscription?.seats_used ?? rows.length });
@@ -87,17 +176,190 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
         title={t("title")}
         description={seats}
         actions={
-          canManage ? (
-            <InviteButton roles={assignableRoles} teams={teamOptions} disabled={ctx.accessLevel !== "write"} />
-          ) : undefined
+          <>
+            {teamInsightsAccess(ctx) ? (
+              <Link href="/app/team/insights" className={buttonClass("outline", "sm")}>
+                {insightsCopy("title")}
+              </Link>
+            ) : null}
+            {canViewHierarchy ? (
+              <Link href="/app/team/hierarchy" className={buttonClass("outline", "sm")}>
+                {th("title")}
+              </Link>
+            ) : null}
+            {canBulkInvite ? (
+              <Link href="/app/team/bulk-invitations" className={buttonClass("outline", "sm")}>
+                {tb("title")}
+              </Link>
+            ) : null}
+            {canManage && ctx.role.is_superuser && teamScope === "all" ? (
+              <Link href="/app/team/restricted-invitations" className={buttonClass("outline", "sm")}>
+                {locale === "ar" ? "دعوات المستخدمين المحدودين والفوترة" : "Lite / Billing-only invitations"}
+              </Link>
+            ) : null}
+            {can(ctx, "team.export") && (await getAccessSummary())?.aal === "aal2" ? (
+              <WorkspaceEmployeeDirectoryExport />
+            ) : null}
+            {canManage ? (
+              <InviteButton roles={assignableRoles} teams={teamOptions} disabled={ctx.accessLevel !== "write"} />
+            ) : null}
+          </>
         }
       />
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">
           <Card className="min-w-0 overflow-hidden">
             <CardHeader title={t("members")} />
-            <MembersTable members={rows} roles={assignableRoles} teams={teamOptions} activeMembers={activeMembers} />
+            <form method="get" className="grid gap-3 border-b border-border p-4 sm:grid-cols-2">
+              <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
+                {t("directorySearch")}
+                <Input name="q" type="search" maxLength={100} defaultValue={search} />
+              </label>
+              <label className="grid min-w-0 gap-1 text-sm">
+                {t("directoryStatus")}
+                <Select
+                  name="status"
+                  defaultValue={directory.status}
+                  placeholder={t("directoryAllStatuses")}
+                  options={[
+                    { value: "active", label: t("directoryActive") },
+                    { value: "deactivated", label: t("directoryInactive") },
+                    { value: "invited", label: t("directoryInvited") },
+                  ]}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 text-sm">
+                {t("team")}
+                <Select
+                  name="team"
+                  defaultValue={directory.team}
+                  placeholder={t("directoryAllTeams")}
+                  options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...directoryTeamOptions]}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 text-sm">
+                {t("role")}
+                <Select
+                  name="role"
+                  defaultValue={directory.role}
+                  placeholder={t("directoryAllRoles")}
+                  options={directoryRoleOptions}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 text-sm">
+                {te("license")}
+                <Select
+                  name="license"
+                  defaultValue={directory.license}
+                  placeholder={t("directoryAllLicenses")}
+                  options={["full", "lite", "billing"].map((value) => ({ value, label: te("licenses." + value) }))}
+                />
+              </label>
+              {departmentFilterAvailable ? (
+                <label className="grid min-w-0 gap-1 text-sm">
+                  {t("directoryDepartment")}
+                  <Select
+                    name="department"
+                    defaultValue={directory.department}
+                    placeholder={t("directoryAllDepartments")}
+                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...departmentOptions]}
+                  />
+                </label>
+              ) : null}
+              {branchFilterAvailable ? (
+                <label className="grid min-w-0 gap-1 text-sm">
+                  {t("directoryBranch")}
+                  <Select
+                    name="branch"
+                    defaultValue={directory.branch}
+                    placeholder={t("directoryAllBranches")}
+                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...branchOptions]}
+                  />
+                </label>
+              ) : null}
+              <label className="grid min-w-0 gap-1 text-sm">
+                {t("directoryView")}
+                <Select
+                  name="view"
+                  defaultValue={directory.view}
+                  options={[
+                    { value: "auto", label: t("directoryAuto") },
+                    { value: "cards", label: t("directoryCards") },
+                    { value: "table", label: t("directoryTable") },
+                  ]}
+                />
+              </label>
+              <div className="flex flex-wrap items-end gap-2">
+                <button type="submit" className={buttonClass("outline")}>
+                  {t("directoryApply")}
+                </button>
+                {search ||
+                directory.status ||
+                directory.team ||
+                directory.department ||
+                directory.branch ||
+                directory.role ||
+                directory.license ||
+                directory.view !== "auto" ? (
+                  <Link href="/app/team" className={buttonClass("ghost")}>
+                    {t("directoryReset")}
+                  </Link>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted sm:col-span-2">
+                {directoryLoadError || filterUnavailable
+                  ? t("directoryLoadUnavailable")
+                  : t("directoryCount", { shown: visibleRows.length, loaded: rows.length })}
+              </p>
+            </form>
+            {directoryLoadError ? (
+              <p role="alert" className="px-5 py-4 text-sm text-muted">
+                {t("directoryLoadUnavailable")}
+              </p>
+            ) : filterUnavailable ? (
+              <p role="alert" className="px-5 py-4 text-sm text-muted">
+                {t("directoryFilterUnavailable")}
+              </p>
+            ) : !visibleRows.length ? (
+              <p className="px-5 py-4 text-sm text-muted">{t(rows.length ? "directoryNoMatches" : "directoryEmpty")}</p>
+            ) : null}
+            <MembersTable
+              members={visibleRows}
+              view={directory.view}
+              photos={await readMemberPhotos(ctx.organization.id)}
+              detailIds={visibleRows
+                .filter(
+                  (person) =>
+                    person.user_id === ctx.userId ||
+                    (verifiedManager &&
+                      (roleById.get(person.role_id)?.rank ?? 0) < myRank &&
+                      canActOnRecord(
+                        ctx,
+                        "team.manage",
+                        person.user_id,
+                        Boolean(ctx.membership.team_id && person.team_id === ctx.membership.team_id),
+                      )),
+                )
+                .map((person) => person.membership_id)}
+              roles={assignableRoles}
+              teams={teamOptions}
+              activeMembers={activeMembers}
+              departments={
+                verifiedManager && teamScope === "all" && departmentList !== null
+                  ? departmentList.filter((d) => !d.archived_at).map((d) => ({ value: d.id, label: d.name }))
+                  : undefined
+              }
+            />
           </Card>
+          {canManage ? (
+            <WorkspaceOffboardingPreview
+              ctx={ctx}
+              people={rows}
+              member={first(raw.offboarding)}
+              search={search}
+              locale={locale}
+            />
+          ) : null}
           {canManage ? (
             <Card>
               <CardHeader title={t("invitations")} />
@@ -116,22 +378,43 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
                           {roleById.get(i.role_id)?.name} · {t("expires")} {formatDate(i.expires_at, locale)}
                         </span>
                       </span>
-                      <RevokeInvitationButton id={i.id} />
+                      <span className="flex shrink-0 items-center gap-1">
+                        <ResendInvitationButton id={i.id} email={i.email} />
+                        <RevokeInvitationButton id={i.id} />
+                      </span>
                     </li>
                   ),
                 )}
               </ul>
             </Card>
           ) : null}
+          <WorkspaceInvitationHistory ctx={ctx} verified={verifiedManager} locale={locale} roles={roleById} />
         </div>
-        <Card>
-          <CardHeader title={t("teams")} />
-          <TeamsManager
-            teams={(teams ?? []).map((tm) => ({ ...tm, count: rows.filter((r) => r.team_id === tm.id).length }))}
-            members={activeMembers}
-            canManage={canManage}
+        <div className="space-y-5">
+          <WorkspaceUnitWorkload ctx={ctx} locale={locale} />
+          <WorkspaceDepartments
+            departments={
+              departments.error || !Array.isArray(departments.data) ? null : (departments.data as WorkspaceDepartment[])
+            }
+            members={rows.map((row) => ({ id: row.membership_id, name: row.name, active: row.status === "active" }))}
+            writable={canManage}
           />
-        </Card>
+          <Card>
+            <CardHeader title={t("teams")} />
+            <TeamsManager
+              teams={(teams ?? []).map((tm) => ({
+                ...tm,
+                count: rows.filter((r) => r.team_id === tm.id).length,
+                leaderManageable: !tm.archived_at && manageableLeadership.has(tm.id),
+                editable:
+                  verifiedManager &&
+                  (teamScope === "all" || (teamScope === "team" && ctx.membership.team_id === tm.id)),
+              }))}
+              members={activeMembers}
+              canManage={verifiedManager && teamScope === "all"}
+            />
+          </Card>
+        </div>
       </div>
     </>
   );

@@ -10,7 +10,10 @@
     "deploymentEnabled": {
       "review/super-admin-refresh": false,
       "super-admin-v2": false,
-      "main": false
+      "main": false,
+      "organization-upgrade": false,
+      "organization-consolidated": false,
+      "ui-update": false
     }
   }
 }

@@ -1,3 +1,9 @@
+import { WorkspaceLeadNotice } from "@/features/automation/workspace-lead-notice";
+import { workspaceLeadNoticePlan } from "@/features/automation/workspace-lead-notice-action";
+import { WorkspaceOverdueNoticeSchedule } from "@/features/automation/workspace-overdue-notice-schedule";
+import { workspaceOverdueNoticeSchedule } from "@/features/automation/workspace-overdue-notice-schedule-action";
+import { readWorkspaceScheduleDraft } from "@/features/automation/workspace-schedule-draft-action";
+import { WorkspaceScheduleDraft } from "@/features/automation/workspace-schedule-draft";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Workflow } from "lucide-react";
@@ -19,6 +25,10 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
   if (!data) notFound();
+  const scheduleDraft = await readWorkspaceScheduleDraft(ctx.organization.id, id);
+  const revision = "revision" in scheduleDraft ? (scheduleDraft.revision ?? 0) : 0;
+  const noticeSchedule = await workspaceOverdueNoticeSchedule(ctx.organization.id, id, revision);
+  const leadNotice = await workspaceLeadNoticePlan(ctx.organization.id, id);
   return (
     <OptimusCreateFrame
       title={data.name}
@@ -31,6 +41,18 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
       }
     >
       <AutomationEditor id={data.id} initial={{ ...data, description: data.description ?? "" }} />
+      {data.trigger_event === "lead.assigned" || leadNotice.status === "enabled" ? (
+        <WorkspaceLeadNotice org={ctx.organization.id} id={id} zone={ctx.organization.timezone} initial={leadNotice} />
+      ) : null}
+      <WorkspaceScheduleDraft org={ctx.organization.id} id={id} initial={scheduleDraft} />
+      <WorkspaceOverdueNoticeSchedule
+        key={revision}
+        org={ctx.organization.id}
+        id={id}
+        revision={revision}
+        timezone={ctx.organization.timezone}
+        initial={noticeSchedule}
+      />
     </OptimusCreateFrame>
   );
 }

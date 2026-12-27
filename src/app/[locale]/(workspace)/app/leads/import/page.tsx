@@ -1,3 +1,4 @@
+import { ImportHistory } from "@/features/imports/import-history";
 import { getTranslations } from "next-intl/server";
 import { Breadcrumb } from "@/components/ui/page-header";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
@@ -14,7 +15,7 @@ export default async function ImportLeadsPage() {
       title={t("import")}
       breadcrumbs={<Breadcrumb items={[{ label: tn("leads"), href: "/app/leads" }, { label: t("import") }]} />}
     >
-      <ImportWizard entity="lead" doneHref="/app/leads" />
+      <ImportWizard entity="lead" doneHref="/app/leads" history={<ImportHistory entity="lead" />} />
     </OptimusCreateFrame>
   );
 }

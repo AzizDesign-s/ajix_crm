@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,12 @@ import { Checkbox, Switch } from "@/components/ui/controls";
 import { Alert } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
-import { useLocalePath } from "@/hooks/use-locale-path";
 import { useRouter } from "@/i18n/navigation";
-import { deleteAutomation, saveAutomation, toggleAutomation } from "./actions";
+import { WorkflowPreview } from "./workflow-preview";
+import { deleteAutomation, duplicateAutomation, saveAutomation, toggleAutomation } from "./actions";
 
 const TRIGGERS = [
   "lead.created",
@@ -84,8 +85,10 @@ export function AutomationBuilder({
 }) {
   const t = useTranslations("automation");
   const tc = useTranslations("common");
+  const tp = useTranslations("priority");
+  const tl = useTranslations("leads");
+  const names = useTranslations("accessNames.field");
   const router = useRouter();
-  const lp = useLocalePath();
   const { run, pending } = useAction();
   const [value, setValue] = useState<AutomationValue>(
     initial ?? {
@@ -117,7 +120,7 @@ export function AutomationBuilder({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(() => saveAutomation(value, id), { onSuccess: () => router.push(lp("/app/automation")) });
+        void run(() => saveAutomation(value, id), { onSuccess: () => router.push("/app/automation") });
       }}
     >
       <Card>
@@ -348,7 +351,7 @@ export function AutomationBuilder({
                       const v = e.target.value;
                       setAction(i, { priority: v });
                     }}
-                    options={["low", "medium", "high", "urgent"].map((p) => ({ value: p, label: p }))}
+                    options={(["low", "medium", "high", "urgent"] as const).map((p) => ({ value: p, label: tp(p) }))}
                     aria-label={tc("priority")}
                   />
                 </div>
@@ -361,7 +364,12 @@ export function AutomationBuilder({
                       const v = e.target.value;
                       setAction(i, { field: v });
                     }}
-                    options={["priority", "score", "status_key", "probability"].map((f) => ({ value: f, label: f }))}
+                    options={[
+                      { value: "priority", label: tc("priority") },
+                      { value: "score", label: names("score") },
+                      { value: "status_key", label: tl("status") },
+                      { value: "probability", label: names("probability") },
+                    ]}
                     aria-label={t("fieldLabel")}
                   />
                   <Input
@@ -377,8 +385,9 @@ export function AutomationBuilder({
         </CardBody>
       </Card>
 
+      <WorkflowPreview value={value} members={members} templates={templates} tags={tags} />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.push(lp("/app/automation"))}>
+        <Button type="button" variant="outline" onClick={() => router.push("/app/automation")}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={pending}>
@@ -389,8 +398,20 @@ export function AutomationBuilder({
   );
 }
 
-export function AutomationRowActions({ id, active, canManage }: { id: string; active: boolean; canManage: boolean }) {
+export function AutomationRowActions({
+  id,
+  name,
+  active,
+  canManage,
+}: {
+  id: string;
+  name: string;
+  active: boolean;
+  canManage: boolean;
+}) {
+  const confirmText = useTranslations("confirmActions");
   const tc = useTranslations("common");
+  const t = useTranslations("automation");
   const { run, pending } = useAction();
   return (
     <span className="flex items-center gap-2">
@@ -404,11 +425,28 @@ export function AutomationRowActions({ id, active, canManage }: { id: string; ac
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={tc("delete")}
-          onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteAutomation(id))}
+          aria-label={t("duplicate")}
+          title={t("duplicate")}
+          disabled={pending}
+          onClick={() => void run(() => duplicateAutomation(id), { successMessage: t("duplicated") })}
         >
-          <Trash2 />
+          <Copy />
         </Button>
+      ) : null}
+      {canManage ? (
+        <ConfirmDialog
+          destructive
+          title={confirmText("workflow.title", { name })}
+          body={confirmText("workflow.body")}
+          confirmLabel={tc("delete")}
+          cancelLabel={tc("cancel")}
+          trigger={
+            <Button size="icon-sm" variant="ghost" aria-label={tc("delete")} disabled={pending}>
+              <Trash2 />
+            </Button>
+          }
+          onConfirm={() => run(() => deleteAutomation(id))}
+        />
       ) : null}
     </span>
   );

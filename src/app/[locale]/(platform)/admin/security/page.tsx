@@ -1,3 +1,5 @@
+import { AccountSessions } from "@/features/profile/account-sessions";
+import { SignInHistory } from "@/features/profile/sign-in-history";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { KeyRound, ListChecks, ShieldCheck, Info } from "lucide-react";
@@ -30,6 +32,8 @@ export default async function PlatformSecurityCenter({ params }: { params: Promi
             {c.profile}
           </Link>
         </OptimusOverviewPanel>
+        <AccountSessions locale={locale} />
+        <SignInHistory locale={locale} />
         <OptimusOverviewPanel icon={ListChecks} title={c.audit} description={c.auditNote}>
           <Link href="/admin/audit?scope=platform" className={buttonClass("outline", "sm")}>
             {c.audit}

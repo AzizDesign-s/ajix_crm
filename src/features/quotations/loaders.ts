@@ -4,11 +4,16 @@ import { companyOptions, contactOptions } from "@/features/crm/lookups";
 import { createClient } from "@/lib/supabase/server";
 import type { CatalogueItem } from "./builder";
 
-export async function loadBuilderLookups(orgId: string) {
+export async function loadBuilderLookups(
+  orgId: string,
+  currentContactId?: string | null,
+  currentCompanyId?: string | null,
+  historical = true,
+) {
   const supabase = await createClient();
   const [contacts, companies, { data: deals }, { data: products }] = await Promise.all([
-    contactOptions(orgId),
-    companyOptions(orgId),
+    contactOptions(orgId, currentContactId, historical),
+    companyOptions(orgId, currentCompanyId, historical),
     supabase
       .from("deals")
       .select("id, name")
@@ -19,7 +24,9 @@ export async function loadBuilderLookups(orgId: string) {
       .limit(300),
     supabase
       .from("products")
-      .select("id, name, item_type, unit_price, tax_rate, tax_category, unit, description, max_discount_percent")
+      .select(
+        "id, name, item_type, unit_price, currency, tax_rate, tax_category, unit, description, max_discount_percent",
+      )
       .eq("organization_id", orgId)
       .eq("status", "active")
       .is("deleted_at", null)

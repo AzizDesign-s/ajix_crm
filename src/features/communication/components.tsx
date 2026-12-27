@@ -2,7 +2,7 @@
 
 import { Send, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
@@ -10,6 +10,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
+import { ComposeEmailPreview } from "./compose-email-preview";
 import { deleteEmailTemplate, sendCrmEmail } from "./actions";
 
 const VARIABLES = ["first_name", "last_name", "full_name", "company", "sender_name", "organization"];
@@ -19,21 +20,27 @@ export function ComposeEmail({
   recipients,
   emailConfigured,
   canSend,
+  initialRecipient = "",
 }: {
   templates: { id: string; name: string; subject: string; body: string }[];
   recipients: (Option & { email: string; kind: "lead" | "contact" })[];
   emailConfigured: boolean;
   canSend: boolean;
+  initialRecipient?: string;
 }) {
   const t = useTranslations("communication");
   const tc = useTranslations("common");
   const { run, pending } = useAction();
-  const [to, setTo] = useState("");
-  const [recipient, setRecipient] = useState("");
+  const [manualAddress, setManualAddress] = useState("");
+  const [recipient, setRecipient] = useState(
+    recipients.some((r) => r.value === initialRecipient) ? initialRecipient : "",
+  );
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [templateId, setTemplateId] = useState("");
   const selected = recipients.find((r) => r.value === recipient);
+  const to = selected?.email ?? manualAddress;
+  const submission = useRef<{ draft: string; id: string } | null>(null);
 
   return (
     <Card>
@@ -46,15 +53,20 @@ export function ComposeEmail({
               value={recipient}
               onChange={(e) => {
                 setRecipient(e.target.value);
-                const r = recipients.find((x) => x.value === e.target.value);
-                if (r) setTo(r.email);
+                setManualAddress("");
               }}
               options={recipients}
-              placeholder="—"
+              placeholder={t("manualRecipient")}
             />
           </FormField>
-          <FormField label={t("to")} required>
-            <Input type="email" value={to} onChange={(e) => setTo(e.target.value)} dir="ltr" />
+          <FormField label={t("to")} hint={selected ? t("linkedAddress") : t("manualAddress")} required>
+            <Input
+              type="email"
+              value={to}
+              onChange={(e) => setManualAddress(e.target.value)}
+              readOnly={Boolean(selected)}
+              dir="ltr"
+            />
           </FormField>
           <FormField label={t("template")}>
             <Select
@@ -68,7 +80,7 @@ export function ComposeEmail({
                 }
               }}
               options={templates.map((x) => ({ value: x.id, label: x.name }))}
-              placeholder="—"
+              placeholder="-"
             />
           </FormField>
           <FormField label={t("subject")} required>
@@ -83,29 +95,34 @@ export function ComposeEmail({
             <Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
           </FormField>
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <ComposeEmailPreview to={to} subject={subject} body={body} />
           <Button
             disabled={!canSend || !to || !subject || !body}
             loading={pending}
-            onClick={() =>
-              void run(
-                () =>
-                  sendCrmEmail({
-                    to,
-                    subject,
-                    body,
-                    template_id: templateId || null,
-                    lead_id: selected?.kind === "lead" ? selected.value.slice(2) : null,
-                    contact_id: selected?.kind === "contact" ? selected.value.slice(2) : null,
-                  }),
-                {
-                  onSuccess: () => {
-                    setBody("");
-                    setSubject("");
-                  },
+            onClick={() => {
+              const payload = {
+                to,
+                subject,
+                body,
+                template_id: templateId || null,
+                lead_id: selected?.kind === "lead" ? selected.value.slice(2) : null,
+                contact_id: selected?.kind === "contact" ? selected.value.slice(2) : null,
+              };
+              const fingerprint = JSON.stringify(payload);
+              if (submission.current?.draft !== fingerprint) {
+                submission.current = { draft: fingerprint, id: crypto.randomUUID() };
+              }
+              const requestId = submission.current.id;
+              void run(() => sendCrmEmail({ ...payload, request_id: requestId }), {
+                successMessage: t("providerAccepted"),
+                onSuccess: () => {
+                  submission.current = null;
+                  setBody("");
+                  setSubject("");
                 },
-              )
-            }
+              });
+            }}
           >
             <Send />
             {tc("send")}
@@ -125,7 +142,9 @@ export function DeleteTemplateButton({ id }: { id: string }) {
       variant="ghost"
       aria-label={tc("delete")}
       disabled={pending}
-      onClick={() => window.confirm(tc("areYouSure")) && void run(() => deleteEmailTemplate(id))}
+      onClick={() =>
+        window.confirm(`${tc("areYouSure")} ${tc("cannotUndo")}`) && void run(() => deleteEmailTemplate(id))
+      }
     >
       <Trash2 />
     </Button>

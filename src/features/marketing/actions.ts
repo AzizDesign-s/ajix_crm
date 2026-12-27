@@ -1,6 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import { getTranslations } from "next-intl/server";
+import { memberOptions } from "@/features/crm/lookups";
+import { webFormOrigins } from "./web-form-origin-model";
 import { integrations } from "@/config/server-env";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
@@ -16,28 +19,45 @@ async function requireIntegrations() {
   return ctx;
 }
 
-const origins = (raw: string | null | undefined) =>
-  (raw ?? "")
-    .split(/[\s,]+/)
-    .map((o) => o.trim().replace(/\/$/, ""))
-    .filter((o) => /^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(o))
-    .slice(0, 20);
-
 export async function saveWebForm(input: Record<string, unknown>, id?: string) {
   return runAction(async () => {
     const ctx = await requireIntegrations();
     const data = parseInput(webFormSchema, input);
+    const t = await getTranslations("workspaceWebFormSafety");
+    const allowed = webFormOrigins(data.allowed_origins);
+    if (!allowed) throw new ActionError(t("invalidOrigins"), "validation", { allowed_origins: t("invalidOrigins") });
+    if (
+      data.default_owner_id &&
+      !(await memberOptions(ctx.organization.id)).some((option) => option.value === data.default_owner_id)
+    )
+      throw new ActionError(t("invalidOwner"), "validation", { default_owner_id: t("invalidOwner") });
     const supabase = await createClient();
+    if (data.campaign_id) {
+      const c = await supabase
+        .from("campaigns")
+        .select("id")
+        .eq("organization_id", ctx.organization.id)
+        .eq("id", data.campaign_id)
+        .maybeSingle();
+      if (c.error || !c.data)
+        throw new ActionError(t("invalidCampaign"), "validation", { campaign_id: t("invalidCampaign") });
+    }
     const row = {
       name: data.name,
-      allowed_origins: origins(data.allowed_origins),
+      allowed_origins: allowed,
       default_owner_id: data.default_owner_id ?? null,
       campaign_id: data.campaign_id ?? null,
       success_message: data.success_message,
     };
     if (id) {
       unwrap(
-        await supabase.from("web_forms").update(row).eq("id", z.string().uuid().parse(id)).select("id").single(),
+        await supabase
+          .from("web_forms")
+          .update(row)
+          .eq("organization_id", ctx.organization.id)
+          .eq("id", z.string().uuid().parse(id))
+          .select("id")
+          .single(),
         "updateForm",
       );
       return { id };
@@ -56,12 +76,13 @@ export async function saveWebForm(input: Record<string, unknown>, id?: string) {
 
 export async function toggleWebForm(id: string, active: boolean) {
   return runAction(async () => {
-    await requireIntegrations();
+    const ctx = await requireIntegrations();
     const supabase = await createClient();
     unwrap(
       await supabase
         .from("web_forms")
         .update({ is_active: active })
+        .eq("organization_id", ctx.organization.id)
         .eq("id", z.string().uuid().parse(id))
         .select("id")
         .single(),
@@ -144,7 +165,13 @@ export async function saveCampaign(input: Record<string, unknown>) {
     const created = unwrap(
       await supabase
         .from("campaigns")
-        .insert({ ...data, organization_id: ctx.organization.id, created_by: ctx.userId, owner_id: ctx.userId })
+        .insert({
+          ...data,
+          currency: ctx.organization.currency,
+          organization_id: ctx.organization.id,
+          created_by: ctx.userId,
+          owner_id: ctx.userId,
+        })
         .select("id")
         .single(),
       "createCampaign",

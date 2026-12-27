@@ -1,3 +1,4 @@
+import { ReferenceLicenseTermsPanel } from "@/features/platform/reference-license-terms-panel";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { OptimusPackageForm } from "@/features/platform/optimus-package-form";
@@ -249,6 +250,8 @@ export default async function PackageDetail({
           </ul>
         </Card>
       )}
+      {view !== "details" && source ? <ReferenceLicenseTermsPanel versionId={source.id} locale={locale} /> : null}
+      {!view && live && draft ? <ReferenceLicenseTermsPanel versionId={live.id} locale={locale} /> : null}
     </>
   );
 }

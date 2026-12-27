@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Archive, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { ArrowRightLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,30 +12,84 @@ import { ConfirmDialog, DropdownMenu, Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
-import { bulkLeadAction, convertLeadAction, deleteLead, moveLeadStatus } from "./actions";
+import { convertLeadAction, deleteLead, moveLeadStatus } from "./actions";
 
 export function LeadStatusSelect({
   leadId,
   statusId,
   options,
   disabled,
+  unqualifiedIds,
+  reasons,
 }: {
   leadId: string;
   statusId: string;
   options: Option[];
   disabled?: boolean;
+  unqualifiedIds: string[];
+  reasons: Option[];
 }) {
-  const t = useTranslations("leads");
+  const t = useTranslations("leads"),
+    q = useTranslations("qualification"),
+    tc = useTranslations("common");
   const { run, pending } = useAction();
+  const [target, setTarget] = useState("");
+  const [reason, setReason] = useState("");
   return (
-    <Select
-      aria-label={t("status")}
-      className="w-48"
-      value={statusId}
-      disabled={disabled || pending}
-      options={options}
-      onChange={(e) => void run(() => moveLeadStatus(leadId, e.target.value))}
-    />
+    <>
+      <Select
+        aria-label={t("status")}
+        className="w-48"
+        value={statusId}
+        options={options}
+        disabled={disabled || pending}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (unqualifiedIds.includes(next)) {
+            setReason("");
+            setTarget(next);
+          } else void run(() => moveLeadStatus(leadId, next, statusId));
+        }}
+      />
+      <Modal
+        open={Boolean(target)}
+        onOpenChange={(open) => {
+          if (!open && !pending) setTarget("");
+        }}
+        size="sm"
+        title={q("reason")}
+        description={q("chooseReason")}
+        footer={
+          <>
+            <Button variant="outline" disabled={pending} onClick={() => setTarget("")}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              loading={pending}
+              disabled={!reason}
+              onClick={() =>
+                void run(() => moveLeadStatus(leadId, target, statusId, reason), { onSuccess: () => setTarget("") })
+              }
+            >
+              {tc("save")}
+            </Button>
+          </>
+        }
+      >
+        {reasons.length ? (
+          <Select
+            aria-label={q("reason")}
+            placeholder={q("reason")}
+            options={reasons}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={pending}
+          />
+        ) : (
+          <p role="status">{q("noReasonOptions")}</p>
+        )}
+      </Modal>
+    </>
   );
 }
 
@@ -87,13 +141,13 @@ export function LeadActions({
           {t("convert")}
         </Button>
       ) : null}
-      {canEdit ? (
+      {canEdit && !archived ? (
         <Link href={`/app/leads/${leadId}/edit`} className={buttonClass("outline")}>
           <Pencil />
           {tc("edit")}
         </Link>
       ) : null}
-      {canEdit || canDelete ? (
+      {canDelete ? (
         <DropdownMenu
           trigger={
             <Button variant="outline" size="icon" aria-label={tc("actions")}>
@@ -101,15 +155,6 @@ export function LeadActions({
             </Button>
           }
           items={[
-            ...(canEdit
-              ? [
-                  {
-                    label: archived ? tc("open") : tc("archive"),
-                    icon: <Archive />,
-                    onSelect: () => void run(() => bulkLeadAction(archived ? "unarchive" : "archive", [leadId])),
-                  },
-                ]
-              : []),
             ...(canDelete
               ? [
                   {

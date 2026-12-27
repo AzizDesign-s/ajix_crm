@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
   appearanceAttribute,
+  appearanceOptions,
   appearanceStorageKey,
   getAppearanceValue,
   type AppearancePreference,
@@ -49,7 +50,7 @@ function writeToDocument(key: AppearancePreference, value: string) {
 export function AppearancePreferencesSync() {
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      for (const key of ["motion", "contrast"] as const) {
+      for (const key of Object.keys(appearanceOptions) as AppearancePreference[]) {
         if (event.key !== null && event.key !== appearanceStorageKey(key)) continue;
         writeToDocument(key, getAppearanceValue(key, event.key === null ? null : event.newValue));
       }

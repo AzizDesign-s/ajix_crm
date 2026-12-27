@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./issue-text";
 import { ACTIVITY_STATUSES, ACTIVITY_TYPES, CURRENCIES, LEAD_PRIORITIES, TAX_CATEGORIES } from "@/config/site";
 
 /* ------------------------------ primitives -------------------------------- */
@@ -97,8 +98,8 @@ export const contactSchema = z.object({
   company_id: uuid,
   preferred_channel: z.preprocess(blank, z.enum(["email", "phone", "whatsapp", "none"]).optional().nullable()),
   do_not_contact: bool.default(false),
-  extra_emails: text(1000),
-  extra_phones: text(1000),
+  extra_emails: z.string().trim().max(2750).nullish(),
+  extra_phones: z.string().trim().max(350).nullish(),
   owner_id: uuid,
   custom_fields: customFields,
 });
@@ -125,9 +126,15 @@ export const companySchema = z.object({
       .optional()
       .nullable(),
   ),
-  address: text(500),
-  city: text(100),
-  country: text(100),
+  address: z.string().trim().max(500).optional().nullable(),
+  city: z.string().trim().max(100).optional().nullable(),
+  country: z.string().trim().max(100).optional().nullable(),
+  billing_address: z.string().trim().max(500).optional().nullable(),
+  billing_city: z.string().trim().max(100).optional().nullable(),
+  billing_country: z.string().trim().max(100).optional().nullable(),
+  shipping_address: z.string().trim().max(500).optional().nullable(),
+  shipping_city: z.string().trim().max(100).optional().nullable(),
+  shipping_country: z.string().trim().max(100).optional().nullable(),
   description: text(5000),
   owner_id: uuid,
   custom_fields: customFields,
@@ -275,22 +282,32 @@ export const organizationProfileSchema = z.object({
   default_locale: z.enum(["en", "ar"]),
 });
 
-export const organizationSettingsSchema = z.object({
-  fiscal_year_start_month: z.coerce.number().int().min(1).max(12),
-  date_format: z.enum(["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"]),
-  vat_enabled: bool,
-  default_rate: z.coerce.number().min(0).max(100),
-  tax_label: requiredText(20),
-  approval_required: bool,
-  validity_days: z.coerce.number().int().min(1).max(365),
-  prefix: z
-    .string()
-    .trim()
-    .regex(/^[A-Z0-9-]{1,10}$/, "Use 1–10 uppercase letters, digits or -"),
-  default_terms: text(10000),
-  business_start: z.string().regex(/^\d{2}:\d{2}$/),
-  business_end: z.string().regex(/^\d{2}:\d{2}$/),
-});
+export const organizationSettingsSchema = z
+  .object({
+    fiscal_year_start_month: z.coerce.number().int().min(1).max(12),
+    date_format: z.enum(["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"]),
+    vat_enabled: bool,
+    default_rate: z.coerce.number().min(0).max(100),
+    tax_label: requiredText(20),
+    approval_required: bool,
+    validity_days: z.coerce.number().int().min(1).max(365),
+    prefix: z
+      .string()
+      .trim()
+      .regex(/^[A-Z0-9-]{1,10}$/, "Use 1–10 uppercase letters, digits or -"),
+    default_terms: text(10000),
+    business_start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    business_end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    business_days: z
+      .array(z.number().int().min(0).max(6))
+      .min(1)
+      .max(7)
+      .refine((days) => new Set(days).size === days.length),
+  })
+  .refine((settings) => settings.business_start < settings.business_end, {
+    path: ["business_end"],
+    message: "Closing time must be after opening time.",
+  });
 
 export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
@@ -356,15 +373,22 @@ export const webFormSchema = z.object({
   success_message: requiredText(300),
 });
 
-export const campaignSchema = z.object({
-  name: requiredText(160),
-  channel: z.enum(["meta", "google", "email", "website", "event", "referral", "other"]),
-  status: z.enum(["draft", "active", "paused", "completed"]),
-  budget: money,
-  starts_on: date,
-  ends_on: date,
-  utm_campaign: text(120),
-});
+const campaignDate = z.preprocess(blank, z.iso.date().optional().nullable());
+
+export const campaignSchema = z
+  .object({
+    name: requiredText(160),
+    channel: z.enum(["meta", "google", "email", "website", "event", "referral", "other"]),
+    status: z.enum(["draft", "active", "paused", "completed"]),
+    budget: money,
+    starts_on: campaignDate,
+    ends_on: campaignDate,
+    utm_campaign: text(120),
+  })
+  .refine((value) => !value.starts_on || !value.ends_on || value.starts_on <= value.ends_on, {
+    message: "End date must be on or after the start date",
+    path: ["ends_on"],
+  });
 
 export const metaPageSchema = z.object({
   page_id: z
@@ -457,6 +481,9 @@ export const passwordSchema = z
     confirm: z.string(),
   })
   .refine((v) => v.password === v.confirm, { message: "Passwords do not match", path: ["confirm"] });
+
+/** Changing a password while signed in also needs the current one. */
+export const changePasswordSchema = z.intersection(z.object({ current: z.string().min(1).max(200) }), passwordSchema);
 
 /* -------------------------------- Platform -------------------------------- */
 

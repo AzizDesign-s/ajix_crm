@@ -11,6 +11,8 @@ import {
   MoveHorizontal,
   FileSpreadsheet,
   FileText,
+  LayoutGrid,
+  List,
   Ellipsis,
   RefreshCw,
   Pin,
@@ -18,9 +20,17 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useLocale } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import {
+  measureRecordColumn,
+  RecordResizeHandle,
+  useRecordColumnWidths,
+} from "@/components/data-table/record-column-widths";
+import { minRecordWidth } from "@/components/data-table/record-column-widths-model";
+import { recordCardView, recordLayoutQuery } from "@/components/data-table/record-layout-model";
+import { tableSortLabel, tableSortState } from "@/components/data-table/sort-accessibility";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, Popover } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
@@ -51,6 +61,7 @@ type Row = { key: string; cells: Record<string, ReactNode> };
 type Labels = { columns: string; reset: string; empty: string };
 type Preferences = { order: string[]; hidden: string[]; pinned?: string | null };
 const eventName = "ajix-optimus-table-columns";
+const isAction = (key: string) => key === "actions" || key === "action";
 const memory = new Map<string, string>();
 
 function subscribe(onChange: () => void) {
@@ -91,6 +102,8 @@ export function OptimusTable({
   emptyState,
   sync,
   allowExport = false,
+  adjustable = false,
+  allowCards = false,
   csv,
   csvLink,
 }: {
@@ -102,6 +115,10 @@ export function OptimusTable({
   footer?: ReactNode;
   emptyState?: ReactNode;
   allowExport?: boolean;
+  /** Resizable columns, and row actions that stay in view while the table scrolls sideways. */
+  adjustable?: boolean;
+  /** Offers the same rows as cards. The choice stays in the address. */
+  allowCards?: boolean;
   csv?: { label: string; filename: string; rows: (string | number | null)[][] };
   csvLink?: { label: string; href: string };
   sync?: { table: OptimusSyncTable; account: string };
@@ -172,7 +189,37 @@ export function OptimusTable({
   const cellClass = (column: Column) =>
     column.key === mobileActionKey
       ? styles.mobileActions
-      : cn(column.className, column.key === pinned && styles.pinned);
+      : cn(
+          column.className,
+          column.key === pinned && styles.pinned,
+          adjustable && isAction(column.key) && column === tableColumns.at(-1) && styles.stickyActions,
+        );
+  const query = new URLSearchParams(useSearchParams().toString());
+  const cards = recordCardView(allowCards, query);
+  const openLayout = (next: boolean) => {
+    const search = recordLayoutQuery(query, next);
+    router.push(window.location.pathname + (search ? "?" + search : ""));
+  };
+  const {
+    widths,
+    save: saveWidth,
+    saveAll: saveWidths,
+    restore: restoreWidths,
+  } = useRecordColumnWidths(
+    adjustable ? "optimus:" + id : undefined,
+    new Set(columns.filter((column) => !isAction(column.key)).map((column) => column.key)),
+  );
+  const resized = tableColumns.some((column) => widths.has(column.key));
+  const floor = tableColumns.reduce((sum, column) => sum + (widths.get(column.key) ?? minRecordWidth), 0);
+  const fitWidths = () => {
+    const headings = Array.from(viewport.current?.querySelectorAll<HTMLTableCellElement>("th[data-column]") ?? []);
+    saveWidths(
+      headings.flatMap((heading) => {
+        const width = measureRecordColumn(heading);
+        return width === null ? [] : [[heading.dataset.column ?? "", width] as const];
+      }),
+    );
+  };
   const dragging = useRef<{ source: string; pointer: number; y: number } | null>(null);
   const reorderHelpId = useId();
   const [dragSource, setDragSource] = useState<string | null>(null);
@@ -280,6 +327,28 @@ export function OptimusTable({
   return (
     <section className={styles.directory}>
       <div className={styles.toolbar}>
+        {allowCards ? (
+          <div className="flex gap-1" role="group" aria-label={rtl ? "تخطيط السجلات" : "Record layout"}>
+            {([false, true] as const).map((option) => {
+              const label = option ? (rtl ? "عرض البطاقات" : "Card view") : rtl ? "عرض القائمة" : "List view";
+              return (
+                <Button
+                  key={label}
+                  type="button"
+                  size="icon"
+                  variant={cards === option ? "primary" : "outline"}
+                  className={styles.tools}
+                  aria-pressed={cards === option}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => openLayout(option)}
+                >
+                  {option ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
         {toolbar ? <div className={styles.toolbarContent}>{toolbar}</div> : <div className={styles.toolbarContent} />}
         <DropdownMenu
           listStyle
@@ -461,6 +530,18 @@ export function OptimusTable({
             <RotateCcw aria-hidden />
             {labels.reset}
           </Button>
+          {adjustable && !cards ? (
+            <div className="hidden flex-wrap gap-2 border-t border-border p-2 md:flex">
+              <Button type="button" variant="outline" size="sm" disabled={!rows.length} onClick={fitWidths}>
+                {rtl ? "ملاءمة الأعمدة للمحتوى" : "Fit columns to content"}
+              </Button>
+              {widths.size ? (
+                <Button type="button" variant="ghost" size="sm" onClick={() => restoreWidths()}>
+                  {rtl ? "استعادة العروض" : "Restore widths"}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {table ? (
             <div className="space-y-2 border-t border-border pt-3">
               <p className="text-xs text-muted">
@@ -533,90 +614,133 @@ export function OptimusTable({
             scroll.width > 1 ? (rtl ? "أعمدة الجدول القابلة للتمرير" : "Scrollable table columns") : undefined
           }
         >
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                {tableColumns.map((column) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    data-export-cell={column.key === "actions" ? undefined : ""}
-                    aria-sort={
-                      column.sort?.direction === "asc"
-                        ? "ascending"
-                        : column.sort?.direction === "desc"
-                          ? "descending"
-                          : undefined
-                    }
-                    className={cellClass(column)}
-                  >
-                    {column.sort ? (
-                      <Link
-                        href={column.sort.href}
-                        className="inline-flex items-center gap-1 rounded-md hover:text-primary"
-                      >
-                        {column.label}
-                        {column.sort.direction === "asc" ? (
-                          <ArrowUp aria-hidden className="size-3.5" />
-                        ) : column.sort.direction === "desc" ? (
-                          <ArrowDown aria-hidden className="size-3.5" />
-                        ) : (
-                          <ArrowDownUp aria-hidden className="size-3.5" />
-                        )}
-                      </Link>
-                    ) : (
-                      (column.heading ?? column.label)
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length ? (
-                rows.map((row) => (
-                  <tr key={row.key}>
-                    {tableColumns.map((column, index) =>
-                      index === 0 && column.required ? (
-                        <th
-                          key={column.key}
-                          scope="row"
-                          data-export-cell={column.key === "actions" ? undefined : ""}
-                          className={cn(styles.rowHeading, column.className, column.key === pinned && styles.pinned)}
-                        >
-                          {row.cells[column.key]}
-                        </th>
-                      ) : (
-                        <td
-                          key={column.key}
-                          data-export-cell={column.key === "actions" ? undefined : ""}
-                          className={cellClass(column)}
-                        >
-                          {column.key === mobileActionKey &&
-                          row.cells[column.key] != null &&
-                          row.cells[column.key] !== "-" ? (
-                            <details className={styles.actionDisclosure}>
-                              <summary aria-label={column.label}>
-                                <Ellipsis size={18} aria-hidden />
-                              </summary>
-                              <div className={styles.actionItems}>{row.cells[column.key]}</div>
-                            </details>
-                          ) : (
-                            row.cells[column.key]
-                          )}
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                ))
-              ) : (
+          {cards && rows.length ? (
+            <ul
+              aria-label={rtl ? "عرض البطاقات" : "Card view"}
+              className="grid min-w-0 grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3"
+            >
+              {rows.map((row) => {
+                const [first, ...rest] = tableColumns;
+                return (
+                  <li key={row.key} className="min-w-0 rounded-xl border border-border bg-surface p-4 text-sm">
+                    {first ? (
+                      <div className="border-b border-border pb-3 [overflow-wrap:anywhere]">{row.cells[first.key]}</div>
+                    ) : null}
+                    <dl className="mt-3 grid min-w-0 grid-cols-2 gap-3">
+                      {rest.map((column) => (
+                        <div key={column.key} className="min-w-0">
+                          <dt className="text-xs text-muted">{column.label}</dt>
+                          <dd className="mt-1 [overflow-wrap:anywhere]">{row.cells[column.key]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <table
+              className={cn(styles.table, resized && "table-fixed")}
+              style={resized ? { width: `max(100%, ${floor}px)` } : undefined}
+            >
+              {resized ? (
+                <colgroup>
+                  {tableColumns.map((column) => (
+                    <col key={column.key} style={{ width: widths.get(column.key) }} />
+                  ))}
+                </colgroup>
+              ) : null}
+              <thead>
                 <tr>
-                  <td colSpan={Math.max(visible.length, 1)} className={styles.empty}>
-                    {emptyState ?? labels.empty}
-                  </td>
+                  {tableColumns.map((column) => (
+                    <th
+                      key={column.key}
+                      scope="col"
+                      data-column={adjustable && !isAction(column.key) ? column.key : undefined}
+                      data-export-cell={column.key === "actions" ? undefined : ""}
+                      aria-sort={tableSortState(column.sort?.direction)}
+                      className={cn(
+                        cellClass(column),
+                        adjustable && column.key !== pinned && !isAction(column.key) && "relative",
+                      )}
+                    >
+                      {column.sort ? (
+                        <Link
+                          href={column.sort.href}
+                          aria-label={tableSortLabel(column.label, rtl ? "ar" : "en")}
+                          className="inline-flex items-center gap-1 rounded-md hover:text-primary"
+                        >
+                          {column.label}
+                          {column.sort.direction === "asc" ? (
+                            <ArrowUp aria-hidden className="size-3.5" />
+                          ) : column.sort.direction === "desc" ? (
+                            <ArrowDown aria-hidden className="size-3.5" />
+                          ) : (
+                            <ArrowDownUp aria-hidden className="size-3.5" />
+                          )}
+                        </Link>
+                      ) : (
+                        (column.heading ?? column.label)
+                      )}
+                      {adjustable && !isAction(column.key) ? (
+                        <RecordResizeHandle
+                          label={column.label}
+                          arabic={rtl}
+                          width={widths.get(column.key)}
+                          onSave={(width) => saveWidth(column.key, width)}
+                        />
+                      ) : null}
+                    </th>
+                  ))}
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.length ? (
+                  rows.map((row) => (
+                    <tr key={row.key}>
+                      {tableColumns.map((column, index) =>
+                        index === 0 && column.required ? (
+                          <th
+                            key={column.key}
+                            scope="row"
+                            data-export-cell={column.key === "actions" ? undefined : ""}
+                            className={cn(styles.rowHeading, column.className, column.key === pinned && styles.pinned)}
+                          >
+                            {row.cells[column.key]}
+                          </th>
+                        ) : (
+                          <td
+                            key={column.key}
+                            data-export-cell={column.key === "actions" ? undefined : ""}
+                            className={cellClass(column)}
+                          >
+                            {column.key === mobileActionKey &&
+                            row.cells[column.key] != null &&
+                            row.cells[column.key] !== "-" ? (
+                              <details className={styles.actionDisclosure}>
+                                <summary aria-label={column.label}>
+                                  <Ellipsis size={18} aria-hidden />
+                                </summary>
+                                <div className={styles.actionItems}>{row.cells[column.key]}</div>
+                              </details>
+                            ) : (
+                              row.cells[column.key]
+                            )}
+                          </td>
+                        ),
+                      )}
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={Math.max(visible.length, 1)} className={styles.empty}>
+                      {emptyState ?? labels.empty}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
         {scroll.width > 1 ? (
           <div className={styles.scroll}>

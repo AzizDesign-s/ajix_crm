@@ -1,3 +1,4 @@
+import { dateText, localeFormats, numberText, plainLocale } from "./format-preferences";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -5,59 +6,76 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const intlLocale = (locale: string) => (locale === "ar" ? "ar-AE" : "en-AE");
+const intlLocale = (locale: string) => (plainLocale(locale) === "ar" ? "ar-AE" : "en-AE");
 
 export function formatCurrency(value: number | string | null | undefined, currency = "AED", locale = "en") {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return "-";
   const n = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(n)) return "—";
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-    minimumFractionDigits: n % 1 === 0 ? 0 : 2,
-  }).format(n);
+  if (!Number.isFinite(n)) return "-";
+  try {
+    const options = { style: "currency", currency } as const;
+    const minorDigits = new Intl.NumberFormat(intlLocale(locale), options).resolvedOptions().maximumFractionDigits ?? 2;
+    const format = new Intl.NumberFormat(intlLocale(locale), {
+      ...options,
+      maximumFractionDigits: minorDigits,
+      minimumFractionDigits: n % 1 === 0 ? 0 : minorDigits,
+    });
+    return numberText(format, n, localeFormats(locale).number);
+  } catch {
+    return "-";
+  }
 }
 
 export function formatCompactCurrency(value: number | string | null | undefined, currency = "AED", locale = "en") {
   if (value === null || value === undefined) return "—";
   const n = Number(value);
-  return new Intl.NumberFormat(intlLocale(locale), {
+  const format = new Intl.NumberFormat(intlLocale(locale), {
     style: "currency",
     currency,
     notation: "compact",
+    // Set explicitly: Node and browsers disagree on the default, which made the page redraw after loading.
+    minimumFractionDigits: 0,
     maximumFractionDigits: 1,
-  }).format(n);
+  });
+  // They also disagree on invisible direction marks in Arabic. The surrounding text sets the direction.
+  return numberText(format, n, localeFormats(locale).number).replace(/[\u200e\u200f]/g, "");
 }
 
 export function formatNumber(value: number | string | null | undefined, locale = "en") {
   if (value === null || value === undefined) return "—";
-  return new Intl.NumberFormat(intlLocale(locale)).format(Number(value));
+  return numberText(new Intl.NumberFormat(intlLocale(locale)), Number(value), localeFormats(locale).number);
 }
 
 export function formatDate(
   value: string | Date | null | undefined,
   locale = "en",
   timeZone = "Asia/Dubai",
-  options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" },
+  options?: Intl.DateTimeFormatOptions,
 ) {
   if (!value) return "—";
   const date = typeof value === "string" ? new Date(value.length === 10 ? `${value}T00:00:00Z` : value) : value;
   if (Number.isNaN(date.getTime())) return "—";
+  const zone = value.toString().length === 10 ? "UTC" : timeZone;
+  const style = localeFormats(locale).date;
+  // A caller that asks for specific parts, such as a month heading, keeps them.
+  if (!options && style !== "auto") return dateText(date, style, zone);
   return new Intl.DateTimeFormat(intlLocale(locale), {
-    ...options,
-    timeZone: value.toString().length === 10 ? "UTC" : timeZone,
+    ...(options ?? { day: "2-digit", month: "short", year: "numeric" }),
+    timeZone: zone,
   }).format(date);
 }
 
 export function formatDateTime(value: string | Date | null | undefined, locale = "en", timeZone = "Asia/Dubai") {
-  return formatDate(value, locale, timeZone, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
+  const { date, time } = localeFormats(locale);
+  const clock = {
     hour: "2-digit",
     minute: "2-digit",
-  });
+    ...(time === "h24" ? { hourCycle: "h23" as const } : time === "h12" ? { hour12: true } : {}),
+  } as const;
+  if (date === "auto" || !value || String(value).length === 10)
+    return formatDate(value, locale, timeZone, { day: "2-digit", month: "short", year: "numeric", ...clock });
+  const day = formatDate(value, locale, timeZone);
+  return day === "—" ? day : day + ", " + formatDate(value, locale, timeZone, clock);
 }
 
 export function formatRelative(value: string | Date | null | undefined, locale = "en") {

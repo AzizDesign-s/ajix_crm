@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover } from "@/components/ui/overlay";
+import { ConfirmDialog, Popover } from "@/components/ui/overlay";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
 import { deleteView, saveView } from "./actions";
@@ -58,6 +58,8 @@ export function SavedViews({
   basePath: string;
 }) {
   const t = useTranslations("reports");
+  const confirmText = useTranslations("confirmActions");
+  const tc = useTranslations("common");
   const { run } = useAction();
   if (!views.length) return null;
   return (
@@ -71,14 +73,19 @@ export function SavedViews({
           <Link href={`${basePath}?${new URLSearchParams(v.query).toString()}`} className="hover:text-primary">
             {v.name}
           </Link>
-          <button
-            type="button"
-            aria-label={`Remove ${v.name}`}
-            onClick={() => void run(() => deleteView(v.id))}
-            className="text-subtle hover:text-danger"
-          >
-            <X className="size-3" />
-          </button>
+          <ConfirmDialog
+            destructive
+            title={confirmText("savedView.title", { name: v.name })}
+            body={confirmText("savedView.body")}
+            confirmLabel={tc("remove")}
+            cancelLabel={tc("cancel")}
+            trigger={
+              <button type="button" aria-label={`${tc("remove")} ${v.name}`} className="text-subtle hover:text-danger">
+                <X className="size-3" />
+              </button>
+            }
+            onConfirm={() => run(() => deleteView(v.id))}
+          />
         </span>
       ))}
     </div>
@@ -86,10 +93,16 @@ export function SavedViews({
 }
 
 export function ReportFilters({
+  showOwner = true,
+  showSource = true,
+  showPipeline = true,
   owners,
   pipelines,
   sources,
 }: {
+  showOwner?: boolean;
+  showSource?: boolean;
+  showPipeline?: boolean;
   owners: { value: string; label: string }[];
   pipelines: { value: string; label: string }[];
   sources: { value: string; label: string }[];
@@ -123,9 +136,9 @@ export function ReportFilters({
   );
   return (
     <div className="flex flex-wrap gap-2">
-      {sel("owner", tc("owner"), owners)}
-      {sel("pipeline", td("pipeline"), pipelines)}
-      {sel("source", tl("source"), sources)}
+      {showOwner ? sel("owner", tc("owner"), owners) : null}
+      {showPipeline ? sel("pipeline", td("pipeline"), pipelines) : null}
+      {showSource ? sel("source", tl("source"), sources) : null}
     </div>
   );
 }

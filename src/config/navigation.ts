@@ -1,3 +1,6 @@
+import { can, hasModule, type WorkspaceContext } from "@/lib/permissions";
+import { landingRoutes } from "@/features/profile/workspace-landing-model";
+
 export type NavIcon =
   | "dashboard"
   | "leads"
@@ -35,6 +38,7 @@ export type NavItem = {
   icon: NavIcon;
   module?: string;
   permission?: string;
+  hiddenWhenPermission?: string;
 };
 
 export type NavGroup = { key: string; labelKey: string; items: NavItem[] };
@@ -44,7 +48,14 @@ export const workspaceNav: NavGroup[] = [
     key: "main",
     labelKey: "groupSales",
     items: [
-      { key: "dashboard", labelKey: "dashboard", href: "/app", icon: "dashboard", module: "dashboard" },
+      {
+        key: "dashboard",
+        labelKey: "dashboard",
+        href: landingRoutes.dashboard.href,
+        icon: "dashboard",
+        module: "dashboard",
+        permission: landingRoutes.dashboard.permission,
+      },
       { key: "leads", labelKey: "leads", href: "/app/leads", icon: "leads", module: "leads", permission: "leads.read" },
       {
         key: "contacts",
@@ -72,6 +83,14 @@ export const workspaceNav: NavGroup[] = [
         permission: "deals.read",
       },
       {
+        key: "approvalInbox",
+        labelKey: "approvalInbox",
+        href: "/app/approvals",
+        icon: "quotations",
+        module: "quotations",
+        permission: "quotations.read",
+      },
+      {
         key: "quotations",
         labelKey: "quotations",
         href: "/app/quotations",
@@ -93,6 +112,14 @@ export const workspaceNav: NavGroup[] = [
     key: "engage",
     labelKey: "groupEngage",
     items: [
+      {
+        key: "myDay",
+        labelKey: "myDay",
+        href: "/app/my-day",
+        icon: "calendar",
+        module: "activities",
+        permission: "activities.read",
+      },
       {
         key: "activities",
         labelKey: "activities",
@@ -153,7 +180,23 @@ export const workspaceNav: NavGroup[] = [
     key: "workspace",
     labelKey: "groupWorkspace",
     items: [
+      {
+        key: "setup",
+        labelKey: "setupChecklist",
+        href: "/app/setup",
+        icon: "settings",
+        module: "settings",
+        permission: "settings.manage",
+      },
       { key: "team", labelKey: "team", href: "/app/team", icon: "team", module: "team", permission: "team.read" },
+      {
+        key: "branches",
+        labelKey: "branches",
+        href: "/app/branches",
+        icon: "organizations",
+        module: "team",
+        permission: "team.read",
+      },
       { key: "roles", labelKey: "roles", href: "/app/roles", icon: "roles", module: "roles", permission: "roles.read" },
       {
         key: "settings",
@@ -163,10 +206,37 @@ export const workspaceNav: NavGroup[] = [
         module: "settings",
         permission: "settings.manage",
       },
+      {
+        key: "audit",
+        labelKey: "audit",
+        href: landingRoutes.audit.href,
+        icon: "audit",
+        module: "settings",
+        permission: landingRoutes.audit.permission,
+        hiddenWhenPermission: "settings.manage",
+      },
       { key: "support", labelKey: "support", href: "/app/support", icon: "support", module: "settings" },
     ],
   },
 ];
+
+/** The sidebar, favorites and command shortcuts all receive the same current authorized destinations. */
+export function authorizedWorkspaceNavigation(
+  ctx: Pick<WorkspaceContext, "modules" | "permissions" | "role" | "accessLevel">,
+) {
+  if (ctx.accessLevel === "none") return [];
+  return workspaceNav
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          (!item.module || hasModule(ctx, item.module)) &&
+          (!item.permission || can(ctx, item.permission)) &&
+          (!item.hiddenWhenPermission || !can(ctx, item.hiddenWhenPermission)),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
 
 export const platformNav: NavGroup[] = [
   {

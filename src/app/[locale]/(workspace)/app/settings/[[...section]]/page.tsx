@@ -1,3 +1,35 @@
+import { WorkspaceHolidays } from "@/features/settings/workspace-holidays";
+import { holidayRows } from "@/features/settings/workspace-holidays-model";
+import { WorkspaceRestrictedSeatSummary } from "@/features/platform/workspace-restricted-seat-summary";
+import { LeadOwnerCapacitySettings } from "@/features/leads/owner-capacity";
+import { supportGrantHistoryCopy } from "@/features/support/workspace-grant-history-model";
+import { readStageAccess } from "@/features/deals/stage-access-read";
+import { QuoteTermsTemplateSettings } from "@/features/quotations/terms-template-settings";
+import { QuotationDesignSettings, QuotationNumberSettings } from "@/features/quotations/document-settings";
+import { quotationDesign, quotationNumbering } from "@/features/quotations/document-settings-model";
+import { quoteTermsTemplate } from "@/features/quotations/terms-template-model";
+import { DiscountApprovalSettings } from "@/features/quotations/discount-approval-settings";
+import { WorkspaceModuleAvailability } from "@/features/settings/workspace-module-availability";
+import { LeadScoreSettings } from "@/features/leads/lead-score-panel";
+import { LeadReasonSettings } from "@/features/leads/qualification-settings";
+import { PackageChangePanel } from "@/features/platform/package-change-panel";
+import { WorkspaceDataManagement } from "@/features/settings/workspace-data-management";
+import { relatedSettings, SETTINGS_SECTIONS as SECTIONS } from "@/features/settings/settings-sections";
+import { IntegrationDirectory } from "@/features/settings/integration-directory";
+import { EmployeeSignIns } from "@/features/settings/employee-sign-ins";
+import { canSeeEmployeeSignIns } from "@/features/settings/employee-sign-ins-model";
+import { LinkTabs } from "@/components/ui/page-header";
+import { WorkspaceAuditViewer } from "@/features/settings/workspace-audit-viewer";
+import { DisplayFormatsForm } from "@/features/settings/display-formats";
+import { workspaceFormats } from "@/lib/format-preferences";
+import { RecordLayoutSettings } from "@/features/customization/record-layout-settings";
+import { first, type SearchParams } from "@/lib/list-params";
+import { RestrictedCapacityInquiryPanel } from "@/features/platform/restricted-capacity-inquiry-panel";
+import { WorkspaceLicenseRequestPanel } from "@/features/platform/workspace-license-request-panel";
+import { WorkspaceSeatSummary } from "@/features/platform/workspace-seat-summary";
+import { subscriptionHistoryPage, workspaceBillingCycle } from "@/features/settings/workspace-subscription-model";
+import { WorkspaceSubscriptionHistory } from "@/features/settings/workspace-subscription-history";
+import { WorkspaceStorageQuota } from "@/features/settings/workspace-storage-quota";
 import { SlidersHorizontal } from "lucide-react";
 import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
@@ -9,13 +41,12 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { DescriptionList } from "@/components/ui/page-header";
 import { CURRENCIES, TIMEZONES } from "@/config/site";
-import { getLeadSources, getLeadStatuses, getPipelines, getTags, memberNameMap } from "@/features/crm/lookups";
+import { getLeadSources, getLeadStatuses, getAllPipelines, getTags, memberNameMap } from "@/features/crm/lookups";
 import { saveCustomField, saveOrganizationProfile } from "@/features/settings/actions";
 import {
   CustomFieldToggle,
   LeadConfigEditor,
   LogoUploader,
-  ModuleToggle,
   OrganizationSettingsForm,
   PipelineEditor,
   SupportGrantActions,
@@ -24,31 +55,32 @@ import {
 import { Link } from "@/i18n/navigation";
 import { go } from "@/lib/auth/redirect";
 import { getWorkspace } from "@/lib/auth/workspace";
+import { getAccessSummary } from "@/lib/auth/session";
+import { businessProfileSnapshot } from "@/features/settings/workspace-business-profile-model";
+import { WorkspaceBusinessProfile } from "@/features/settings/workspace-business-profile";
+import { WorkspaceProfileHistory } from "@/features/settings/workspace-profile-history";
+import { WorkspaceOwnerTransfer, type OwnerTransferOption } from "@/features/settings/workspace-owner-transfer";
+import { entityName } from "@/features/roles/access-names";
 import { can, canWrite, hasModule } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatBytes, formatDate, formatDateTime } from "@/lib/utils";
-
-const SECTIONS = [
-  { key: "general", labelKey: "general", permission: "settings.manage" },
-  { key: "modules", labelKey: "modules", permission: "settings.manage" },
-  { key: "pipelines", labelKey: "pipelines", permission: "pipelines.manage" },
-  { key: "leads", labelKey: "leadConfig", permission: "settings.manage" },
-  { key: "custom-fields", labelKey: "customFields", permission: "customization.manage" },
-  { key: "subscription", labelKey: "subscription", permission: "settings.manage" },
-  { key: "support-access", labelKey: "supportAccess", permission: "settings.manage" },
-  { key: "audit", labelKey: "audit", permission: "audit.read" },
-  { key: "data", labelKey: "dataManagement", permission: "settings.manage" },
-] as const;
+import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("settings");
   return { title: t("title") };
 }
 
-export default async function SettingsPage({ params }: { params: Promise<{ locale: string; section?: string[] }> }) {
+export default async function SettingsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; section?: string[] }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const { locale, section } = await params;
   const ctx = await getWorkspace();
   const t = await getTranslations("settings");
+  const related = await getTranslations("relatedSettings");
   const tc = await getTranslations("common");
   const ta = await getTranslations("admin");
   const tco = await getTranslations("companies");
@@ -67,10 +99,28 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   let body: React.ReactNode = null;
 
   if (key === "general") {
-    const [{ data: org }, { data: settings }] = await Promise.all([
-      supabase.from("organizations").select("*").eq("id", orgId).single(),
-      supabase.from("organization_settings").select("*").eq("organization_id", orgId).single(),
+    const holidayResponse = await supabase.rpc("workspace_read_holidays", { p_org: orgId });
+    const holidays = holidayRows.safeParse(holidayResponse.error ? null : holidayResponse.data);
+    const [{ data: org }, { data: settings, error: settingsError }] = await Promise.all([
+      supabase
+        .from("organizations")
+        .select(
+          "name, industry, contact_name, contact_email, contact_phone, website, city, address, tax_registration_number, timezone, currency, default_locale, branding, owner_user_id",
+        )
+        .eq("id", orgId)
+        .single(),
+      supabase.rpc("workspace_read_configuration", { p_org: orgId }),
     ]);
+    const businessProfile = await supabase.rpc("read_workspace_business_profile_revision", { p_org: orgId });
+    const privateBusinessProfile = businessProfileSnapshot.safeParse(
+      businessProfile.error ? null : businessProfile.data,
+    );
+    const canTransferOwner = writable && ctx.role.is_superuser && org?.owner_user_id === ctx.userId;
+    const summary = canTransferOwner ? await getAccessSummary() : null;
+    const ownerOptions =
+      canTransferOwner && summary?.aal === "aal2"
+        ? await supabase.rpc("workspace_owner_transfer_options", { p_org: orgId })
+        : null;
     const logoPath = (org?.branding as { logo_path?: string } | null)?.logo_path;
     const logoUrl = logoPath
       ? ((await supabase.storage.from("org-branding").createSignedUrl(logoPath, 3600)).data?.signedUrl ?? null)
@@ -88,6 +138,17 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           <CardHeader title={t("logo")} />
           <CardBody>
             <LogoUploader logoUrl={logoUrl} disabled={!writable} />
+            <div className="mt-4 border-t border-border pt-4">
+              <DescriptionList
+                columns={1}
+                items={[
+                  {
+                    label: t("organizationId"),
+                    value: <bdi className="break-all tabular-nums">{orgId}</bdi>,
+                  },
+                ]}
+              />
+            </div>
           </CardBody>
         </Card>
         <RecordForm
@@ -137,69 +198,79 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           action={saveProfile}
           submitLabel={tc("saveChanges")}
         />
-        <OrganizationSettingsForm
-          disabled={!writable}
-          initial={{
-            fiscal_year_start_month: settings?.fiscal_year_start_month ?? 1,
-            date_format: settings?.date_format ?? "dd/MM/yyyy",
-            vat_enabled: Boolean(ts.vat_enabled ?? true),
-            default_rate: Number(ts.default_rate ?? 5),
-            tax_label: String(ts.tax_label ?? "VAT"),
-            approval_required: Boolean(qs.approval_required ?? true),
-            validity_days: Number(qs.validity_days ?? 30),
-            prefix: String(qs.prefix ?? "QT"),
-            default_terms: String(qs.default_terms ?? ""),
-            business_start: String(bh.start ?? "09:00"),
-            business_end: String(bh.end ?? "18:00"),
-          }}
+        {canTransferOwner ? (
+          <WorkspaceOwnerTransfer
+            options={Array.isArray(ownerOptions?.data) ? (ownerOptions.data as OwnerTransferOption[]) : []}
+            unavailable={Boolean(ownerOptions?.error)}
+            mfaRequired={summary?.aal !== "aal2"}
+          />
+        ) : null}
+        <WorkspaceBusinessProfile
+          data={privateBusinessProfile.success ? privateBusinessProfile.data : null}
+          writable={writable}
         />
+        <WorkspaceProfileHistory ctx={ctx} locale={locale} />
+        <WorkspaceHolidays
+          rows={holidays.success ? holidays.data : null}
+          writable={writable && canWrite(ctx, "settings.manage")}
+        />
+        <DiscountApprovalSection organizationId={orgId} writable={writable} />
+        <QuotationNumberSection organizationId={orgId} writable={writable} />
+        {settings ? (
+          <QuotationDesignSettings
+            key={JSON.stringify(ctx.settings.quotation_settings?.design ?? null)}
+            design={quotationDesign(ctx.settings.quotation_settings?.design)}
+            writable={writable && canWrite(ctx, "quotations.manage")}
+          />
+        ) : null}
+        <QuoteTermsSettingsSection organizationId={orgId} writable={writable && canWrite(ctx, "quotations.manage")} />
+        <DisplayFormatsForm initial={workspaceFormats(ctx.settings)} disabled={!writable} />
+        {settingsError || !settings ? (
+          <Alert tone="danger">{(await getTranslations("workspaceBusinessHours"))("loadError")}</Alert>
+        ) : (
+          <OrganizationSettingsForm
+            disabled={!writable}
+            timezone={tz}
+            businessDays={
+              Array.isArray(bh.days)
+                ? bh.days.filter(
+                    (day): day is number => typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6,
+                  )
+                : [0, 1, 2, 3, 4]
+            }
+            initial={{
+              fiscal_year_start_month: settings?.fiscal_year_start_month ?? 1,
+              date_format: settings?.date_format ?? "dd/MM/yyyy",
+              vat_enabled: Boolean(ts.vat_enabled ?? true),
+              default_rate: Number(ts.default_rate ?? 5),
+              tax_label: String(ts.tax_label ?? "VAT"),
+              approval_required: Boolean(qs.approval_required ?? true),
+              validity_days: Number(qs.validity_days ?? 30),
+              prefix: String(qs.prefix ?? "QT"),
+              default_terms: String(qs.default_terms ?? ""),
+              business_start: String(bh.start ?? "09:00"),
+              business_end: String(bh.end ?? "18:00"),
+            }}
+          />
+        )}
       </div>
     );
   } else if (key === "modules") {
-    const [{ data: modules }, { data: activations }, { data: deps }] = await Promise.all([
-      supabase
-        .from("modules")
-        .select("key, name, name_ar, description, category, sort_order")
-        .neq("category", "system")
-        .order("sort_order"),
-      supabase.from("organization_module_activations").select("module_key, is_active").eq("organization_id", orgId),
-      supabase.from("module_dependencies").select("module_key, depends_on"),
-    ]);
-    const active = new Map((activations ?? []).map((a) => [a.module_key, a.is_active]));
+    const availability = await supabase.rpc("workspace_module_availability", { p_org: orgId });
     body = (
-      <Card>
-        <ul className="divide-y divide-border">
-          {(modules ?? []).map((m) => {
-            const entitled = active.has(m.key) || ctx.modules.includes(m.key);
-            const requires = (deps ?? []).filter((d) => d.module_key === m.key).map((d) => d.depends_on);
-            return (
-              <li key={m.key} className="flex items-center gap-4 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    {locale === "ar" && m.name_ar ? m.name_ar : m.name}
-                    <Badge tone={m.category === "optional" ? "violet" : "slate"}>{m.category}</Badge>
-                    {!entitled ? <Badge tone="amber">{t("moduleNotEntitled")}</Badge> : null}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {m.description}
-                    {requires.length ? ` · ${t("moduleDependsOn", { modules: requires.join(", ") })}` : ""}
-                  </p>
-                </div>
-                <ModuleToggle
-                  moduleKey={m.key}
-                  active={ctx.modules.includes(m.key)}
-                  entitled={entitled}
-                  disabled={!writable}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <WorkspaceModuleAvailability
+        data={availability.error ? null : availability.data}
+        locale={locale}
+        writable={canWrite(ctx, "settings.manage")}
+      />
     );
   } else if (key === "pipelines") {
-    const pipelines = await getPipelines(orgId);
-    body = <PipelineEditor pipelines={pipelines} canManage={canWrite(ctx, "pipelines.manage")} />;
+    const canManage = canWrite(ctx, "pipelines.manage");
+    const [pipelines, access] = await Promise.all([
+      getAllPipelines(orgId),
+      canManage ? readStageAccess(orgId) : Promise.resolve(null),
+    ]);
+    body = <PipelineEditor pipelines={pipelines} canManage={canManage} access={access} />;
   } else if (key === "leads") {
     const [statuses, sources, tags] = await Promise.all([
       getLeadStatuses(orgId),
@@ -213,6 +284,9 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           sources={sources}
           canManage={canWrite(ctx, "settings.manage")}
         />
+        <LeadReasonSettings ctx={ctx} />
+        <LeadScoreSettings ctx={ctx} />
+        <LeadOwnerCapacitySettings ctx={ctx} />
         {hasModule(ctx, "customization") ? (
           <Card>
             <CardHeader title={t("tags")} />
@@ -224,32 +298,39 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   } else if (key === "custom-fields") {
     const { data: fields } = await supabase
       .from("custom_field_definitions")
-      .select("*")
+      .select("id, entity, key, label, field_type, is_required, is_active")
       .eq("organization_id", orgId)
       .order("entity")
       .order("sort_order");
     const tf = await getTranslations("customFields");
+    const names = await getTranslations("accessNames");
     async function create(values: Record<string, unknown>) {
       "use server";
       return saveCustomField(values);
     }
     body = (
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card>
           <ul className="divide-y divide-border">
             {(fields ?? []).length === 0 ? <li className="px-5 py-10 text-center text-sm text-muted">—</li> : null}
             {(fields ?? []).map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-5 py-3">
-                <Badge>{f.entity}</Badge>
+                <Badge>{entityName(names, f.entity)}</Badge>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
                     {f.label} {f.is_required ? <span className="text-danger">*</span> : null}
                   </p>
                   <p className="font-mono text-xs text-muted">
-                    {f.key} · {f.field_type}
+                    {f.key} ·{" "}
+                    {tf.has(`types.${f.field_type}`) ? tf(`types.${f.field_type}` as "types.text") : f.field_type}
                   </p>
                 </div>
-                <CustomFieldToggle id={f.id} active={f.is_active} disabled={!canWrite(ctx, "customization.manage")} />
+                <CustomFieldToggle
+                  id={f.id}
+                  name={f.label}
+                  active={f.is_active}
+                  disabled={!canWrite(ctx, "customization.manage")}
+                />
               </li>
             ))}
           </ul>
@@ -266,29 +347,34 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
                     label: tf("entity"),
                     type: "select",
                     required: true,
-                    options: ["lead", "contact", "company", "deal", "product"].map((e) => ({ value: e, label: e })),
+                    options: ["lead", "contact", "company", "deal", "product"].map((e) => ({
+                      value: e,
+                      label: entityName(names, e),
+                    })),
                   },
                   {
                     name: "field_type",
                     label: tf("fieldType"),
                     type: "select",
                     required: true,
-                    options: [
-                      "text",
-                      "textarea",
-                      "number",
-                      "currency",
-                      "date",
-                      "boolean",
-                      "select",
-                      "email",
-                      "phone",
-                      "url",
-                    ].map((e) => ({ value: e, label: e })),
+                    options: (
+                      [
+                        "text",
+                        "textarea",
+                        "number",
+                        "currency",
+                        "date",
+                        "boolean",
+                        "select",
+                        "email",
+                        "phone",
+                        "url",
+                      ] as const
+                    ).map((e) => ({ value: e, label: tf(`types.${e}`) })),
                   },
                   { name: "label", label: tf("label"), required: true },
                   { name: "label_ar", label: tf("labelAr") },
-                  { name: "key", label: tf("key"), required: true, hint: "e.g. property_type" },
+                  { name: "key", label: tf("key"), required: true, hint: tf("keyHint") },
                   { name: "options", label: tf("options"), showWhen: { field: "field_type", in: ["select"] } },
                   { name: "is_required", label: tf("isRequired"), type: "checkbox", span: 2 },
                 ],
@@ -301,24 +387,56 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         ) : null}
       </div>
     );
+  } else if (key === "record-layouts") {
+    const query = await searchParams;
+    body = <RecordLayoutSettings ctx={ctx} locale={locale} entity={first(query.entity)} role={first(query.role)} />;
   } else if (key === "subscription") {
     const sub = ctx.subscription;
-    const [{ data: invoices }, { data: history }] = await Promise.all([
+    const billing = await getTranslations("workspaceInvoices");
+    const planCopy = await getTranslations("workspaceSubscriptionDetails");
+    const historyPage = subscriptionHistoryPage(await searchParams);
+    const cycle = workspaceBillingCycle(sub?.billing_cycle);
+    const [{ data: invoices }, historyResult] = await Promise.all([
       supabase
         .from("billing_invoices")
         .select("id, invoice_number, status, total, balance_due, currency, due_date")
         .eq("organization_id", orgId)
+        .neq("status", "draft")
+        .not("issued_at", "is", null)
         .order("issue_date", { ascending: false })
         .limit(20),
       supabase
         .from("subscription_history")
-        .select("event, to_status, created_at")
+        .select("id,event,to_status,created_at", { count: "exact" })
         .eq("organization_id", orgId)
         .order("created_at", { ascending: false })
-        .limit(20),
+        .order("id", { ascending: false })
+        .range(historyPage.from, historyPage.to),
     ]);
     body = (
       <div className="grid gap-4 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <WorkspaceSeatSummary orgId={orgId} locale={locale} scope="workspace" />
+        </div>
+        <div className="lg:col-span-2">
+          <WorkspaceLicenseRequestPanel
+            target={orgId}
+            locale={locale}
+            scope="workspace"
+            canManage={canWrite(ctx, "settings.manage")}
+          />
+        </div>
+        {ctx.role.is_superuser && sub ? (
+          <div className="lg:col-span-2">
+            <WorkspaceRestrictedSeatSummary orgId={orgId} locale={locale} timezone={tz} />
+            <RestrictedCapacityInquiryPanel
+              organization={orgId}
+              locale={locale}
+              canManage={canWrite(ctx, "settings.manage")}
+            />
+            <PackageChangePanel organization={orgId} locale={locale} canManage={canWrite(ctx, "settings.manage")} />
+          </div>
+        ) : null}
         <Card>
           <CardHeader title={t("planDetails")} />
           <CardBody>
@@ -333,46 +451,49 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
                     "—"
                   ),
                 },
+                { label: planCopy("cycle"), value: cycle ? planCopy(cycle) : planCopy("unavailable") },
                 { label: t("renewal"), value: formatDate(sub?.current_period_end, locale, tz) },
                 { label: t("trialEnds"), value: formatDate(sub?.trial_ends_at, locale, tz) },
+                { label: planCopy("graceEnds"), value: formatDate(sub?.grace_ends_at, locale, tz) },
                 {
                   label: ta("userLimit"),
                   value: sub?.user_limit ? `${sub.seats_used} / ${sub.user_limit}` : String(sub?.seats_used ?? "—"),
                 },
-                {
-                  label: t("storageUsed"),
-                  value: `${formatBytes(ctx.organization.storage_used_bytes)}${sub?.storage_limit_mb ? ` / ${formatBytes(sub.storage_limit_mb * 1024 * 1024)}` : ""}`,
-                },
               ]}
             />
+            <WorkspaceStorageQuota ctx={ctx} locale={locale} />
           </CardBody>
         </Card>
-        <Card>
-          <CardHeader title={ta("history")} />
-          <ul className="divide-y divide-border">
-            {(history ?? []).map((h, i) => (
-              <li key={i} className="flex justify-between px-5 py-2 text-sm">
-                <span>{h.event.replace(/_/g, " ")}</span>
-                <span className="text-xs text-muted">{formatDateTime(h.created_at, locale, tz)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <WorkspaceSubscriptionHistory
+          raw={historyResult.error ? null : { total: historyResult.count, rows: historyResult.data }}
+          page={historyPage.page}
+          baseHref="/app/settings/subscription"
+          locale={locale}
+          timezone={tz}
+        />
         <Card className="lg:col-span-2">
-          <CardHeader title={ta("invoiceStatus.issued")} />
+          <CardHeader
+            title={billing("title")}
+            actions={
+              <Link href="/app/billing" className={buttonClass("outline", "sm")}>
+                {billing("viewAll")}
+              </Link>
+            }
+          />
           <ul className="divide-y divide-border">
             {(invoices ?? []).length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted">—</li> : null}
             {(invoices ?? []).map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
                 <span className="font-mono text-xs">{i.invoice_number}</span>
                 <StatusBadge status={i.status} label={ta(`invoiceStatus.${i.status}` as "invoiceStatus.paid")} />
-                <span className="tabular">
-                  {i.currency} {Number(i.total).toFixed(2)}
-                </span>
+                <span className="tabular">{formatCurrency(i.total, i.currency, locale)}</span>
                 <span className="text-xs text-muted">
                   {ta("dueDate")} {formatDate(i.due_date, locale)}
                 </span>
-                <a className="text-xs text-primary hover:underline" href={`/api/invoices/${i.id}/pdf`}>
+                <a
+                  className="text-xs text-primary hover:underline"
+                  href={`/api/invoices/${i.id}/pdf?workspace=1&locale=${locale}`}
+                >
                   PDF
                 </a>
               </li>
@@ -382,20 +503,32 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
       </div>
     );
   } else if (key === "support-access") {
-    const [{ data: grants }, names] = await Promise.all([
+    const history = supportGrantHistoryCopy(locale);
+    const cutoff = new Date().toISOString();
+    const [{ data: grants, error: grantsError }, names] = await Promise.all([
       supabase
         .from("support_access_grants")
         .select("id, reason, module_scope, duration_hours, status, expires_at, created_at, requested_by")
         .eq("organization_id", orgId)
+        .or("status.eq.pending,and(status.eq.approved,expires_at.gt." + cutoff + ")")
         .order("created_at", { ascending: false }),
       memberNameMap(orgId),
     ]);
     body = (
       <div className="space-y-4">
         <Alert>{t("supportAccessIntro")}</Alert>
+        <Link href="/app/security/support-history" className={buttonClass("outline", "sm")}>
+          {history.title}
+        </Link>
         <Card>
           <ul className="divide-y divide-border">
-            {(grants ?? []).length === 0 ? <li className="px-5 py-10 text-center text-sm text-muted">—</li> : null}
+            {grantsError ? (
+              <li role="alert" className="px-5 py-4 text-sm text-muted">
+                {history.error}
+              </li>
+            ) : (grants ?? []).length === 0 ? (
+              <li className="px-5 py-10 text-center text-sm text-muted">{history.currentEmpty}</li>
+            ) : null}
             {(grants ?? []).map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
@@ -407,7 +540,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
                     {g.expires_at ? ` · ${t("expiresAt")} ${formatDateTime(g.expires_at, locale, tz)}` : ""}
                   </p>
                 </div>
-                <StatusBadge status={g.status} label={g.status} />
+                <StatusBadge
+                  status={g.status}
+                  label={g.status === "approved" ? history.status.approved : history.status.pending}
+                />
                 {writable ? <SupportGrantActions id={g.id} status={g.status} /> : null}
               </li>
             ))}
@@ -415,73 +551,32 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         </Card>
       </div>
     );
+  } else if (key === "integrations") {
+    body = <IntegrationDirectory ctx={ctx} locale={locale} />;
   } else if (key === "audit") {
-    const [{ data: logs }, names] = await Promise.all([
-      supabase
-        .from("audit_logs")
-        .select("id, action, entity_type, summary, actor_id, actor_type, created_at, changes")
-        .eq("organization_id", orgId)
-        .eq("scope", "organization")
-        .order("created_at", { ascending: false })
-        .limit(150),
-      memberNameMap(orgId),
-    ]);
+    const auditParams = await searchParams;
+    const signIns = auditParams.view === "sign-ins" && canSeeEmployeeSignIns(ctx);
+    const signInCopy = await getTranslations("employeeSignIns");
     body = (
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-muted/60 text-xs text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {tc("date")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {ta("actor")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {ta("action")}
-                </th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">
-                  {ta("changes")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {(logs ?? []).map((l) => (
-                <tr key={l.id}>
-                  <td className="px-4 py-2 whitespace-nowrap text-muted">{formatDateTime(l.created_at, locale, tz)}</td>
-                  <td className="px-4 py-2">{l.actor_id ? (names.get(l.actor_id) ?? l.actor_type) : tc("system")}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{l.action}</td>
-                  <td className="max-w-md truncate px-4 py-2 text-xs text-muted">
-                    {l.summary ?? (l.changes ? Object.keys(l.changes as object).join(", ") : "")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <div className="min-w-0 space-y-4">
+        {canSeeEmployeeSignIns(ctx) ? (
+          <LinkTabs
+            active={signIns ? "sign-ins" : "changes"}
+            tabs={[
+              { key: "changes", label: signInCopy("changes"), href: "/app/settings/audit" },
+              { key: "sign-ins", label: signInCopy("title"), href: "/app/settings/audit?view=sign-ins" },
+            ]}
+          />
+        ) : null}
+        {signIns ? (
+          <EmployeeSignIns ctx={ctx} locale={locale} params={auditParams} />
+        ) : (
+          <WorkspaceAuditViewer ctx={ctx} locale={locale} params={auditParams} />
+        )}
+      </div>
     );
   } else if (key === "data") {
-    const exports = [
-      ["leads", "leads.export"],
-      ["contacts", "contacts.export"],
-      ["companies", "companies.export"],
-      ["deals", "deals.export"],
-      ["products", "products.export"],
-    ].filter(([, p]) => can(ctx, p!));
-    body = (
-      <Card>
-        <CardHeader title={t("exportData")} description={t("exportDataHint")} />
-        <CardBody className="flex flex-wrap gap-2">
-          {exports.map(([entity]) => (
-            <a key={entity} href={`/api/export/${entity}`} className={buttonClass("outline")}>
-              {entity} · CSV
-            </a>
-          ))}
-        </CardBody>
-      </Card>
-    );
+    body = <WorkspaceDataManagement ctx={ctx} locale={locale} />;
   }
 
   return (
@@ -512,8 +607,57 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
             </Link>
           ))}
         </nav>
-        <div className="min-w-0">{body}</div>
+        <div className="min-w-0 space-y-5">
+          {body}
+          <nav aria-labelledby="related-settings" className="rounded-xl border border-border bg-surface p-4">
+            <h2 id="related-settings" className="mb-3 text-sm font-semibold">
+              {related("title")}
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {relatedSettings(ctx).map((href) => {
+                const name = href.slice("/app/".length) as "security";
+                return (
+                  <li key={href} className="text-sm">
+                    <Link href={href} className="font-medium text-primary hover:underline">
+                      {related(`${name}.title`)}
+                    </Link>
+                    <p className="text-xs text-muted">{related(`${name}.body`)}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
       </div>
     </>
   );
+}
+
+async function DiscountApprovalSection({ organizationId, writable }: { organizationId: string; writable: boolean }) {
+  const { data, error } = await (
+    await createClient()
+  ).rpc("workspace_discount_approval_threshold", { p_org: organizationId });
+  if (error || !data || typeof data !== "object" || !("threshold" in data)) return null;
+  const threshold = typeof data.threshold === "string" ? data.threshold : null;
+  return <DiscountApprovalSettings threshold={threshold} writable={writable} />;
+}
+
+async function QuotationNumberSection({ organizationId, writable }: { organizationId: string; writable: boolean }) {
+  const { data, error } = await (
+    await createClient()
+  ).rpc("workspace_quotation_numbering", { p_org: organizationId, p_operation: "read" });
+  const numbering = quotationNumbering.safeParse(error ? null : data);
+  return numbering.success ? (
+    <QuotationNumberSettings key={JSON.stringify(numbering.data)} value={numbering.data} writable={writable} />
+  ) : null;
+}
+
+async function QuoteTermsSettingsSection({ organizationId, writable }: { organizationId: string; writable: boolean }) {
+  const { data, error } = await (
+    await createClient()
+  ).rpc("workspace_quote_terms_templates", { p_org: organizationId });
+  const templates = quoteTermsTemplate.array().max(10).safeParse(data);
+  return !error && templates.success ? (
+    <QuoteTermsTemplateSettings templates={templates.data} writable={writable} />
+  ) : null;
 }
