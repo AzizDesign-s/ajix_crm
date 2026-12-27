@@ -435,3 +435,11 @@ Not covered: Manager and team totals in the pipeline figures, a company logo in 
 Passed: 1,025 unit tests, 192 database tests on a fresh database with all 366 migration files (263 tests that need their own disposable database were skipped here and run in CI), types, lint, formatting of project files and translations (5,953 keys); production build. No database change was made. Leads, deals, quotations, directory, marketing, team, security, settings, import, targets and custom fields were repeated.
 
 Ledger: 780 implemented of 882 (88.4%): 780 partly tested signed in, 0 not run; 102 gaps.
+
+### GitHub checks repaired (27 December)
+
+The first run on `main` stopped at one of 192 database tests. The test took any sample lead and could pick a converted one, which the database correctly refuses for a new lead. It now always takes an open lead. No application code changed.
+
+The quotation finance, directory restore and lead merge tests were always skipped on GitHub because they accepted only one local port. They now run there too, still only against their own disposable databases. The restore test linked a contact to an already deleted lead; it now deletes the lead afterwards.
+
+Rehearsed locally in the same order as GitHub: translations, types, lint, 1,025 unit tests, migration checks, 192 database tests, all disposable-database groups, production build and 28 signed-out smoke tests (38 that need an account are skipped).

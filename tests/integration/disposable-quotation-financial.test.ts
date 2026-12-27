@@ -5,7 +5,7 @@ const target = TEST_DATABASE_URL ? new URL(TEST_DATABASE_URL) : null;
 const enabled =
   process.env.AJIX_DISPOSABLE_QUOTATION_FINANCE === "1" &&
   target?.hostname === "127.0.0.1" &&
-  target.port === "55439" &&
+  (target.port === "55439" || process.env.GITHUB_ACTIONS === "true") &&
   target.pathname === "/ajix_quotation_financial_v2_qa" &&
   !target.search;
 afterAll(closePool);

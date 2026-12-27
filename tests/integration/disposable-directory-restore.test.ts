@@ -5,7 +5,7 @@ const target = TEST_DATABASE_URL ? new URL(TEST_DATABASE_URL) : null;
 const enabled =
   process.env.AJIX_DISPOSABLE_DIRECTORY_RESTORE === "1" &&
   target?.hostname === "127.0.0.1" &&
-  target.port === "55439" &&
+  (target.port === "55439" || process.env.GITHUB_ACTIONS === "true") &&
   ["/ajix_directory_restore_v2_qa", "/ajix_company_archive_20261223_qa"].includes(target.pathname) &&
   !target.search;
 afterAll(closePool);
@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("soft-deleted workspace directories", () => {
           assign(key, result.rows[0]?.id);
         }
         const source = await db.query(
-          "insert into public.leads(organization_id,first_name,owner_id,deleted_at) values($1,'Synthetic provenance',$2,now()) returning id",
+          "insert into public.leads(organization_id,first_name,owner_id) values($1,'Synthetic provenance',$2) returning id",
           [org, sara],
         );
         assign("source", source.rows[0]?.id);
@@ -45,7 +45,8 @@ describe.skipIf(!enabled)("soft-deleted workspace directories", () => {
           [org, sara, ids.company, ids.source],
         );
         assign("contact", contact.rows[0]?.id);
-        // The historical contact link was formed while the company was active.
+        // Both links were formed while the lead and the company were active.
+        await db.query("update public.leads set deleted_at=now() where id=$1", [ids.source]);
         await db.query("update public.companies set deleted_at=now() where id=$1", [ids.company]);
       },
       { email: "sara@falcon.dev" },

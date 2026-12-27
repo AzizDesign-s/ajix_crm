@@ -16,7 +16,8 @@ describe.skipIf(!url || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostna
         async (db) => {
           const row = (
             await db.query(
-              "select id,status_id from public.leads where organization_id=$1 and owner_id=$2 and deleted_at is null limit 1",
+              // The seed also converts leads, and a converted status is refused for a new lead.
+              "select l.id,l.status_id from public.leads l join public.lead_statuses s on s.id=l.status_id where l.organization_id=$1 and l.owner_id=$2 and l.deleted_at is null and s.is_active and s.category<>'converted' order by l.created_at,l.id limit 1",
               [org, actor],
             )
           ).rows[0]!;
