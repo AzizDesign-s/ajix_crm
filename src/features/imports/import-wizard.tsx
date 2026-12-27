@@ -228,7 +228,7 @@ export function ImportWizard({
                     </td>
                     <td className="px-4 py-2">
                       <select
-                        className="h-8 w-52 rounded-md border border-border-strong bg-surface px-2 text-sm"
+                        className="h-8 w-52 rounded-md border border-field bg-surface px-2 text-sm"
                         value={mapping[h] ?? ""}
                         onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))}
                         aria-label={`${t("field")}: ${h}`}

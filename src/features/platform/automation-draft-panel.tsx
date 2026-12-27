@@ -31,7 +31,7 @@ export async function AutomationDraftPanel({ locale, status }: { locale: string;
               </label>
               <label className="grid gap-1 text-sm">
                 {t("Deadline window", "المدة قبل الموعد")}
-                <select name="days" className="rounded border border-border bg-surface p-2">
+                <select name="days" className="rounded border border-field bg-surface p-2">
                   <option value="7">{t("7 days", "٧ أيام")}</option>
                   <option value="30">{t("30 days", "٣٠ يومًا")}</option>
                 </select>

@@ -1,0 +1,52 @@
+/*
+ * Primitive scales. Only semantic.css may read these; components use semantic tokens.
+ * Navy and gold are the AJIX brand hues, blue comes from the logo.
+ */
+:root {
+  --navy-1000: #000614;
+  --navy-950: #040a1a;
+  --navy-900: #0a1428;
+  --navy-850: #101c34;
+  --navy-800: #17253f;
+  --navy-700: #1f2f4c;
+  --navy-600: #2d4166;
+  --navy-500: #5a6d8e;
+
+  --gold-50: #fff8e6;
+  --gold-100: #fff4d6;
+  --gold-300: #f6d469;
+  --gold-400: #f2c93d;
+  --gold-450: #ebb811;
+  --gold-500: #e3b022;
+  --gold-600: #cf9c12;
+  --gold-700: #8f6a08;
+  --gold-800: #765507;
+  --gold-900: #604402;
+
+  --blue-50: #ebf2fe;
+  --blue-300: #7db2ff;
+  --blue-600: #2563eb;
+  --blue-700: #1d55b5;
+  --blue-800: #193fa2;
+  --blue-900: #132a67;
+  --cyan-500: #0ea5e9;
+
+  --slate-0: #ffffff;
+  --slate-25: #f9fafc;
+  --slate-50: #f5f7fa;
+  --slate-100: #eef1f6;
+  --slate-200: #e1e6ee;
+  --slate-300: #cbd3df;
+  --slate-400: #8794a8;
+  --slate-500: #5b6980;
+  --slate-600: #526179;
+  --slate-900: #101828;
+
+  --green-50: #e9f9f1;
+  --green-700: #067647;
+  --amber-50: #fff6e6;
+  --amber-700: #a3490a;
+  --red-50: #fef1f0;
+  --red-600: #c42b1c;
+  --red-700: #b42318;
+}

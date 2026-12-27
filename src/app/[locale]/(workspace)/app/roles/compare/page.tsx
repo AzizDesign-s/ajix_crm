@@ -1,4 +1,4 @@
-import { GitCompareArrows } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,6 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const savedRole = z.object({
   id: z.uuid(),
@@ -126,8 +125,7 @@ export default async function WorkspaceRoleComparison({
   );
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<GitCompareArrows />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

@@ -41,7 +41,6 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ lo
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
-        kind="companies"
         mode="form"
         title={t("edit")}
         breadcrumbs={[

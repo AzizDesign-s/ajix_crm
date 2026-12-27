@@ -49,7 +49,7 @@ export default async function AnalyticsSchedulePreview({
               {ar ? "التكرار" : "Frequency"}
               <select
                 name="frequency"
-                className="h-10 rounded-md border border-border bg-surface px-3"
+                className="h-10 rounded-md border border-field bg-surface px-3"
                 defaultValue={plan?.frequency ?? "daily"}
               >
                 <option value="daily">{ar ? "يوميًا" : "Daily"}</option>

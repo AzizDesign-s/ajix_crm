@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Sheet } from "@/components/ui/overlay";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
-import { OptimusCommercialHeader, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
+import { OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { SupportAccessRequestForm } from "@/features/platform/components";
 import { RevokeGrantButton, TicketControls } from "@/features/support/components";
 import { deskCopy } from "@/features/support/desk-copy";
@@ -82,7 +82,7 @@ export default async function SupportDeskPage({
   const ticketId = first(sp.ticket);
   const tab = first(sp.tab) === "access" ? "access" : "tickets";
   const supabase = await createClient();
-  const header = <OptimusCommercialHeader list area="support" title={tn("supportDesk")} description={ui.description} />;
+  const header = <PageHeader title={tn("supportDesk")} description={ui.description} />;
   const goBack = (href: string, label = copy.back) => (
     <Link href={href} className={buttonClass("outline")}>
       {label}

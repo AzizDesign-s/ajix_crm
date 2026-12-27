@@ -122,7 +122,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <WorkspaceDirectoryFrame
-        kind="products"
         mode="list"
         title={t("title")}
         actions={
@@ -140,7 +139,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Link>
             ) : null}
             {canWrite(ctx, "products.create") ? (
-              <Link href="/app/products/new" className={buttonClass("gradient")}>
+              <Link href="/app/products/new" className={buttonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -175,7 +174,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             bulkActions={bulk}
             timezone={ctx.organization.timezone}
             filterGroups={conditions.filterGroups}
-            toolbarExtra={<RecordRulesFilter {...conditions.panel} />}
+            moreFilters={<RecordRulesFilter {...conditions.panel} />}
             exportHref={rules.ok && can(ctx, "products.export") ? "/api/export/products" : undefined}
             filters={[
               {

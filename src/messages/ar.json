@@ -903,7 +903,8 @@
     "empty": "لا توجد أنشطة.",
     "more": "عرض أول {limit} نشاطًا. افتح الأنشطة للاطلاع على الباقي.",
     "recentAssignments": "أُسندت إليك من شخص آخر (آخر 7 أيام)",
-    "recentLatest": "عرض أحدث {limit}."
+    "recentLatest": "عرض أحدث {limit}.",
+    "upcoming": "القادم"
   },
   "common": {
     "tablePinColumn": "تثبيت {column} في نهاية الجدول",
@@ -1074,7 +1075,11 @@
     "limitLengthBetween": "من {min} إلى {max} حرفًا",
     "limitLengthMin": "{min} أحرف على الأقل",
     "limitLengthMax": "{max} حرفًا على الأكثر",
-    "clearSearch": "مسح البحث"
+    "clearSearch": "مسح البحث",
+    "moreFilters": "المزيد من عوامل التصفية",
+    "dismiss": "إخفاء",
+    "readMore": "اقرأ المزيد",
+    "exportMenu": "تصدير"
   },
   "priority": {
     "low": "منخفضة",
@@ -2981,7 +2986,12 @@
     "resendDone": "تمت إعادة إرسال الدعوة",
     "resendLink": "رابط الدعوة الجديد",
     "resendNotEmailed": "لم يُرسل أي بريد إلكتروني. انسخ هذا الرابط الآن وشاركه بأمان؛ لن يظهر مرة أخرى.",
-    "resendCopyFailed": "تعذّر النسخ تلقائيًا. حدّد الرابط وانسخه."
+    "resendCopyFailed": "تعذّر النسخ تلقائيًا. حدّد الرابط وانسخه.",
+    "inviteDescription": "سيتلقون رابطًا ويختارون كلمة المرور بأنفسهم عند القبول.",
+    "sendInvitation": "إرسال الدعوة",
+    "inviteRoleHint": "يحدد ما يمكنهم رؤيته وتغييره.",
+    "inviteTeamHint": "يمكنك تغييره لاحقًا.",
+    "moreInvites": "دعوات أخرى"
   },
   "workspaceEffectiveRole": {
     "mfaRequired": "يتطلب تحققًا بخطوتين",
@@ -3061,7 +3071,11 @@
     "fieldRead": "قراءة فقط",
     "fieldEdit": "قابل للتعديل",
     "delegationNote": "يمكنك منح الصلاحيات التي تملكها فقط، ضمن نطاقك أو أقل.",
-    "members": "{count} أعضاء"
+    "members": "{count} أعضاء",
+    "findPermission": "ابحث عن صلاحية",
+    "noMatchingPermissions": "لا توجد صلاحيات تطابق بحثك.",
+    "grantedCount": "{granted} من {total} ممنوحة",
+    "allowed": "مسموح"
   },
   "workspaceBusinessProfile": {
     "title": "الملف التجاري والقانوني",
@@ -3139,7 +3153,15 @@
       "qualified": "مؤهل",
       "unqualified": "غير مؤهل"
     },
-    "color": "اللون"
+    "color": "اللون",
+    "groups": {
+      "workspace": "مساحة العمل",
+      "sales": "إعداد المبيعات",
+      "records": "السجلات",
+      "data": "الوصول والبيانات"
+    },
+    "onThisPage": "في هذه الصفحة",
+    "ownership": "الملكية والسجل"
   },
   "customFields": {
     "title": "الحقول المخصصة",

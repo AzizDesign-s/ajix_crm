@@ -449,3 +449,7 @@ Not covered: Manager and team totals in the pipeline figures, a company logo in 
 Passed: 1,025 unit tests, 192 database tests on a fresh database with all 366 migration files (263 tests that need their own disposable database were skipped here and run in CI), types, lint, formatting of project files and translations (5,953 keys); production build. No database change was made. Leads, deals, quotations, directory, marketing, team, security, settings, import, targets and custom fields were repeated.
 
 Ledger: 780 implemented of 882 (88.4%): 780 partly tested signed in, 0 not run; 102 gaps.
+
+### Interface redesign, first checkpoint (27 December, branch `ui-update`)
+
+One shared design system and ten redesigned reference screens are ready for the owner's review. The other 123 pages use the shared parts but have not been redesigned. No feature status and no ledger entry changed: 780 of 882 implemented, 102 gaps. See `docs/ui-v3/`.

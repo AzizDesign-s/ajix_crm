@@ -1,4 +1,4 @@
-import { ClipboardList } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody } from "@/components/ui/card";
@@ -8,7 +8,6 @@ import { TaskChecklist } from "@/features/activities/task-checklist";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../../workspace-admin-header";
 
 const response = z.object({
   editable: z.boolean(),
@@ -27,8 +26,7 @@ export default async function TaskChecklistPage({ params }: { params: Promise<{ 
   const data = response.safeParse(result?.error ? null : result?.data);
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<ClipboardList />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

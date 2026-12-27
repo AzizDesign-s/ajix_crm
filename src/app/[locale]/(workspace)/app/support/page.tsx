@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { BookOpen } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -10,7 +11,6 @@ import {
   ticketCategories,
   ticketPriorities,
 } from "@/features/support/workspace-ticket-list-model";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
 import { StatusBadge } from "@/components/ui/badge";
@@ -53,9 +53,7 @@ export default async function SupportPage({
   if (ticketId && /^[0-9a-f-]{36}$/.test(ticketId)) {
     return (
       <>
-        <OptimusCommercialHeader
-          list
-          area="support"
+        <PageHeader
           title={t("title")}
           breadcrumbs={[{ label: t("title"), href: listHref }, { label: t("ticketNumber") }]}
         />
@@ -95,9 +93,7 @@ export default async function SupportPage({
   }
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="support"
+      <PageHeader
         title={t("title")}
         actions={
           <Link href="/app/help" className={buttonClass("outline", "sm")}>

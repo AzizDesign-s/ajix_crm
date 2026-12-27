@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { OperationsInspectionSheet } from "@/features/platform/operations-inspection-sheet";
@@ -6,7 +7,6 @@ import { AdminListPagination, AdminListToolbar } from "@/components/platform/adm
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { auditActorTypes, auditQuery, auditResultSchema, auditScopes } from "@/features/platform/audit-view-model";
@@ -82,9 +82,7 @@ export default async function AuditPage({
   );
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="audit"
+      <PageHeader
         title={t("audit")}
         description={c.intro}
         actions={

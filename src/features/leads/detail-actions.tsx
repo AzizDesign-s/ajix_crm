@@ -135,17 +135,17 @@ export function LeadActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {canConvert && !converted && !archived ? (
-        <Button onClick={() => setOpen(true)}>
-          <ArrowRightLeft />
-          {t("convert")}
-        </Button>
-      ) : null}
       {canEdit && !archived ? (
         <Link href={`/app/leads/${leadId}/edit`} className={buttonClass("outline")}>
           <Pencil />
           {tc("edit")}
         </Link>
+      ) : null}
+      {canConvert && !converted && !archived ? (
+        <Button onClick={() => setOpen(true)}>
+          <ArrowRightLeft />
+          {t("convert")}
+        </Button>
       ) : null}
       {canDelete ? (
         <DropdownMenu

@@ -1,47 +1,9 @@
 import type { ReactNode } from "react";
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Building2,
-  CalendarPlus,
-  CreditCard,
-  Database,
-  Headset,
-  Layers3,
-  Megaphone,
-  Receipt,
-  Tags,
-  ListChecks,
-  ShieldCheck,
-  Search,
-  Settings2,
-  type LucideIcon,
-} from "lucide-react";
-import { Breadcrumb, type Crumb } from "@/components/ui/page-header";
+import { Activity, CalendarPlus, Layers3, type LucideIcon } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 import skin from "./optimus-commercial.module.css";
 import { sparklinePoints } from "./list-kpi-chart";
-
-import { Plug } from "lucide-react";
-
-const icons = {
-  usage: Database,
-  analytics: BarChart3,
-  search: Search,
-  settings: Settings2,
-  help: BookOpen,
-  audit: ListChecks,
-  security: ShieldCheck,
-  integrations: Plug,
-  announcements: Megaphone,
-  subscriptions: CreditCard,
-  packages: Tags,
-  modules: Layers3,
-  billing: Receipt,
-  organizations: Building2,
-  support: Headset,
-};
 
 type ListMetric = {
   label: string;
@@ -88,39 +50,30 @@ export function OptimusListMetrics({
           ? "الاشتراكات الجديدة خلال 7 أيام، من الأقدم إلى الأحدث"
           : "New subscriptions over 7 days, oldest to newest";
         return (
-          <div className={skin.metric + " " + skin.listMetric} key={label}>
+          <div className={skin.metric} key={label}>
             <dt>
-              <span aria-hidden="true" className={skin.metricIcon}>
-                <Icon />
-              </span>
+              <Icon aria-hidden />
               {label}
             </dt>
             <dd>{typeof value === "number" ? number.format(value) : (value ?? "—")}</dd>
             {caption ? <dd className={skin.metricCaption}>{caption}</dd> : null}
-            <dd className={skin.metricGraphic}>
-              {points && trend ? (
-                <>
-                  <svg
-                    className={skin.metricSparkline}
-                    viewBox="0 0 160 32"
-                    preserveAspectRatio="none"
-                    role="img"
-                    aria-label={trendLabel + ": " + trend.map((n) => number.format(n)).join(", ")}
-                  >
-                    <polygon points={"0,32 " + points + " 160,32"} />
-                    <polyline points={points} vectorEffect="non-scaling-stroke" />
-                  </svg>
-                  <span>{ar ? "جديد خلال 7 أيام" : "New in the last 7 days"}</span>
-                </>
-              ) : share !== null ? (
-                <>
-                  <div className={skin.metricTrack} aria-hidden="true">
-                    <div style={{ width: share * 100 + "%" }} />
-                  </div>
-                  <span>{shareLabel}</span>
-                </>
-              ) : null}
-            </dd>
+            {points && trend ? (
+              <dd className={skin.metricCaption}>
+                <svg
+                  className={skin.metricSparkline}
+                  viewBox="0 0 160 32"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label={trendLabel + ": " + trend.map((n) => number.format(n)).join(", ")}
+                >
+                  <polygon points={"0,32 " + points + " 160,32"} />
+                  <polyline points={points} vectorEffect="non-scaling-stroke" />
+                </svg>
+                {ar ? "جديد خلال 7 أيام" : "New in the last 7 days"}
+              </dd>
+            ) : share !== null && i > 0 ? (
+              <dd className={skin.metricCaption}>{shareLabel}</dd>
+            ) : null}
           </div>
         );
       })}
@@ -140,18 +93,16 @@ export function OptimusOverviewPanel({
   children?: ReactNode;
 }) {
   return (
-    <section className={skin.metric + " flex flex-col gap-4 sm:p-5"}>
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
       <div className="flex min-w-0 items-start gap-3">
-        <span aria-hidden="true" className={skin.metricIcon + " shrink-0"}>
-          <Icon />
-        </span>
+        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-subtle" />
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-          {description ? <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p> : null}
+          <h2 className="text-base font-semibold text-foreground">{title}</h2>
+          {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
         </div>
       </div>
       {children ? <div className="mt-auto flex flex-wrap items-center gap-3">{children}</div> : null}
-    </section>
+    </Card>
   );
 }
 
@@ -159,46 +110,6 @@ export const optimusMetricIcons = { total: Layers3, active: Activity, recent: Ca
 
 export function OptimusCommercialScreen({ children }: { children: ReactNode }) {
   return <div className={skin.screen}>{children}</div>;
-}
-
-export function OptimusCommercialHeader({
-  title,
-  description,
-  actions,
-  breadcrumbs,
-  meta,
-  area,
-  list = false,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  actions?: ReactNode;
-  breadcrumbs?: Crumb[];
-  meta?: ReactNode;
-  area: keyof typeof icons;
-  list?: boolean;
-}) {
-  const Icon = icons[area];
-  return (
-    <header className={list ? skin.listHeader : skin.header}>
-      {breadcrumbs?.length ? <Breadcrumb items={breadcrumbs} /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          {list ? null : (
-            <span aria-hidden className={skin.headerIcon}>
-              <Icon />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h1 className="text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-2xl">{title}</h1>
-            {description ? <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">{description}</p> : null}
-            {meta ? <div className="mt-2 flex flex-wrap gap-2">{meta}</div> : null}
-          </div>
-        </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-      </div>
-    </header>
-  );
 }
 
 export function OptimusCommercialDetail({ children }: { children: ReactNode }) {

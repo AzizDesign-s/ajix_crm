@@ -1,4 +1,4 @@
-import { UsersRound } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
@@ -13,7 +13,6 @@ import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { can, scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 export default async function WorkspaceRestrictedInvitationPage({ params }: { params: Promise<{ locale: string }> }) {
   const ctx = await requirePermission("team.manage", { write: true });
@@ -32,8 +31,7 @@ export default async function WorkspaceRestrictedInvitationPage({ params }: { pa
   const data = reply && !reply.error && parsed.success ? parsed.data : null;
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<UsersRound />}
+      <PageHeader
         title={t.title}
         description={t.intro}
         actions={

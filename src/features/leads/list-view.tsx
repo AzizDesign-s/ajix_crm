@@ -28,7 +28,7 @@ export function LeadListView(props: {
   emptyBody: string;
   emptyAction?: ReactNode;
   timezone: string;
-  toolbarExtra?: ReactNode;
+  moreFilters?: ReactNode;
   columnScope?: string;
   workspaceDefaults?: WorkspaceTableDefaults;
   quickEdit?: boolean;
@@ -78,6 +78,7 @@ export function LeadListView(props: {
           filterGroups={props.filterGroups}
           exportHref={props.exportHref}
           exportCount={props.total}
+          moreFilters={props.moreFilters}
         >
           {props.columnScope ? (
             <WorkspaceListSavedView
@@ -87,7 +88,6 @@ export function LeadListView(props: {
               direction={props.direction}
             />
           ) : null}
-          {props.toolbarExtra}
         </TableToolbar>
       }
     />

@@ -4,7 +4,7 @@ import { Check, ChevronDown, Minus } from "lucide-react";
 import { Checkbox as RCheckbox, Popover, RadioGroup as RRadioGroup, Switch as RSwitch } from "radix-ui";
 import { useId, type ComponentProps, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import { fieldClass } from "./input";
+import { fieldClass } from "./field-class";
 
 export function Checkbox({
   className,
@@ -17,12 +17,12 @@ export function Checkbox({
     <RCheckbox.Root
       id={props.id ?? id}
       className={cn(
-        "peer flex size-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface shadow-xs transition-colors disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary",
+        "peer flex size-4 shrink-0 items-center justify-center rounded border border-field bg-surface transition-colors hover:border-field-hover disabled:opacity-50 data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=indeterminate]:border-action data-[state=indeterminate]:bg-action",
         className,
       )}
       {...props}
     >
-      <RCheckbox.Indicator className="text-primary-foreground">
+      <RCheckbox.Indicator className="text-action-foreground">
         {props.checked === "indeterminate" ? (
           <Minus className="size-3" />
         ) : (
@@ -54,7 +54,7 @@ export function Switch({
     <RSwitch.Root
       id={props.id ?? id}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-border-strong transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary",
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-border-strong transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-success",
         className,
       )}
       {...props}
@@ -90,7 +90,7 @@ export function RadioGroup({
         >
           <RRadioGroup.Item
             value={o.value}
-            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface data-[state=checked]:border-primary"
+            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-field bg-surface data-[state=checked]:border-primary"
           >
             <RRadioGroup.Indicator className="size-2 rounded-full bg-primary" />
           </RRadioGroup.Item>
@@ -142,7 +142,7 @@ export function MultiSelect({
       <Popover.Trigger asChild>
         <button
           type="button"
-          className={cn(fieldClass, "flex h-auto min-h-9 items-center justify-between gap-2 py-1.5 text-start")}
+          className={cn(fieldClass, "flex h-auto min-h-10 items-center justify-between gap-2 py-1.5 text-start")}
           aria-label={label}
           id={id}
           ref={triggerRef}

@@ -3,7 +3,8 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { fieldClass, Input } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
+import { Input } from "@/components/ui/input";
 import { savePersonalSalesTarget } from "./personal-sales-target-action";
 
 export function PersonalSalesTargetForm({

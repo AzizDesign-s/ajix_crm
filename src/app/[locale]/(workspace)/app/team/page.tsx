@@ -1,10 +1,8 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { readMemberPhotos } from "@/features/team/member-photos";
 import { WorkspaceInvitationHistory } from "@/features/team/workspace-invitation-history";
-import { teamInsightsAccess } from "@/features/team/workspace-team-insights-model";
 import { WorkspaceUnitWorkload } from "@/features/team/workspace-unit-workload";
 import { WorkspaceEmployeeDirectoryExport } from "@/features/team/workspace-employee-directory-export";
-import { UsersRound } from "lucide-react";
-import { WorkspaceAdminHeader } from "../workspace-admin-header";
 import { getTranslations } from "next-intl/server";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -14,7 +12,9 @@ import { employeeDirectoryFilter, filterEmployeeDirectory } from "@/features/tea
 
 import { WorkspaceDepartments, type WorkspaceDepartment } from "@/features/team/workspace-departments";
 import { WorkspaceOffboardingPreview } from "@/features/team/workspace-offboarding-preview";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/overlay";
+import { SlidersHorizontal } from "lucide-react";
 import { first, type SearchParams } from "@/lib/list-params";
 import { getMembers } from "@/features/crm/lookups";
 import {
@@ -63,8 +63,7 @@ export default async function TeamPage({
   const canManage = canWrite(ctx, "team.manage");
   const canViewHierarchy = can(ctx, "team.manage") && (await getAccessSummary())?.aal === "aal2";
   const verifiedManager = canManage && canViewHierarchy;
-  const th = await getTranslations("workspaceReportingHierarchy");
-  const insightsCopy = await getTranslations("workspaceTeamInsights");
+  const tc = await getTranslations("common");
   const tb = await getTranslations("workspaceBulkInvitation");
   const te = await getTranslations("workspaceEmployeeDetail");
   const teamScope = scopeOf(ctx, "team.manage");
@@ -169,33 +168,27 @@ export default async function TeamPage({
     ? t("seats", { used: ctx.subscription.seats_used, limit: ctx.subscription.user_limit })
     : t("seatsUnlimited", { used: ctx.subscription?.seats_used ?? rows.length });
 
+  // Insights and the reporting hierarchy are tabs of this section; the header keeps the ways to add people.
+  const moreInvites = [
+    ...(canBulkInvite ? [{ label: tb("title"), href: `/${locale}/app/team/bulk-invitations` }] : []),
+    ...(canManage && ctx.role.is_superuser && teamScope === "all"
+      ? [
+          {
+            label: locale === "ar" ? "دعوات المستخدمين المحدودين والفوترة" : "Lite / Billing-only invitations",
+            href: `/${locale}/app/team/restricted-invitations`,
+          },
+        ]
+      : []),
+  ];
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<UsersRound />}
+      <PageHeader
         title={t("title")}
         description={seats}
         actions={
           <>
-            {teamInsightsAccess(ctx) ? (
-              <Link href="/app/team/insights" className={buttonClass("outline", "sm")}>
-                {insightsCopy("title")}
-              </Link>
-            ) : null}
-            {canViewHierarchy ? (
-              <Link href="/app/team/hierarchy" className={buttonClass("outline", "sm")}>
-                {th("title")}
-              </Link>
-            ) : null}
-            {canBulkInvite ? (
-              <Link href="/app/team/bulk-invitations" className={buttonClass("outline", "sm")}>
-                {tb("title")}
-              </Link>
-            ) : null}
-            {canManage && ctx.role.is_superuser && teamScope === "all" ? (
-              <Link href="/app/team/restricted-invitations" className={buttonClass("outline", "sm")}>
-                {locale === "ar" ? "دعوات المستخدمين المحدودين والفوترة" : "Lite / Billing-only invitations"}
-              </Link>
+            {moreInvites.length ? (
+              <DropdownMenu trigger={<Button variant="outline">{t("moreInvites")}</Button>} items={moreInvites} />
             ) : null}
             {can(ctx, "team.export") && (await getAccessSummary())?.aal === "aal2" ? (
               <WorkspaceEmployeeDirectoryExport />
@@ -210,103 +203,124 @@ export default async function TeamPage({
         <div className="min-w-0 space-y-5">
           <Card className="min-w-0 overflow-hidden">
             <CardHeader title={t("members")} />
-            <form method="get" className="grid gap-3 border-b border-border p-4 sm:grid-cols-2">
-              <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">
-                {t("directorySearch")}
-                <Input name="q" type="search" maxLength={100} defaultValue={search} />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("directoryStatus")}
-                <Select
-                  name="status"
-                  defaultValue={directory.status}
-                  placeholder={t("directoryAllStatuses")}
-                  options={[
-                    { value: "active", label: t("directoryActive") },
-                    { value: "deactivated", label: t("directoryInactive") },
-                    { value: "invited", label: t("directoryInvited") },
-                  ]}
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("team")}
-                <Select
-                  name="team"
-                  defaultValue={directory.team}
-                  placeholder={t("directoryAllTeams")}
-                  options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...directoryTeamOptions]}
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("role")}
-                <Select
-                  name="role"
-                  defaultValue={directory.role}
-                  placeholder={t("directoryAllRoles")}
-                  options={directoryRoleOptions}
-                />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {te("license")}
-                <Select
-                  name="license"
-                  defaultValue={directory.license}
-                  placeholder={t("directoryAllLicenses")}
-                  options={["full", "lite", "billing"].map((value) => ({ value, label: te("licenses." + value) }))}
-                />
-              </label>
-              {departmentFilterAvailable ? (
-                <label className="grid min-w-0 gap-1 text-sm">
-                  {t("directoryDepartment")}
-                  <Select
-                    name="department"
-                    defaultValue={directory.department}
-                    placeholder={t("directoryAllDepartments")}
-                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...departmentOptions]}
+            <form method="get" className="space-y-3 border-b border-border px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="min-w-48 flex-1 max-sm:basis-full">
+                  <span className="sr-only">{t("directorySearch")}</span>
+                  <Input
+                    name="q"
+                    type="search"
+                    placeholder={t("directorySearch")}
+                    maxLength={100}
+                    defaultValue={search}
                   />
                 </label>
-              ) : null}
-              {branchFilterAvailable ? (
-                <label className="grid min-w-0 gap-1 text-sm">
-                  {t("directoryBranch")}
+                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                  <span className="sr-only">{t("directoryStatus")}</span>
                   <Select
-                    name="branch"
-                    defaultValue={directory.branch}
-                    placeholder={t("directoryAllBranches")}
-                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...branchOptions]}
+                    name="status"
+                    defaultValue={directory.status}
+                    placeholder={t("directoryAllStatuses")}
+                    options={[
+                      { value: "active", label: t("directoryActive") },
+                      { value: "deactivated", label: t("directoryInactive") },
+                      { value: "invited", label: t("directoryInvited") },
+                    ]}
                   />
                 </label>
-              ) : null}
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("directoryView")}
-                <Select
-                  name="view"
-                  defaultValue={directory.view}
-                  options={[
-                    { value: "auto", label: t("directoryAuto") },
-                    { value: "cards", label: t("directoryCards") },
-                    { value: "table", label: t("directoryTable") },
-                  ]}
-                />
-              </label>
-              <div className="flex flex-wrap items-end gap-2">
-                <button type="submit" className={buttonClass("outline")}>
-                  {t("directoryApply")}
-                </button>
-                {search ||
-                directory.status ||
-                directory.team ||
-                directory.department ||
-                directory.branch ||
-                directory.role ||
-                directory.license ||
-                directory.view !== "auto" ? (
-                  <Link href="/app/team" className={buttonClass("ghost")}>
-                    {t("directoryReset")}
-                  </Link>
-                ) : null}
+                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                  <span className="sr-only">{t("team")}</span>
+                  <Select
+                    name="team"
+                    defaultValue={directory.team}
+                    placeholder={t("directoryAllTeams")}
+                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...directoryTeamOptions]}
+                  />
+                </label>
+                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                  <span className="sr-only">{t("role")}</span>
+                  <Select
+                    name="role"
+                    defaultValue={directory.role}
+                    placeholder={t("directoryAllRoles")}
+                    options={directoryRoleOptions}
+                  />
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="submit" className={buttonClass("outline")}>
+                    {t("directoryApply")}
+                  </button>
+                  {search ||
+                  directory.status ||
+                  directory.team ||
+                  directory.department ||
+                  directory.branch ||
+                  directory.role ||
+                  directory.license ||
+                  directory.view !== "auto" ? (
+                    <Link href="/app/team" className={buttonClass("ghost")}>
+                      {t("directoryReset")}
+                    </Link>
+                  ) : null}
+                </div>
               </div>
-              <p className="text-xs text-muted sm:col-span-2">
+              <details
+                className="group"
+                open={
+                  Boolean(directory.license || directory.department || directory.branch) || directory.view !== "auto"
+                }
+              >
+                <summary className="inline-flex cursor-pointer items-center gap-2 rounded-md py-1 text-13 font-medium text-primary">
+                  <SlidersHorizontal className="size-4" aria-hidden />
+                  {tc("moreFilters")}
+                </summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="grid min-w-0 gap-1 text-13 text-muted">
+                    {te("license")}
+                    <Select
+                      name="license"
+                      defaultValue={directory.license}
+                      placeholder={t("directoryAllLicenses")}
+                      options={["full", "lite", "billing"].map((value) => ({ value, label: te("licenses." + value) }))}
+                    />
+                  </label>
+                  {departmentFilterAvailable ? (
+                    <label className="grid min-w-0 gap-1 text-13 text-muted">
+                      {t("directoryDepartment")}
+                      <Select
+                        name="department"
+                        defaultValue={directory.department}
+                        placeholder={t("directoryAllDepartments")}
+                        options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...departmentOptions]}
+                      />
+                    </label>
+                  ) : null}
+                  {branchFilterAvailable ? (
+                    <label className="grid min-w-0 gap-1 text-13 text-muted">
+                      {t("directoryBranch")}
+                      <Select
+                        name="branch"
+                        defaultValue={directory.branch}
+                        placeholder={t("directoryAllBranches")}
+                        options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...branchOptions]}
+                      />
+                    </label>
+                  ) : null}
+                  <label className="grid min-w-0 gap-1 text-13 text-muted">
+                    {t("directoryView")}
+                    <Select
+                      name="view"
+                      defaultValue={directory.view}
+                      options={[
+                        { value: "auto", label: t("directoryAuto") },
+                        { value: "cards", label: t("directoryCards") },
+                        { value: "table", label: t("directoryTable") },
+                      ]}
+                    />
+                  </label>
+                </div>
+              </details>
+              <p className="text-xs text-muted">
                 {directoryLoadError || filterUnavailable
                   ? t("directoryLoadUnavailable")
                   : t("directoryCount", { shown: visibleRows.length, loaded: rows.length })}

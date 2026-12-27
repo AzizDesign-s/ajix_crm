@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import {
   builderCopy,
   builderPath,
@@ -22,7 +23,6 @@ import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, ChartCard } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getLeadSources, getLeadStatuses, getAllPipelines, localizedName, memberOptions } from "@/features/crm/lookups";
 import { ReportFilters } from "@/features/reports/components";
 import { WORKSPACE_REPORTS as REPORTS } from "@/features/reports/workspace-saved-report-model";
@@ -198,9 +198,7 @@ export default async function ReportsPage({
 
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="analytics"
+      <PageHeader
         title={t("title")}
         description={t("subtitle")}
         actions={

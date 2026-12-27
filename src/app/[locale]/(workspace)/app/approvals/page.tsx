@@ -1,4 +1,3 @@
-import { ClipboardCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
@@ -76,7 +75,7 @@ export default async function Approvals({
     key === "pending" ? copy("pendingReview") : key === "withdrawn" ? copy("withdrawn") : quote(`internal.${key}`);
   const parsed = result.safeParse(data);
   return (
-    <OptimusCreateFrame title={nav("approvalInbox")} icon={<ClipboardCheck />} description={copy("description")}>
+    <OptimusCreateFrame title={nav("approvalInbox")} description={copy("description")}>
       <LinkTabs
         active={view}
         tabs={choices.map((key) => ({ key, label: copy(key), href: "/app/approvals?view=" + key }))}

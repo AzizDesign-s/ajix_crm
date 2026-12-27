@@ -8,7 +8,6 @@ import {
   documentSearchPattern,
   documentListHref,
 } from "@/features/records/workspace-document-search";
-import { Files } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { Card, CardBody } from "@/components/ui/card";
@@ -71,7 +70,7 @@ export default async function WorkspaceDocuments({
   const hasMore = (result.data?.length ?? 0) > documentPageSize;
 
   return (
-    <OptimusCreateFrame title={t("title")} icon={<Files />} description={t("description")}>
+    <OptimusCreateFrame title={t("title")} description={t("description")}>
       <Card>
         <CardBody>
           <form method="get" className="mb-4 flex flex-wrap items-end gap-2">

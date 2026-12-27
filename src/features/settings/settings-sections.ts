@@ -15,6 +15,14 @@ export const SETTINGS_SECTIONS = [
   { key: "data", labelKey: "dataManagement", permission: "settings.manage" },
 ] as const;
 
+/** How the settings menu is divided. Every section belongs to exactly one group. */
+export const SETTINGS_GROUPS = [
+  { key: "workspace", sections: ["general", "modules", "subscription", "integrations"] },
+  { key: "sales", sections: ["pipelines", "leads"] },
+  { key: "records", sections: ["custom-fields", "record-layouts"] },
+  { key: "data", sections: ["support-access", "audit", "data"] },
+] as const;
+
 /** Individual settings people look for by name, and the section that holds each one. */
 const DETAILS = {
   general: [

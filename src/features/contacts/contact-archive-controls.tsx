@@ -30,7 +30,7 @@ export function DirectoryArchiveButton({
       title={t(archived ? "restoreTitle" : "archiveTitle")}
       body={t(archived ? "restoreBody" : "archiveBody")}
       trigger={
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           {archived ? <RotateCcw aria-hidden /> : <Archive aria-hidden />}
           {label}
         </Button>

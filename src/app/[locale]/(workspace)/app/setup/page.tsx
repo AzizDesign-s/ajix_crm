@@ -1,6 +1,5 @@
-import { ClipboardCheck } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
-import { WorkspaceAdminHeader } from "../workspace-admin-header";
 import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/ui/feedback";
@@ -30,7 +29,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   if (result.error || !result.data || typeof result.data !== "object")
     return (
       <>
-        <WorkspaceAdminHeader icon={<ClipboardCheck />} title={t("title")} />
+        <PageHeader title={t("title")} />
         <ErrorState title={t("unavailable")} />
       </>
     );
@@ -47,7 +46,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const shown = guided && current ? [current] : steps;
   return (
     <>
-      <WorkspaceAdminHeader icon={<ClipboardCheck />} title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} />
       <Card className="mb-4">
         <CardBody className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

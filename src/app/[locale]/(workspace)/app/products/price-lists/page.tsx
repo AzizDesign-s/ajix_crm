@@ -28,7 +28,6 @@ export default async function WorkspacePriceLists({ searchParams }: { searchPara
   const selected = parsed.success ? parsed.data.lists.find((l) => l.id === id.data) : null;
   return (
     <WorkspaceDirectoryFrame
-      kind="products"
       mode="list"
       title={t("title")}
       description={t("description")}

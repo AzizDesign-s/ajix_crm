@@ -32,7 +32,7 @@ export function LeadTemperatureForm({
         disabled={pending}
         options={(["", "cold", "warm", "hot"] as const).map((v) => ({ value: v, label: t(v || "unset") }))}
       />
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" variant="outline" disabled={pending}>
         {t("save")}
       </Button>
     </form>

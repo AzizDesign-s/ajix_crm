@@ -54,7 +54,7 @@ export function WorkspaceScheduleDraft({
             <FormField label={t("cadence")}>
               <select
                 name="cadence"
-                className="rounded-md border border-border bg-surface p-2"
+                className="rounded-md border border-field bg-surface p-2"
                 value={cadence}
                 onChange={(e) => setCadence(e.target.value)}
               >
@@ -64,7 +64,7 @@ export function WorkspaceScheduleDraft({
             </FormField>
             {cadence === "weekly" ? (
               <FormField label={t("weekday")}>
-                <select name="weekday" className="rounded-md border border-border bg-surface p-2">
+                <select name="weekday" className="rounded-md border border-field bg-surface p-2">
                   {Array.from({ length: 7 }, (_, i) => (
                     <option key={i} value={i + 1}>
                       {new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(

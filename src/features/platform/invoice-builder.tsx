@@ -1,5 +1,5 @@
 "use client";
-import { Building2, ListOrdered, Plus, ReceiptText, StickyNote, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -181,7 +181,6 @@ export function InvoiceBuilder({
           ) : undefined
         }
         description={c.draftHelp}
-        icon={<ReceiptText aria-hidden="true" />}
         aside={
           <div className="space-y-4">
             <OptimusCreateRail
@@ -192,7 +191,7 @@ export function InvoiceBuilder({
                 { key: "notes", title: tc("notes"), href: "#invoice-notes" },
               ]}
             />
-            <OptimusCreateSection title={c.invoicePreview} icon={<ReceiptText aria-hidden="true" />}>
+            <OptimusCreateSection title={c.invoicePreview}>
               {" "}
               <dl className="space-y-2 text-sm" aria-live="polite">
                 {[
@@ -224,17 +223,13 @@ export function InvoiceBuilder({
             >
               {tc("cancel")}
             </Link>
-            <Button variant="gradient" size="lg" type="submit" loading={pending}>
+            <Button size="md" type="submit" loading={pending}>
               {c.saveDraft}
             </Button>
           </>
         }
       >
-        <OptimusCreateSection
-          titleId="invoice-recipient"
-          title={t("organization")}
-          icon={<Building2 aria-hidden="true" />}
-        >
+        <OptimusCreateSection titleId="invoice-recipient" title={t("organization")}>
           <div className="grid gap-4 sm:grid-cols-2">
             <OptimusField label={t("organization")} help={c.selectOrganization} required error={errors.organization_id}>
               <Select
@@ -273,12 +268,7 @@ export function InvoiceBuilder({
             </OptimusField>
           </div>
         </OptimusCreateSection>
-        <OptimusCreateSection
-          titleId="invoice-lines"
-          title={tq("addItem")}
-          description={c.lineLimit}
-          icon={<ListOrdered aria-hidden="true" />}
-        >
+        <OptimusCreateSection titleId="invoice-lines" title={tq("addItem")} description={c.lineLimit}>
           <div className="space-y-3">
             {lines.map((l, i) => (
               <fieldset key={l.rowId} className="rounded-lg border border-border p-3">
@@ -338,7 +328,7 @@ export function InvoiceBuilder({
             </Button>
           </div>
         </OptimusCreateSection>
-        <OptimusCreateSection titleId="invoice-notes" title={tc("notes")} icon={<StickyNote aria-hidden="true" />}>
+        <OptimusCreateSection titleId="invoice-notes" title={tc("notes")}>
           <OptimusField label={tc("notes")} help={c.draftHelp} error={errors.notes}>
             <Textarea
               rows={3}

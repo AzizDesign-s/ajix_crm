@@ -7,7 +7,7 @@
   min-block-size: 100dvh;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter);
+  font-family: var(--font-sans);
 }
 .viewport:dir(rtl) {
   font-family: var(--font-arabic), sans-serif;
@@ -271,7 +271,9 @@
   align-content: center;
   min-inline-size: 0;
   padding: 5rem clamp(1.25rem, 4.2vw, 4.75rem) 3rem;
-  background: radial-gradient(ellipse at 100% 0%, var(--opt-sheen), transparent 55%), var(--background);
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--action-fill) 8%, transparent), transparent 55%),
+    var(--background);
 }
 .controls {
   position: absolute;
@@ -300,9 +302,6 @@
   display: block;
   inline-size: min(100%, 14rem);
   block-size: auto;
-}
-:global(.dark) .viewport {
-  --primary: var(--opt-accent);
 }
 :global(.dark) .logo {
   background: transparent;

@@ -71,7 +71,7 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
               <form className="flex flex-wrap items-end gap-3" action={changeAutomationSchedule.bind(null, locale)}>
                 <label className="grid gap-1 text-sm">
                   {t("Previewed rule to enable", "القاعدة المعاينة المراد تفعيلها")}
-                  <select required defaultValue="" name="rule" className="rounded border border-border bg-surface p-2">
+                  <select required defaultValue="" name="rule" className="rounded border border-field bg-surface p-2">
                     <option value="" disabled>
                       {t("Choose a rule", "اختر قاعدة")}
                     </option>

@@ -1,8 +1,6 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { List, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
@@ -82,7 +80,6 @@ export default async function LeadBoardPage({
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="organizations"
         title={`${t("title")} · ${t("board")}`}
         description={t("kanbanHint")}
         actions={

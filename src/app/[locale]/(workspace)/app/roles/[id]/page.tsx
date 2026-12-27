@@ -1,7 +1,7 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { WorkspaceRoleArchive } from "@/features/roles/workspace-role-archive";
 import { mayArchiveRole } from "@/features/roles/workspace-role-archive-model";
-import { Copy, ShieldCheck } from "lucide-react";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
+import { Copy } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Alert, ErrorState } from "@/components/ui/feedback";
 import { buttonClass } from "@/components/ui/button";
@@ -81,9 +81,8 @@ export default async function RolePage({
       : null;
   const draftUnavailable = sourceId !== undefined && !draft;
   return (
-    <div className="mx-auto max-w-6xl min-w-0">
-      <WorkspaceAdminHeader
-        icon={<ShieldCheck />}
+    <div className="min-w-0">
+      <PageHeader
         title={sourceId !== undefined ? td("title") : isNew ? t("new") : (r?.name ?? "")}
         actions={
           !isNew && r && !r.archived_at && canDraft && mayDraftRole(r, ctx.role) ? (
@@ -95,32 +94,6 @@ export default async function RolePage({
         }
         breadcrumbs={[{ label: tn("roles"), href: "/app/roles" }, { label: isNew ? t("new") : (r?.name ?? "") }]}
       />
-      {!isNew && r && (
-        <div className="mb-5">
-          <WorkspaceEffectiveRole
-            definition={
-              permissionsError || !permissions
-                ? null
-                : {
-                    permissions,
-                    grants: r.role_permissions ?? [],
-                    modules: ctx.modules,
-                    superuser: r.is_superuser,
-                    access: ctx.accessLevel,
-                    license: "full",
-                    fieldRules: r.field_permissions ?? [],
-                  }
-            }
-            moduleNames={Object.fromEntries(
-              (modules ?? []).map((m) => [m.key, locale === "ar" && m.name_ar ? m.name_ar : m.name]),
-            )}
-          />
-        </div>
-      )}
-      {!isNew && r && <WorkspaceRoleHistory ctx={ctx} roleId={r.id} locale={locale} />}
-      {!isNew && r && mayArchiveRole(ctx, r, (await getAccessSummary())?.aal) ? (
-        <WorkspaceRoleArchive id={r.id} archived={Boolean(r.archived_at)} expected={r.updated_at} />
-      ) : null}
       {draft ? (
         <div className="mb-5 space-y-2">
           <Alert>{td("source", { name: draft.sourceName })}</Alert>
@@ -162,6 +135,32 @@ export default async function RolePage({
           )}
         />
       )}
+      {!isNew && r && (
+        <div className="mt-6">
+          <WorkspaceEffectiveRole
+            definition={
+              permissionsError || !permissions
+                ? null
+                : {
+                    permissions,
+                    grants: r.role_permissions ?? [],
+                    modules: ctx.modules,
+                    superuser: r.is_superuser,
+                    access: ctx.accessLevel,
+                    license: "full",
+                    fieldRules: r.field_permissions ?? [],
+                  }
+            }
+            moduleNames={Object.fromEntries(
+              (modules ?? []).map((m) => [m.key, locale === "ar" && m.name_ar ? m.name_ar : m.name]),
+            )}
+          />
+        </div>
+      )}
+      {!isNew && r && <WorkspaceRoleHistory ctx={ctx} roleId={r.id} locale={locale} />}
+      {!isNew && r && mayArchiveRole(ctx, r, (await getAccessSummary())?.aal) ? (
+        <WorkspaceRoleArchive id={r.id} archived={Boolean(r.archived_at)} expected={r.updated_at} />
+      ) : null}
     </div>
   );
 }

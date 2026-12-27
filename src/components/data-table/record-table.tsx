@@ -36,7 +36,9 @@ import type { WorkspaceTableDefaults } from "./workspace-table-default-controls"
 import { ExportMatchingRecords } from "./export-matching-records";
 import { RecordRowMenu, RowQuickEdit } from "./record-row-menu";
 import { recordPreviewEntries, recordPreviewPosition, type RecordPreviewEntry } from "./record-preview-model";
-import { RecordTableFocusFrame } from "./record-table-focus-frame";
+import { Segment, SegmentedGroup } from "@/components/ui/segmented";
+import { FilterSelect } from "@/components/ui/select";
+import { RecordTableFocusFrame, RecordTableFocusToggle } from "./record-table-focus-frame";
 import { RecordColumnVisibility, useRecordColumnVisibility } from "./record-column-visibility";
 import { measureRecordColumn, RecordResizeHandle, useRecordColumnWidths } from "./record-column-widths";
 import { minRecordWidth } from "./record-column-widths-model";
@@ -712,57 +714,45 @@ export function RecordTable({
     <RowQuickEdit value={quickEdit && matchTable ? matchTable : null}>
       <RecordTableFocusFrame scope={columnScope}>
         {toolbar}
-        {allowCards ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={viewCopy("title")}>
-              <Button
-                type="button"
-                size="sm"
-                variant={cardView || timeline ? "outline" : "primary"}
-                aria-pressed={!cardView && !timeline}
-                onClick={() => switchCardView(false)}
-              >
-                <List aria-hidden />
-                {viewCopy("list")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={cardView ? "primary" : "outline"}
-                aria-pressed={cardView}
-                onClick={() => switchCardView(true)}
-              >
-                <LayoutGrid aria-hidden />
-                {viewCopy("cards")}
-              </Button>
-              {dates[0] ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={timeline ? "primary" : "outline"}
-                  aria-pressed={Boolean(timeline)}
-                  onClick={() => openTimeline(dates.find(({ key }) => key === sort)?.key ?? dates[0]!.key)}
-                >
-                  <Milestone aria-hidden />
-                  {viewCopy("timeline")}
-                </Button>
-              ) : null}
-            </div>
+        {allowCards || columnScope ? (
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 pb-3",
+              !toolbar && "pt-3",
+            )}
+          >
+            {allowCards ? (
+              <SegmentedGroup label={viewCopy("title")}>
+                <Segment active={!cardView && !timeline} onClick={() => switchCardView(false)}>
+                  <List aria-hidden />
+                  {viewCopy("list")}
+                </Segment>
+                <Segment active={cardView} onClick={() => switchCardView(true)}>
+                  <LayoutGrid aria-hidden />
+                  {viewCopy("cards")}
+                </Segment>
+                {dates[0] ? (
+                  <Segment
+                    active={Boolean(timeline)}
+                    onClick={() => openTimeline(dates.find(({ key }) => key === sort)?.key ?? dates[0]!.key)}
+                  >
+                    <Milestone aria-hidden />
+                    {viewCopy("timeline")}
+                  </Segment>
+                ) : null}
+              </SegmentedGroup>
+            ) : null}
             {timeline ? (
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-2 text-xs text-muted">
                   {viewCopy("timelineBy")}
-                  <select
-                    value={timeline.key}
-                    className="h-8 max-w-44 rounded-md border border-border-strong bg-surface px-2 text-foreground"
-                    onChange={(event) => openTimeline(event.target.value, direction)}
-                  >
+                  <FilterSelect value={timeline.key} onChange={(event) => openTimeline(event.target.value, direction)}>
                     {dates.map((date) => (
                       <option key={date.key} value={date.key}>
                         {date.label}
                       </option>
                     ))}
-                  </select>
+                  </FilterSelect>
                 </label>
                 <Button
                   type="button"
@@ -801,53 +791,54 @@ export function RecordTable({
                   ))}
               </div>
             ) : null}
-          </div>
-        ) : null}
-
-        {columnScope ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border px-4 py-2">
-            {groupable.length ? (
-              <label className="me-auto flex min-w-0 items-center gap-2 text-xs text-muted" title={groupCopy("help")}>
-                {groupCopy("label")}
-                <select
-                  value={grouping ?? ""}
-                  className="h-8 max-w-44 rounded-md border border-border-strong bg-surface px-2 text-foreground"
-                  onChange={(event) => {
-                    const next = new URLSearchParams(params.toString());
-                    if (event.target.value) next.set(GROUP_KEY, event.target.value);
-                    else next.delete(GROUP_KEY);
-                    router.replace(`${pathname}?${next}`, { scroll: false });
-                  }}
-                >
-                  <option value="">{groupCopy("none")}</option>
-                  {groupable.map((column) => (
-                    <option key={column.key} value={column.key}>
-                      {column.label}
-                    </option>
-                  ))}
-                </select>
-                {grouping ? <span>{groupCopy("page")}</span> : null}
-              </label>
+            {columnScope ? (
+              <>
+                {groupable.length ? (
+                  <label className="flex min-w-0 items-center gap-2 text-13 text-muted" title={groupCopy("help")}>
+                    {groupCopy("label")}
+                    <FilterSelect
+                      value={grouping ?? ""}
+                      onChange={(event) => {
+                        const next = new URLSearchParams(params.toString());
+                        if (event.target.value) next.set(GROUP_KEY, event.target.value);
+                        else next.delete(GROUP_KEY);
+                        router.replace(`${pathname}?${next}`, { scroll: false });
+                      }}
+                    >
+                      <option value="">{groupCopy("none")}</option>
+                      {groupable.map((column) => (
+                        <option key={column.key} value={column.key}>
+                          {column.label}
+                        </option>
+                      ))}
+                    </FilterSelect>
+                    {grouping ? <span>{groupCopy("page")}</span> : null}
+                  </label>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-1 md:ms-auto">
+                  <RecordTableFocusToggle />
+                  {exportPath && exportableColumns.length ? (
+                    <div className="hidden md:block">
+                      <ExportMatchingRecords
+                        href={exportPath}
+                        count={total}
+                        columns={exportableColumns}
+                        skipped={desktopColumns.length - exportableColumns.length}
+                      />
+                    </div>
+                  ) : null}
+                  <RecordColumnVisibility
+                    key={columnScope}
+                    scope={columnScope}
+                    hasCustomWidths={widths.size > 0}
+                    restoreWidths={restoreWidths}
+                    fitWidths={cardView || timeline || !rows.length ? undefined : fitWidths}
+                    workspaceDefaults={workspaceDefaults}
+                    {...visibility}
+                  />
+                </div>
+              </>
             ) : null}
-            {exportPath && exportableColumns.length ? (
-              <div className="hidden md:block">
-                <ExportMatchingRecords
-                  href={exportPath}
-                  count={total}
-                  columns={exportableColumns}
-                  skipped={desktopColumns.length - exportableColumns.length}
-                />
-              </div>
-            ) : null}
-            <RecordColumnVisibility
-              key={columnScope}
-              scope={columnScope}
-              hasCustomWidths={widths.size > 0}
-              restoreWidths={restoreWidths}
-              fitWidths={cardView || timeline || !rows.length ? undefined : fitWidths}
-              workspaceDefaults={workspaceDefaults}
-              {...visibility}
-            />
           </div>
         ) : null}
         {selectable && selectedIds.length > 0 ? (

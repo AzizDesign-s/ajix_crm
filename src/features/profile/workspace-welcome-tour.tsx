@@ -41,7 +41,7 @@ export function WorkspaceWelcomeTour({
         title={t("tourTitle")}
         description={t("tourDescription")}
         trigger={
-          <Button type="button" size="sm">
+          <Button type="button" size="sm" variant="outline">
             {t("tourStart")}
           </Button>
         }

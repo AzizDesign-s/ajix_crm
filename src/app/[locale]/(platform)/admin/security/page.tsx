@@ -1,9 +1,10 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AccountSessions } from "@/features/profile/account-sessions";
 import { SignInHistory } from "@/features/profile/sign-in-history";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { KeyRound, ListChecks, ShieldCheck, Info } from "lucide-react";
-import { OptimusCommercialHeader, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
+import { OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import { securityCenterCopy, sessionSecurity } from "@/features/platform/security-center";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -21,7 +22,7 @@ export default async function PlatformSecurityCenter({ params }: { params: Promi
   const current = sessionSecurity(summary?.aal, summary?.platform?.mfa_required);
   return (
     <>
-      <OptimusCommercialHeader list area="security" title={c.title} description={c.intro} />
+      <PageHeader title={c.title} description={c.intro} />
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <OptimusOverviewPanel icon={ShieldCheck} title={c.assurance} description={c.assuranceDescription}>
           <Badge tone={current.assurance === "aal2" ? "green" : "slate"}>{c[current.assurance]}</Badge>

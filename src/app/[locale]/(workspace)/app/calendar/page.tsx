@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { CalendarAvailability } from "@/features/calendar/calendar-availability";
 import { readMeetingInvitations } from "@/features/calendar/meeting-invitations";
 import { workspaceAvailabilityPeople } from "@/features/calendar/calendar-availability-action";
@@ -9,7 +10,6 @@ import {
   calendarVisibleDays,
   validCalendarDay,
 } from "@/features/calendar/calendar-time";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { ErrorState } from "@/components/ui/feedback";
 import { Card } from "@/components/ui/card";
@@ -109,7 +109,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <OptimusCommercialHeader list area="analytics" title={t("title")} />
+      <PageHeader title={t("title")} />
       {availabilityPeople.length ? (
         <CalendarAvailability
           org={ctx.organization.id}

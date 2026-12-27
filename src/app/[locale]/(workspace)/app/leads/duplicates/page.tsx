@@ -1,7 +1,5 @@
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { CopyCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
@@ -89,7 +87,6 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="organizations"
         title={t("title")}
         description={t("subtitle")}
         breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: t("title") }]}
@@ -116,11 +113,11 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
                   className="grid grid-cols-1 gap-3 px-5 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center"
                 >
                   <div>
-                    <p className="mb-1 text-2xs font-semibold tracking-wide text-subtle uppercase">{t("record")}</p>
+                    <p className="mb-1 text-13 font-semibold text-muted">{t("record")}</p>
                     {person(leadMap.get(c.record_id), `/app/leads/${c.record_id}`, tn("leads"))}
                   </div>
                   <div>
-                    <p className="mb-1 text-2xs font-semibold tracking-wide text-subtle uppercase">
+                    <p className="mb-1 text-13 font-semibold text-muted">
                       {t("match")} · {formatRelative(c.created_at, locale)}
                       {c.score !== null ? ` · ${t("score")} ${c.score}%` : ""}
                       {c.reasons.length

@@ -1,7 +1,8 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { ArrowLeft, Megaphone, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OptimusTable } from "@/components/platform/optimus-table";
-import { OptimusCommercialHeader, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
+import { OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import {
   OptimusCreateFrame,
   OptimusCreateSummary,
@@ -228,9 +229,7 @@ export default async function AnnouncementsPage({
   );
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="announcements"
+      <PageHeader
         title={tn("announcements")}
         description={c.help}
         actions={

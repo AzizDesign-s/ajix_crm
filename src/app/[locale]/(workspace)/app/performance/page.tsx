@@ -1,9 +1,9 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { personalConversionRate, personalFollowupRate } from "@/features/reports/personal-conversion-model";
 import { PersonalPerformanceDetails } from "@/features/reports/personal-performance-details";
 import { MonthlyTargetForecast } from "@/features/reports/monthly-target-forecast";
 import { WorkspaceGoals } from "@/features/reports/workspace-goals";
 import { PersonalSalesTargetPanel } from "@/features/reports/personal-sales-target-panel";
-import { BarChart3 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -14,7 +14,6 @@ import { getWorkspace } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/utils";
-import { WorkspaceAdminHeader } from "../workspace-admin-header";
 
 const counts = z.number().int().nonnegative().nullable();
 const data = z.object({
@@ -81,7 +80,7 @@ export default async function PersonalPerformance({
     : [];
   return (
     <>
-      <WorkspaceAdminHeader icon={<BarChart3 />} title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} />
       <nav aria-label={t("period")} className="mb-5 flex flex-wrap gap-2">
         {ranges.map((r) => (
           <Link

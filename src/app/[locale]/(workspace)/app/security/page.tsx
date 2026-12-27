@@ -1,10 +1,10 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { supportGrantHistoryCopy } from "@/features/support/workspace-grant-history-model";
 import { AccountSessions } from "@/features/profile/account-sessions";
 import { SignInHistory } from "@/features/profile/sign-in-history";
 import { WorkspaceSecurityPolicy } from "@/features/settings/security-policy";
 import { AccessReview } from "@/features/team/access-review";
 import { WorkspaceEmployeeMfaReview } from "@/features/team/workspace-employee-mfa-review";
-import { ShieldCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -18,7 +18,6 @@ import {
   workspaceSecurityAccess,
   workspaceSupportCounts,
 } from "@/features/settings/workspace-security-center-model";
-import { WorkspaceAdminHeader } from "../workspace-admin-header";
 
 export async function generateMetadata() {
   const t = await getTranslations("workspaceSecurityCenter");
@@ -54,8 +53,7 @@ export default async function WorkspaceSecurityPage() {
     : null;
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<ShieldCheck />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

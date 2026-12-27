@@ -1,4 +1,3 @@
-import { Target } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { buttonClass } from "@/components/ui/button";
@@ -19,7 +18,6 @@ export default async function GoalsPage({ params }: { params: Promise<{ locale: 
     <OptimusCreateFrame
       title={t("title")}
       description={t("description")}
-      icon={<Target />}
       actions={
         <Link href="/app/reports" className={buttonClass("outline", "sm")}>
           {t("back")}

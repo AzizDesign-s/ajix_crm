@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
-import { fieldClass, Input, Textarea } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
+import { Input, Textarea } from "@/components/ui/input";
 import type { businessProfileSnapshot } from "./workspace-business-profile-model";
 import { saveWorkspaceBusinessProfile } from "./workspace-business-profile-action";
 

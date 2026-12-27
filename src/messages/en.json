@@ -903,7 +903,8 @@
     "empty": "No activities.",
     "more": "Showing the first {limit}. Open Activities for the rest.",
     "recentAssignments": "Assigned to you by someone else (last 7 days)",
-    "recentLatest": "Showing the latest {limit}."
+    "recentLatest": "Showing the latest {limit}.",
+    "upcoming": "Upcoming"
   },
   "common": {
     "tablePinColumn": "Freeze {column} at the end",
@@ -1074,7 +1075,11 @@
     "limitLengthBetween": "{min} to {max} characters",
     "limitLengthMin": "At least {min} characters",
     "limitLengthMax": "At most {max} characters",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "moreFilters": "More filters",
+    "dismiss": "Dismiss",
+    "readMore": "Read more",
+    "exportMenu": "Export"
   },
   "priority": {
     "low": "Low",
@@ -2981,7 +2986,12 @@
     "resendDone": "Invitation resent",
     "resendLink": "New invitation link",
     "resendNotEmailed": "No email was sent. Copy this link now and share it securely; it won't be shown again.",
-    "resendCopyFailed": "Couldn't copy automatically. Select and copy the link."
+    "resendCopyFailed": "Couldn't copy automatically. Select and copy the link.",
+    "inviteDescription": "They receive a link and choose their own password when they accept.",
+    "sendInvitation": "Send invitation",
+    "inviteRoleHint": "Decides what they can see and change.",
+    "inviteTeamHint": "You can change this later.",
+    "moreInvites": "Other invitations"
   },
   "workspaceEffectiveRole": {
     "mfaRequired": "Requires verified two-factor authentication",
@@ -3061,7 +3071,11 @@
     "fieldRead": "Read only",
     "fieldEdit": "Editable",
     "delegationNote": "You can only grant permissions you hold, at or below your own scope.",
-    "members": "{count} members"
+    "members": "{count} members",
+    "findPermission": "Find a permission",
+    "noMatchingPermissions": "No permissions match your search.",
+    "grantedCount": "{granted} of {total} granted",
+    "allowed": "Allowed"
   },
   "workspaceBusinessProfile": {
     "title": "Business and legal profile",
@@ -3139,7 +3153,15 @@
       "qualified": "Qualified",
       "unqualified": "Unqualified"
     },
-    "color": "Color"
+    "color": "Color",
+    "groups": {
+      "workspace": "Workspace",
+      "sales": "Sales setup",
+      "records": "Records",
+      "data": "Access and data"
+    },
+    "onThisPage": "On this page",
+    "ownership": "Ownership and history"
   },
   "customFields": {
     "title": "Custom fields",

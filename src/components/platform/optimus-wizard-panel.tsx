@@ -1,6 +1,5 @@
 "use client";
 
-import { Building2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { OptimusCreateFrame, OptimusCreateRail } from "./optimus-create-form";
 
@@ -52,7 +51,6 @@ export function OptimusWizardPanel({
     <OptimusCreateFrame
       title={title}
       description={description}
-      icon={<Building2 />}
       breadcrumbs={breadcrumbs}
       actions={actions}
       footer={footer}

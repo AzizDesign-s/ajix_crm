@@ -48,7 +48,6 @@ export function AnalyticsMonthComparison({
               label={ar ? "تغيّر عدد المؤسسات الجديدة" : "Change in new organizations"}
               value={format(change.latest.new_organizations - change.previous.new_organizations)}
               icon={<Building2 />}
-              tone="blue"
             />
           </div>
           <p className="text-xs text-muted">

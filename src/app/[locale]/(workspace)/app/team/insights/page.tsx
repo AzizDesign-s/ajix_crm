@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -15,7 +15,6 @@ import {
   teamInsightSelection,
 } from "@/features/team/workspace-team-insights-model";
 import type { SearchParams } from "@/lib/list-params";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 export default async function WorkspaceTeamInsights({
   params,
@@ -56,8 +55,7 @@ export default async function WorkspaceTeamInsights({
   const selectedValue = selected.status === "selected" ? selected.unit.kind + ":" + selected.unit.id : "";
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<BarChart3 />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

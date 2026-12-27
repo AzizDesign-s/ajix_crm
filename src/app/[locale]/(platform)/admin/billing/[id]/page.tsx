@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { BillingContactCard } from "@/features/billing/billing-contact-card";
 import { InvoiceTransferReferencePanel } from "@/features/billing/invoice-transfer-reference-panel";
 import { Download, Pencil, ReceiptText } from "lucide-react";
@@ -7,7 +8,6 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
 import { InvoiceActions } from "@/features/platform/invoice-actions";
 import { invoiceReviewCopy } from "@/features/platform/invoice-review-copy";
 import { verifyInvoiceSettlement } from "@/features/platform/invoice-review-model";
@@ -98,7 +98,6 @@ export default async function InvoiceDetail({
     return (
       <>
         <PageHeader
-          area="billing"
           title={c.editDraft + " · " + inv.invoice_number}
           description={orgName}
           breadcrumbs={[
@@ -129,7 +128,6 @@ export default async function InvoiceDetail({
   return (
     <>
       <PageHeader
-        area="billing"
         title={inv.invoice_number}
         description={orgName}
         breadcrumbs={[{ label: tn("billing"), href: "/admin/billing" }, { label: inv.invoice_number }]}

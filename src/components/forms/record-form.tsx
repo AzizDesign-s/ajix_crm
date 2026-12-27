@@ -515,7 +515,7 @@ export function RecordForm({
                     {t("saveAndCreateAnother")}
                   </Button>
                 ) : null}
-                <Button type="submit" variant="gradient" size="lg" loading={pending}>
+                <Button type="submit" loading={pending}>
                   {submitLabel}
                 </Button>
               </div>
@@ -528,7 +528,6 @@ export function RecordForm({
                 key={i}
                 title={section.title ?? platformLayout.title}
                 description={section.description}
-                icon={platformLayout.icon}
               >
                 <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
               </OptimusCreateSection>

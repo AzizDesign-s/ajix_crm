@@ -2,7 +2,7 @@
 
 import { Maximize, Minimize } from "lucide-react";
 import { useLocale } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { shouldExitTableFocus, tableFocusMode, type TableFocusMode } from "./record-table-focus-model";
@@ -58,6 +58,13 @@ function lockBackground(root: HTMLElement) {
   };
 }
 
+const FocusToggle = createContext<ReactNode>(null);
+
+/** The focus button, for the table's own view bar. While focus mode is on, the frame's header holds it instead. */
+export function RecordTableFocusToggle() {
+  return useContext(FocusToggle);
+}
+
 export function RecordTableFocusFrame({ scope, children }: { scope?: string; children: ReactNode }) {
   const ar = useLocale() === "ar";
   const t = (en: string, arabic: string) => (ar ? arabic : en);
@@ -110,8 +117,26 @@ export function RecordTableFocusFrame({ scope, children }: { scope?: string; chi
     const root = frame.current;
     setOpen({ scope, mode: modeFor(root), height: root.getBoundingClientRect().height });
   }
+  const button = scope ? (
+    <Button
+      ref={toggle}
+      variant={active ? "outline" : "ghost"}
+      size="sm"
+      type="button"
+      className="max-md:hidden"
+      aria-pressed={active}
+      onClick={switchMode}
+    >
+      {active ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+      {active
+        ? viewport
+          ? t("Exit focus mode", "الخروج من وضع التركيز")
+          : t("Exit expanded table", "إغلاق الجدول الموسّع")
+        : t("Focus on table", "التركيز على الجدول")}
+    </Button>
+  ) : null;
   return (
-    <>
+    <FocusToggle.Provider value={active ? null : button}>
       <div aria-hidden hidden={!viewport} style={viewport ? { height: state.height } : undefined} />
       <div
         ref={frame}
@@ -132,22 +157,10 @@ export function RecordTableFocusFrame({ scope, children }: { scope?: string; chi
             onFocus={() => frame.current && containedTabStops(frame.current).at(-1)?.focus()}
           />
         ) : null}
-        {scope ? (
-          <div
-            className={cn(
-              "hidden items-center justify-end gap-3 px-4 py-2 md:flex",
-              active && "sticky top-0 z-30 justify-between border-b border-border bg-surface",
-            )}
-          >
-            {active ? <h2 className="text-sm font-semibold">{title}</h2> : null}
-            <Button ref={toggle} variant="outline" size="sm" type="button" aria-pressed={active} onClick={switchMode}>
-              {active ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
-              {active
-                ? viewport
-                  ? t("Exit focus mode", "الخروج من وضع التركيز")
-                  : t("Exit expanded table", "إغلاق الجدول الموسّع")
-                : t("Focus on table", "التركيز على الجدول")}
-            </Button>
+        {active ? (
+          <div className="sticky top-0 z-30 hidden items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 md:flex">
+            <h2 className="text-sm font-semibold">{title}</h2>
+            {button}
           </div>
         ) : null}
         {children}
@@ -160,6 +173,6 @@ export function RecordTableFocusFrame({ scope, children }: { scope?: string; chi
           />
         ) : null}
       </div>
-    </>
+    </FocusToggle.Provider>
   );
 }

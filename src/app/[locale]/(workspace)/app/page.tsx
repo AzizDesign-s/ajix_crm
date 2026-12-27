@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { WorkspaceSecurityAlerts } from "@/features/dashboard/workspace-security-alerts";
 import { dashboardLeadSourceRows } from "@/features/dashboard/workspace-dashboard-lead-source-model";
 import { dashboardQuotationApprovalCounts } from "@/features/dashboard/workspace-dashboard-quotation-approval-counts";
@@ -33,6 +34,7 @@ import type { ChartPanelData } from "@/features/dashboard/workspace-chart-panel"
 import { dashboardBrowserKey } from "@/features/dashboard/workspace-widget-layout";
 import { permittedPanelIds, dashboardRecentVisible, dashboardView } from "@/features/crm/workspace-dashboard-view";
 import {
+  Download,
   AlertCircle,
   CalendarClock,
   CheckCircle2,
@@ -51,10 +53,10 @@ import { AreaChartView, BarChartView, DonutChartView } from "@/components/charts
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { DataRefreshButton } from "@/components/shared/data-refresh-button";
 import { Avatar } from "@/components/ui/avatar";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/overlay";
 import { Card, CardBody, CardHeader, ChartCard, StatCard } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
 import { dashboardPreviewCopy } from "@/features/platform/dashboard-preview-release-copy";
 import { Link } from "@/i18n/navigation";
 import { getAccessSummary } from "@/lib/auth/session";
@@ -220,68 +222,51 @@ export default async function DashboardPage({
         })
       : null;
   const header = (
-    <PageHeader
-      area="analytics"
-      title={firstName ? t("greeting", { name: firstName }) : t("title")}
-      description={t("subtitle")}
-      actions={
-        <>
-          {myDayHref ? (
-            <Link href={myDayHref} className={buttonClass("outline", "sm")}>
-              {tn("myDay")}
-            </Link>
-          ) : null}
-          {showQuotes ? (
-            <Link href="/app/approvals" className={buttonClass("outline", "sm")}>
-              {tn("approvalInbox")}
-            </Link>
-          ) : null}
-          {showLeads || showDeals || showQuotes ? <DateRangeFilter /> : null}
-          {comparisonKeys.length && !compare ? (
-            <Link href={"/app?range=" + days + "&compare=previous"} className={buttonClass("outline", "sm")}>
-              {comparisonText("show")}
-            </Link>
-          ) : null}
-          {d && !error && canExportDashboardSummary(ctx) ? (
-            <>
-              <a href={"/api/reports/dashboard-summary?range=" + days} className={buttonClass("outline", "sm")}>
-                {common("export")}
-              </a>
-              {(["xlsx", "pdf"] as const).map((format) => (
-                <a
-                  key={format}
-                  href={
-                    "/api/reports/dashboard-summary?range=" +
-                    days +
-                    "&format=" +
-                    format +
-                    "&lang=" +
-                    (locale === "ar" ? "ar" : "en")
-                  }
-                  className={buttonClass("outline", "sm")}
-                >
-                  {exportText(format)}
-                </a>
-              ))}
-            </>
-          ) : null}
-          <DataRefreshButton />
-        </>
-      }
-      meta={
-        <span className="text-xs text-muted">
-          {copy(visibility.scope)} · {t("scopeNote")}
-          {visibility.dealValue ? " " + t("currencyNote", { currency: cur }) : ""}
-          {fetchedAt ? (
-            <>
-              <span aria-hidden> · </span>
-              {locale === "ar" ? "وقت جلب البيانات:" : "Data fetched:"}{" "}
-              <time dateTime={fetchedAt.toISOString()}>{formatDateTime(fetchedAt.toISOString(), locale, tz)}</time>
-            </>
-          ) : null}
-        </span>
-      }
-    />
+    <>
+      <PageHeader
+        title={firstName ? t("greeting", { name: firstName }) : t("title")}
+        actions={
+          <>
+            {showLeads || showDeals || showQuotes ? <DateRangeFilter /> : null}
+            {comparisonKeys.length && !compare ? (
+              <Link href={"/app?range=" + days + "&compare=previous"} className={buttonClass("outline", "sm")}>
+                {comparisonText("show")}
+              </Link>
+            ) : null}
+            {d && !error && canExportDashboardSummary(ctx) ? (
+              <DropdownMenu
+                trigger={
+                  <Button variant="outline" size="sm">
+                    <Download aria-hidden />
+                    {common("exportMenu")}
+                  </Button>
+                }
+                items={[
+                  { label: common("export"), href: "/api/reports/dashboard-summary?range=" + days },
+                  ...(["xlsx", "pdf"] as const).map((format) => ({
+                    label: exportText(format),
+                    href: `/api/reports/dashboard-summary?range=${days}&format=${format}&lang=${locale === "ar" ? "ar" : "en"}`,
+                  })),
+                ]}
+              />
+            ) : null}
+            <DataRefreshButton />
+          </>
+        }
+        className="mb-1"
+      />
+      <p className="mb-4 text-13 text-muted">
+        {copy(visibility.scope)} · {t("scopeNote")}
+        {visibility.dealValue ? " " + t("currencyNote", { currency: cur }) : ""}
+        {fetchedAt ? (
+          <>
+            <span aria-hidden> · </span>
+            {locale === "ar" ? "وقت جلب البيانات:" : "Data fetched:"}{" "}
+            <time dateTime={fetchedAt.toISOString()}>{formatDateTime(fetchedAt.toISOString(), locale, tz)}</time>
+          </>
+        ) : null}
+      </p>
+    </>
   );
 
   if (!d || error) {
@@ -400,7 +385,7 @@ export default async function DashboardPage({
             key="pipelineValue"
             label={t("pipelineValue")}
             info={info("pipelineValue", t("pipelineValue"))}
-            emphasis
+
             value={formatCompactCurrency(d.deals.pipeline_value, cur, locale)}
             icon={<CircleDollarSign />}
           />
@@ -935,31 +920,13 @@ export default async function DashboardPage({
           {
             id: "metrics",
             label: t("title"),
-            className: "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4",
+            className: "metric-strip",
             widgets: widgets(
               ["lead-metrics", t("widgetLeadMetrics"), leadMetrics.node, leadMetrics.cards],
               ["deal-metrics", t("widgetDealMetrics"), dealMetrics.node, dealMetrics.cards],
               ["quote-metrics", t("widgetQuoteMetrics"), quoteMetrics.node, quoteMetrics.cards],
               ["activity-metrics", t("widgetActivityMetrics"), activityMetrics.node, activityMetrics.cards],
             ),
-          },
-          {
-            id: "capacity",
-            className: "mt-4 min-w-0",
-            widgets: widgets([
-              "subscription-capacity",
-              capacityCopy("subscription"),
-              visibility.subscriptionCapacity ? <WorkspaceDashboardCapacity ctx={ctx} locale={locale} /> : null,
-            ]),
-          },
-          {
-            id: "monthly-target-group",
-            className: "mt-4 min-w-0",
-            widgets: widgets([
-              "monthly-target",
-              targetCopy("title"),
-              visibility.monthlyTarget ? <WorkspaceDashboardMonthlyTarget ctx={ctx} locale={locale} /> : null,
-            ]),
           },
           {
             id: "attention",
@@ -980,13 +947,8 @@ export default async function DashboardPage({
             ),
           },
           {
-            id: "directory",
-            className: "mt-4 min-w-0",
-            widgets: widgets(["directory-metrics", directoryText("title"), directoryPanel]),
-          },
-          {
             id: "pipeline-agenda",
-            className: showDeals ? "mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3" : "mt-6",
+            className: showDeals ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3" : "mt-4",
             widgets: widgets(["pipeline", t("pipelineByStage"), pipeline], ["agenda", t("myAgenda"), agenda]),
           },
           {
@@ -1004,6 +966,29 @@ export default async function DashboardPage({
             id: "wins-recent",
             className: showDeals ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3" : "mt-4",
             widgets: widgets(["won-trend", t("wonTrend"), won], ["recent", t("recentActivity"), recentPanel]),
+          },
+          {
+            id: "directory",
+            className: "mt-4 min-w-0",
+            widgets: widgets(["directory-metrics", directoryText("title"), directoryPanel]),
+          },
+          {
+            id: "monthly-target-group",
+            className: "mt-4 min-w-0",
+            widgets: widgets([
+              "monthly-target",
+              targetCopy("title"),
+              visibility.monthlyTarget ? <WorkspaceDashboardMonthlyTarget ctx={ctx} locale={locale} /> : null,
+            ]),
+          },
+          {
+            id: "capacity",
+            className: "mt-4 min-w-0",
+            widgets: widgets([
+              "subscription-capacity",
+              capacityCopy("subscription"),
+              visibility.subscriptionCapacity ? <WorkspaceDashboardCapacity ctx={ctx} locale={locale} /> : null,
+            ]),
           },
         ]}
       />

@@ -50,7 +50,7 @@ export function WorkspaceEmployeeDirectoryExport() {
         }
       }}
       trigger={
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           <Download aria-hidden />
           {t("title")}
         </Button>

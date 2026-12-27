@@ -53,30 +53,26 @@ export function DashboardActionCenter({
   const copy = locale === "ar" ? ar : en;
   if (!actions.length) return null;
   return (
-    <section aria-label={String(copy.title)} className="mb-4">
+    <section aria-label={String(copy.title)}>
       <Card>
         <CardHeader title={copy.title} description={copy.description} />
-        <ul className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-px overflow-hidden rounded-b-xl bg-border sm:grid-cols-2 xl:grid-cols-4">
           {actions.map((a) => {
             const [title, hint] = copy[a.key as "renewals" | "overdue" | "support" | "jobs"];
             return (
-              <li key={a.key} className="bg-card flex min-h-32 flex-col rounded-xl border border-border p-4">
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <p className="tabular mt-1 text-lg font-semibold">
+              <li key={a.key} className="flex min-h-32 flex-col bg-surface p-4 sm:px-5">
+                <h3 className="text-13 font-medium text-muted">{title}</h3>
+                <p className="tabular mt-1 text-xl font-semibold">
                   {a.value === null
                     ? copy.unknown
                     : a.key === "overdue"
                       ? formatCurrency(a.value, "AED", locale)
                       : formatNumber(a.value, locale)}
                 </p>
-                <p className="mb-3 text-xs text-muted">{hint}</p>
+                <p className="mt-1 mb-3 text-13 text-muted">{hint}</p>
                 <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1">
                   {a.destinations.map(({ key, href }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="text-xs font-medium text-primary underline underline-offset-2"
-                    >
+                    <Link key={href} href={href} className="text-13 font-medium text-primary hover:underline">
                       {copy[key as "subscriptionList" | "invoiceStatus" | "open" | "inProgress" | "failed" | "dead"]}
                     </Link>
                   ))}

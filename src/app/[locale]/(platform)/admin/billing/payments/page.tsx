@@ -1,8 +1,9 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader, commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { operationsCopy } from "@/features/platform/operations-copy";
 import { Link } from "@/i18n/navigation";
@@ -78,8 +79,7 @@ export default async function PaymentsPage({
   const rows = (data ?? []) as unknown as Payment[];
   return (
     <>
-      <OptimusCommercialHeader
-        area="billing"
+      <PageHeader
         title={copy.title}
         description={copy.intro}
         actions={

@@ -281,10 +281,10 @@ export function WorkspaceWidgetLayout({
   }
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-4 flex scrollbar-thin items-center gap-2 max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap sm:justify-end max-sm:[&>*]:shrink-0">
         {!editing && visible.length ? (
           <form
-            className="flex max-w-full flex-wrap items-center gap-2"
+            className="flex items-center gap-2 sm:max-w-full sm:flex-wrap"
             onSubmit={(e) => {
               e.preventDefault();
               if (!selectedFocus) return;

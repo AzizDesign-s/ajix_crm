@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { ReferenceLicenseTermsPanel } from "@/features/platform/reference-license-terms-panel";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -7,10 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import {
-  OptimusCommercialHeader as PageHeader,
-  commercialTableLabels,
-} from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
 import { comparePackageVersions, packageComparisonFields } from "@/features/platform/package-comparison";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { PackageVersionEditor, type VersionSeed } from "@/features/platform/package-version-editor";
@@ -145,7 +143,6 @@ export default async function PackageDetail({
   return (
     <>
       <PageHeader
-        area="packages"
         title={pkg.name}
         description={pkg.description ?? undefined}
         breadcrumbs={[{ label: tn("packages"), href: "/admin/packages" }, { label: pkg.name }]}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatLocale } from "@/components/format-locale";
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -234,9 +234,9 @@ export function QuotationBuilder({
   return (
     <div className="min-w-0 space-y-4">
       {dirty ? <UnsavedNavigationGuard pending={pending} /> : null}
-      <OptimusCreateSection title={tc("details")} titleId="quotation-builder-details" icon={<FileText />}>
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <FormField label={t("quoteTitle")} required error={errors.title} className="lg:col-span-2">
+      <OptimusCreateSection title={tc("details")} titleId="quotation-builder-details">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField label={t("quoteTitle")} required error={errors.title} className="sm:col-span-2">
             <Input value={header.title} readOnly={titleReadOnly} onChange={(e) => setH("title", e.target.value)} />
           </FormField>
           <FormField label={tc("currency")}>
@@ -281,7 +281,6 @@ export function QuotationBuilder({
 
       <Card className="min-w-0">
         <CardHeader
-          className="flex-wrap"
           title={t("lineItems")}
           description={t("vatNote")}
           actions={
@@ -313,9 +312,9 @@ export function QuotationBuilder({
             {errors.items}
           </Alert>
         ) : null}
-        <div className="overflow-x-auto">
+        <div role="region" aria-label={t("lineItems")} tabIndex={0} className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-surface-muted/60 text-xs text-muted">
+            <thead className="bg-surface-muted text-13 text-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 text-start font-medium">
                   {t("item")}
@@ -372,7 +371,7 @@ export function QuotationBuilder({
                       />
                       <Textarea
                         rows={1}
-                        className="mt-1 min-h-8 py-1 text-xs"
+                        className="mt-1.5 min-h-8 py-1.5 text-13"
                         placeholder={tc("description")}
                         value={item.description}
                         onChange={(e) => update(item.key, { description: e.target.value })}
@@ -391,7 +390,7 @@ export function QuotationBuilder({
                         aria-invalid={Boolean(err("quantity")) || undefined}
                       />
                       <Input
-                        className="mt-1 h-7 text-end text-xs"
+                        className="mt-1.5 h-8 text-end text-13"
                         value={item.unit}
                         onChange={(e) => update(item.key, { unit: e.target.value })}
                         aria-label={`${tp("unit")} ${index + 1}`}
@@ -450,7 +449,7 @@ export function QuotationBuilder({
                         aria-label={`${t("discount")} ${index + 1}`}
                         aria-invalid={discountTooHigh || undefined}
                       />
-                      {discountTooHigh ? <p className="mt-1 text-2xs text-danger">≤ {item.max_discount}%</p> : null}
+                      {discountTooHigh ? <p className="mt-1 text-xs text-danger">≤ {item.max_discount}%</p> : null}
                     </td>
                     <td className="px-2 py-2">
                       <Select
@@ -465,7 +464,7 @@ export function QuotationBuilder({
                           min="0"
                           max="100"
                           step="0.01"
-                          className="mt-1 h-7 text-end text-xs"
+                          className="mt-1.5 h-8 text-end text-13"
                           value={item.tax_rate}
                           onChange={(e) => update(item.key, { tax_rate: e.target.value })}
                           aria-label={`${t("tax")} ${index + 1}`}
@@ -475,7 +474,7 @@ export function QuotationBuilder({
                     <td className="tabular px-3 py-2 text-end font-medium">
                       {line ? money(line.total) : "—"}
                       {line && Number(line.tax) ? (
-                        <p className="text-2xs font-normal text-muted">+ {money(line.tax)}</p>
+                        <p className="text-xs font-normal text-muted">+ {money(line.tax)}</p>
                       ) : null}
                     </td>
                     <td className="py-2 pe-2">
@@ -578,11 +577,17 @@ export function QuotationBuilder({
         </CardBody>
       </Card>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-xl border border-border bg-surface/95 px-3 py-3 shadow-sm backdrop-blur sm:px-4">
+      <div className="sticky bottom-0 z-10 -mx-(--page-gutter) flex flex-wrap items-center gap-2 border-t border-border bg-surface px-(--page-gutter) py-3">
         {mismatchedPrice ? (
           <Alert tone="warning" className="w-full">
             {tList("currencyMismatch")}
           </Alert>
+        ) : null}
+        {totals ? (
+          <p className="me-auto flex items-baseline gap-2 text-sm text-muted" aria-live="polite">
+            {t("grandTotal")}
+            <strong className="text-lg font-semibold text-foreground tabular-nums">{money(totals.total)}</strong>
+          </p>
         ) : null}
         <Button variant="outline" onClick={() => save(false)} loading={pending} disabled={mismatchedPrice}>
           {t("saveDraft")}

@@ -13,16 +13,13 @@ import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-mode
 import { recordColumnScope } from "@/components/data-table/record-column-visibility-model";
 import { ErrorState } from "@/components/ui/feedback";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
-import { Copy, KanbanSquare, Plus, Upload } from "lucide-react";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
+import { Plus, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { BulkAction, ColumnSpec } from "@/components/data-table/record-table";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { LEAD_PRIORITIES } from "@/config/site";
 import {
   getLeadSources,
@@ -142,7 +139,6 @@ export default async function LeadsPage({
   const t = await getTranslations("leads");
   const tc = await getTranslations("common");
   const tp = await getTranslations("priority");
-  const aging = await getTranslations("workspaceLeadAge");
   const list = parseListParams(sp, {
     sortable: visibleWorkspaceFields(ctx, "lead", SORTABLE),
     defaultSort: "created_at",
@@ -314,24 +310,9 @@ export default async function LeadsPage({
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="organizations"
-        list
         title={t("title")}
         actions={
           <>
-            {visibleWorkspaceFields(ctx, "lead", ["created_at", "full_name", "status_id"]).length === 3 ? (
-              <Link href="/app/leads/aging" className={buttonClass("outline")}>
-                {aging("title")}
-              </Link>
-            ) : null}
-            <Link href="/app/leads/board" className={buttonClass("outline")}>
-              <KanbanSquare />
-              {t("board")}
-            </Link>
-            <Link href="/app/leads/duplicates" className={buttonClass("outline")}>
-              <Copy />
-              {t("duplicates")}
-            </Link>
             {canWrite(ctx, "leads.import") ? (
               <Link href="/app/leads/import" className={buttonClass("outline")}>
                 <Upload />
@@ -377,7 +358,7 @@ export default async function LeadsPage({
             exportHref={
               rules.ok && dateRange.ok && advanced.ok && can(ctx, "leads.export") ? "/api/export/leads" : undefined
             }
-            toolbarExtra={
+            moreFilters={
               <>
                 <RecordRulesFilter {...conditions.panel} />
                 {shared && !shared.error ? (

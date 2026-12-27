@@ -126,7 +126,7 @@ export function WorkspaceFavoritePicker({
           title={title}
           variant="ghost"
           size={collapsed ? "icon-sm" : "sm"}
-          className={cn("min-h-10 lg:min-h-8", collapsed ? "mx-auto flex" : "w-full justify-start")}
+          className={collapsed ? "mx-auto flex" : "w-full justify-start gap-3 px-2.5 font-normal"}
         >
           <Star aria-hidden className={cn("size-4", items.length > 0 && "fill-current text-primary")} />
           {!collapsed && title}

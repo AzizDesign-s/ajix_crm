@@ -1,4 +1,4 @@
-import { Megaphone } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
@@ -11,7 +11,6 @@ import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: attributionCopy((await params).locale).title };
@@ -24,10 +23,9 @@ export default async function WorkspaceUtmAttribution({ params }: { params: Prom
   const values = attributionSummary.safeParse(result.data);
   return (
     <>
-      <WorkspaceAdminHeader
+      <PageHeader
         title={c.title}
         description={c.description}
-        icon={<Megaphone />}
         actions={
           <Link href="/app/marketing?tab=campaigns" className={buttonClass("outline", "sm")}>
             {c.back}

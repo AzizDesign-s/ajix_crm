@@ -443,3 +443,7 @@ The first run on `main` stopped at one of 192 database tests. The test took any 
 The quotation finance, directory restore and lead merge tests were always skipped on GitHub because they accepted only one local port. They now run there too, still only against their own disposable databases. The restore test linked a contact to an already deleted lead; it now deletes the lead afterwards.
 
 Rehearsed locally in the same order as GitHub: translations, types, lint, 1,025 unit tests, migration checks, 192 database tests, all disposable-database groups, production build and 28 signed-out smoke tests (38 that need an account are skipped).
+
+### Interface redesign, first checkpoint (27 December, branch `ui-update`)
+
+Local test copy only. Passed: 1,025 unit tests, translations (5,973 keys), types, lint, 47 signed-in desktop journeys, 6 Arabic phone journeys and the page sweep for all 8 people. Ten reference screens have no sideways overflow from 320 to 3840 px in English and Arabic. Automated accessibility rules report one accepted finding on them; this is not a conformance claim. Database tests were not repeated because no database code changed. Details and open points: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.

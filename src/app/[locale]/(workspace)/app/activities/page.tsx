@@ -1,5 +1,4 @@
 import { ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { DeletedRecordsLink, DeletedRecordsView } from "@/features/records/deleted-records-view";
 import type { ActivityRow as StoredActivity } from "@/features/activities/activity-row";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -9,7 +8,7 @@ import { Columns3 } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { StatCard } from "@/components/ui/card";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { ACTIVITY_STATUSES, ACTIVITY_TYPES, LEAD_PRIORITIES } from "@/config/site";
 import { ActivityList, type ActivityRow } from "@/features/activities/components";
 import {
@@ -200,9 +199,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="audit"
+      <PageHeader
         title={tasks ? copy("tasks") : t("title")}
         actions={
           tasks ? (

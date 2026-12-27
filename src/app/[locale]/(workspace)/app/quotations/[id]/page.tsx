@@ -13,10 +13,10 @@ import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/compon
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
 import { memberNameMap } from "@/features/crm/lookups";
-import { OptimusCommercialDetail, OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialDetail } from "@/features/platform/optimus-commercial-ui";
 import { previousQuotationVersion } from "@/features/quotations/version-comparison-model";
 import { QuotationVersionComparison } from "@/features/quotations/version-comparison";
 import { offerManualQuotationExpiry } from "@/features/quotations/expiry-model";
@@ -135,8 +135,7 @@ export default async function QuotationDetailPage({
 
   return (
     <>
-      <OptimusCommercialHeader
-        area="billing"
+      <PageHeader
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: q.quote_number }]}
         title={`${q.quote_number} · ${q.title}`}
         meta={

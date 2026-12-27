@@ -1,9 +1,9 @@
-import { AlertTriangle, Inbox, Info, Lock } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Inbox, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-surface-muted", className)} aria-hidden />;
+  return <div className={cn("animate-pulse rounded-md bg-surface-sunken/70", className)} aria-hidden />;
 }
 
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
@@ -40,20 +40,30 @@ export function EmptyState({
   action,
   icon,
   className,
+  compact,
 }: {
   title: string;
   body?: string;
   action?: ReactNode;
   icon?: ReactNode;
   className?: string;
+  /** One quiet line, for small panels where an illustration would outweigh the content. */
+  compact?: boolean;
 }) {
+  if (compact)
+    return (
+      <div className={cn("flex flex-wrap items-center gap-3 text-sm text-muted", className)}>
+        <p>{title}</p>
+        {action}
+      </div>
+    );
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-primary-soft text-primary [&_svg]:size-6">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-surface-muted text-muted [&_svg]:size-5">
         {icon ?? <Inbox />}
       </div>
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      {body ? <p className="mt-1 max-w-sm text-sm text-muted">{body}</p> : null}
+      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      {body ? <p className="mt-1 max-w-md text-sm text-muted">{body}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   );
@@ -66,11 +76,11 @@ export function ErrorState({ title, body, action }: { title: string; body?: stri
       role="alert"
       data-feedback="error"
     >
-      <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft text-danger">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-6" />
       </div>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {body ? <p className="mt-1 max-w-sm text-sm text-muted">{body}</p> : null}
+      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      {body ? <p className="mt-1 max-w-md text-sm text-muted">{body}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
@@ -90,12 +100,12 @@ export function Alert({
   action?: ReactNode;
 }) {
   const styles = {
-    info: "border-info/25 bg-info-soft text-info",
-    warning: "border-warning/25 bg-warning-soft text-warning",
-    danger: "border-danger/25 bg-danger-soft text-danger",
-    success: "border-success/25 bg-success-soft text-success",
+    info: "border-info/30 bg-info-soft text-info",
+    warning: "border-warning/30 bg-warning-soft text-warning",
+    danger: "border-danger/30 bg-danger-soft text-danger",
+    success: "border-success/30 bg-success-soft text-success",
   }[tone];
-  const Icon = tone === "danger" || tone === "warning" ? AlertTriangle : tone === "success" ? Lock : Info;
+  const Icon = tone === "danger" || tone === "warning" ? AlertTriangle : tone === "success" ? CheckCircle2 : Info;
   return (
     <div
       className={cn("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", styles, className)}

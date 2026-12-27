@@ -1,7 +1,7 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { WorkspaceEmployeeRecordSummary } from "@/features/team/workspace-employee-record-summary";
 import { WorkspaceEmployeeRolePreview } from "@/features/team/workspace-employee-role-preview";
 import { EmployeeAccountSupport } from "@/features/team/account-support";
-import { UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -18,7 +18,6 @@ import { can, canWrite, scopeOf } from "@/lib/permissions";
 import { Link } from "@/i18n/navigation";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const row = z.object({
   display_name: z.string().nullable(),
@@ -148,8 +147,7 @@ export default async function EmployeeDirectoryDetail({ params }: { params: Prom
       : null;
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<UserRound />}
+      <PageHeader
         title={employee?.display_name ?? t("title")}
         description={t("description")}
         actions={

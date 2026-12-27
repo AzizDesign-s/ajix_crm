@@ -5,14 +5,10 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 
-import { DescriptionList } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
-import {
-  OptimusCommercialHeader as PageHeader,
-  commercialTableLabels,
-  OptimusListMetrics,
-} from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { ModuleRegistryActions } from "@/features/platform/module-registry-actions";
@@ -119,7 +115,7 @@ export default async function ModulesPage({
   );
   return (
     <>
-      <PageHeader list area="modules" title={t("modules")} description={c.modulesIntro} />
+      <PageHeader title={t("modules")} description={c.modulesIntro} />
       {!catalog.error ? (
         <OptimusListMetrics
           locale={locale}

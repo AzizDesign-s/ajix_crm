@@ -1,6 +1,11 @@
 import { dateText, localeFormats, numberText, plainLocale } from "./format-preferences";
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/** Our own text sizes, so they are not mistaken for text colours. */
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { "font-size": [{ text: ["13", "section", "page"] }] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

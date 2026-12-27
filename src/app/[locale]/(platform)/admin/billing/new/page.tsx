@@ -1,8 +1,8 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader as PageHeader } from "@/features/platform/optimus-commercial-ui";
 import { InvoiceBuilder } from "@/features/platform/invoice-builder";
 import { getInvoiceTermsDefaults } from "@/features/platform/settings-config-read";
 import { operationsCopy } from "@/features/platform/operations-copy";
@@ -32,7 +32,6 @@ export default async function NewInvoicePage({
     <>
       {error || !orgs?.length ? (
         <PageHeader
-          area="billing"
           title={t("invoiceNew")}
           description={c.draftHelp}
           breadcrumbs={[{ label: tn("billing"), href: "/admin/billing" }, { label: t("invoiceNew") }]}

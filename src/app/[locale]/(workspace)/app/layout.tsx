@@ -1,8 +1,7 @@
+import { AnnouncementBar } from "@/features/shell/announcement-bar";
 import { readWorkspaceSelectorChoices } from "@/lib/auth/workspace-selector-preference";
 import { workspaceInviteShortcut } from "@/features/team/workspace-invite-shortcut-model";
 import { productUpdatesCopy, productUpdatesSchema } from "@/features/support/workspace-product-updates-model";
-import { Link } from "@/i18n/navigation";
-import "@/styles/optimus-platform.css";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layouts/app-shell";
@@ -148,60 +147,55 @@ export default async function WorkspaceLayout({
   const ann = parsedUpdates.success ? parsedUpdates.data[0] : undefined;
   if (ann)
     banners.push(
-      <Alert
+      <AnnouncementBar
         key="ann"
-        tone={ann.kind === "maintenance" ? "warning" : "info"}
+        id={ann.id}
         title={ann.title}
-        className="rounded-none border-x-0 border-t-0"
-      >
-        <div dir="auto" className="break-words whitespace-pre-wrap">
-          {ann.body}
-        </div>
-        <Link href="/app/help/updates" className="underline underline-offset-2">
-          {productUpdatesCopy(locale).title}
-        </Link>
-      </Alert>,
+        body={ann.body}
+        maintenance={ann.kind === "maintenance"}
+        updatesLabel={productUpdatesCopy(locale).title}
+      />,
     );
 
   const formats = await loadRequestFormats(ctx.settings);
   return (
     <FormatPreferencesProvider value={formats}>
-      <div data-workspace-buttons>
-        <AppShell
-          portal="workspace"
-          nav={nav}
-          navigationBadges={navigationBadges}
-          workspaceFavoriteScope={favoriteKey(ctx.userId, ctx.organization.id)}
-          user={{
-            name: summary.full_name ?? summary.email,
-            email: summary.email,
-            platformHref: workspacePlatformDestination(summary),
-            hasWorkspace: true,
-            avatarUrl: await readOwnWorkspacePhoto(),
-          }}
-          organizations={organizationChoices}
-          currentOrg={{
-            id: ctx.organization.id,
-            name: ctx.organization.name,
-            logoUrl: organizationChoices.find((o) => o.id === ctx.organization.id)?.logoUrl,
-          }}
-          notifications={await authorizeWorkspaceNotificationLinks(ctx, notifications ?? [])}
-          unreadCount={unreadCount}
-          quickCreate={quickCreate}
-          pageActions={workspacePageActions(ctx).map(({ area, key, href }) => ({
-            area,
-            href,
-            label: pageActionCopy(key),
-          }))}
-          settingsEntries={settingsSearchEntries(ctx)}
-          banner={banners.length ? <div>{banners}</div> : undefined}
-        >
+      <AppShell
+        portal="workspace"
+        nav={nav}
+        navigationBadges={navigationBadges}
+        workspaceFavoriteScope={favoriteKey(ctx.userId, ctx.organization.id)}
+        user={{
+          name: summary.full_name ?? summary.email,
+          email: summary.email,
+          platformHref: workspacePlatformDestination(summary),
+          hasWorkspace: true,
+          avatarUrl: await readOwnWorkspacePhoto(),
+        }}
+        organizations={organizationChoices}
+        currentOrg={{
+          id: ctx.organization.id,
+          name: ctx.organization.name,
+          logoUrl: organizationChoices.find((o) => o.id === ctx.organization.id)?.logoUrl,
+        }}
+        notifications={await authorizeWorkspaceNotificationLinks(ctx, notifications ?? [])}
+        unreadCount={unreadCount}
+        quickCreate={quickCreate}
+        pageActions={workspacePageActions(ctx).map(({ area, key, href }) => ({
+          area,
+          href,
+          label: pageActionCopy(key),
+        }))}
+        settingsEntries={settingsSearchEntries(ctx)}
+        sectionNav={
           <WorkspaceSectionNav
             sections={workspaceSections(ctx, summary.aal === "aal2", (key) => copy(key as "nav.leads"))}
           />
-          {children}
-        </AppShell>
-      </div>
+        }
+        banner={banners.length ? <div>{banners}</div> : undefined}
+      >
+        {children}
+      </AppShell>
     </FormatPreferencesProvider>
   );
 }

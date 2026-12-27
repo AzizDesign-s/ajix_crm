@@ -137,7 +137,7 @@ export function WorkspaceDashboardPresets({
           </label>
           <select
             id={selectId}
-            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-9 w-full rounded-md border border-field bg-surface px-2 text-sm"
             value={selected?.name ?? ""}
             onChange={(event) => {
               select(event.target.value);

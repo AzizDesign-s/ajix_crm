@@ -15,12 +15,6 @@
   width: 100%;
   align-items: center;
 }
-.searchInput {
-  border-radius: 1rem;
-  background: var(--surface);
-  border-color: var(--border);
-  font-size: 0.75rem;
-}
 .searchSubmit {
   position: absolute;
   width: 1px;
@@ -49,9 +43,6 @@
 }
 .tool {
   min-height: 2.5rem;
-  border-radius: 0.875rem;
-  border-color: var(--border);
-  font-size: 0.75rem;
 }
 .count {
   display: inline-flex;
@@ -59,19 +50,14 @@
   gap: 0.28rem;
   padding-inline: 0.35rem;
   white-space: nowrap;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .count strong {
   color: var(--foreground);
 }
 .count > span {
-  margin-inline-end: 0.18rem;
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: #34c77b;
-  box-shadow: 0 0 0 0.2rem rgb(52 199 123/0.09);
+  display: none;
 }
 @media (max-width: 40rem) {
   .search {
@@ -86,7 +72,7 @@
 
 .savedViews {
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   padding: 1rem;
 }

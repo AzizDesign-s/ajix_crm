@@ -14,10 +14,7 @@ import { formatCustomFieldValue } from "@/lib/validation/custom-fields";
 import { DirectoryArchiveDetail, loadDirectoryArchiveState } from "@/features/contacts/contact-archive-view";
 import { WorkspaceSafeDirectory } from "@/features/crm/workspace-safe-directory";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { AlertTriangle, Mail, MessageCircle, Phone } from "lucide-react";
 import { enterableStages } from "@/features/deals/stage-access-model";
 import { closedStages } from "@/features/deals/stage-access-read";
@@ -27,7 +24,7 @@ import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/compon
 import { Badge, StatusBadge, toneOf } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { arrangeDetails } from "@/features/customization/record-layout-model";
 import { loadRecordLayout } from "@/features/customization/record-layout-read";
 import {
@@ -144,7 +141,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="organizations"
         breadcrumbs={[{ label: tn("leads"), href: "/app/leads" }, { label: lead.full_name }]}
         title={lead.full_name}
         description={[lead.job_title, lead.company_name].filter(Boolean).join(" · ") || undefined}
@@ -235,16 +231,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
         ]}
       />
       <RecordSectionLinks show={["overview", "activities", "timeline", "details", "attachments"]} />
-      <div className="space-y-4">
-        {canPreviewAssignment ? (
-          <LeadAssignmentPreview
-            id={id}
-            org={orgId}
-            allowRoundRobin={ctx.role.is_superuser}
-            pools={pools?.options}
-            poolsIncomplete={pools?.incomplete}
-          />
-        ) : null}
+      <div className="space-y-4 empty:hidden">
         {duplicates.count ? (
           <Alert
             tone="warning"
@@ -275,7 +262,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
         ) : null}
       </div>
 
-      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Card id="record-overview" className="scroll-mt-20">
             <CardHeader
@@ -467,6 +454,15 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
             </CardBody>
           </Card>
           <LeadBranchPanel ctx={ctx} id={id} />
+          {canPreviewAssignment ? (
+            <LeadAssignmentPreview
+              id={id}
+              org={orgId}
+              allowRoundRobin={ctx.role.is_superuser}
+              pools={pools?.options}
+              poolsIncomplete={pools?.incomplete}
+            />
+          ) : null}
           <LeadTagsPanel ctx={ctx} id={id} />
           <AttachmentsPanel
             workspaceId={ctx.organization.id}

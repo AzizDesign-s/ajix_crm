@@ -78,7 +78,7 @@ export function OpenAccessReview({ org, review }: { org: string; review: NonNull
         <label className="text-sm">
           <span className="mb-1 block">{t("nextReview")}</span>
           <select
-            className="rounded-md border border-border-strong bg-surface p-2"
+            className="rounded-md border border-field bg-surface p-2"
             value={days}
             onChange={(event) => setDays(Number(event.target.value) as typeof days)}
           >

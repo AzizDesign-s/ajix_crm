@@ -1,9 +1,9 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { Link } from "@/i18n/navigation";
 import { parseListParams, type SearchParams } from "@/lib/list-params";
 import type { WorkspaceContext } from "@/lib/permissions";
@@ -47,9 +47,7 @@ export async function DeletedRecordsView({
   const parsed = deletedRecords.safeParse(error ? null : data);
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="organizations"
+      <PageHeader
         title={t(table)}
         description={t("recordsDescription")}
         actions={

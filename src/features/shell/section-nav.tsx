@@ -1,6 +1,7 @@
 "use client";
 
 import { Breadcrumb, LinkTabs } from "@/components/ui/page-header";
+import dashboardShell from "@/components/layouts/dashboard-shell.module.css";
 import { usePathname } from "@/i18n/navigation";
 import type { SectionNavEntry } from "./section-nav-model";
 import { sectionNavFor } from "./section-nav-path";
@@ -10,10 +11,14 @@ export function WorkspaceSectionNav({ sections }: { sections: readonly SectionNa
   const pathname = usePathname();
   const { trail, tabs } = sectionNavFor(sections, pathname);
   if (!trail.length && !tabs.length) return null;
+  // The tabs already say where the reader is, so the trail is for the pages that have no tab.
   return (
-    <div className="print:hidden">
-      <Breadcrumb items={trail} />
-      {tabs.length ? <LinkTabs active={pathname} tabs={tabs} /> : null}
+    <div className={dashboardShell.sectionNav}>
+      {tabs.length ? (
+        <LinkTabs active={pathname} tabs={tabs} className="mb-0 border-b-0" />
+      ) : (
+        <Breadcrumb items={trail} className="mb-0 py-3" />
+      )}
     </div>
   );
 }

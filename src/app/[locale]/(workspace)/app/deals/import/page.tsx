@@ -11,7 +11,6 @@ export default async function ImportDealsPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
-        kind="deals"
         mode="import"
         title={`${t("title")} · ${tn("deals")}`}
         breadcrumbs={[{ label: tn("deals"), href: "/app/deals" }, { label: t("title") }]}

@@ -1,7 +1,7 @@
 import { productUpdatesCopy } from "@/features/support/workspace-product-updates-model";
 import { WorkspacePublishedHelp } from "@/features/support/workspace-published-help";
 import { first, type SearchParams } from "@/lib/list-params";
-import { ArrowUpRight, BookOpen, MessageCircle } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { buttonClass } from "@/components/ui/button";
@@ -33,7 +33,6 @@ export default async function WorkspaceHelpPage({
   return (
     <OptimusCreateFrame
       title={t("title")}
-      icon={<BookOpen />}
       description={t("description")}
       actions={
         <div className="flex flex-wrap gap-2">

@@ -48,7 +48,6 @@ export default async function NewContactPage({
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
-        kind="contacts"
         mode="form"
         title={t("new")}
         breadcrumbs={[{ label: tn("contacts"), href: "/app/contacts" }, { label: t("new") }]}

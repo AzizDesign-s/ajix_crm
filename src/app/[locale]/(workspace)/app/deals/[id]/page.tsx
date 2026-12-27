@@ -4,10 +4,7 @@ import { dealAgeRequestTime } from "@/features/deals/deal-age-clock";
 import { formatCustomFieldValue } from "@/lib/validation/custom-fields";
 import { WorkspaceSafeDirectory } from "@/features/crm/workspace-safe-directory";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { FilePlus2 } from "lucide-react";
 import { closedStages } from "@/features/deals/stage-access-read";
 import { getTranslations } from "next-intl/server";
@@ -18,7 +15,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { arrangeDetails } from "@/features/customization/record-layout-model";
 import { loadRecordLayout } from "@/features/customization/record-layout-read";
 import { getCustomFields, getAllPipelines, localizedName, memberNameMap } from "@/features/crm/lookups";
@@ -142,7 +139,6 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="analytics"
         breadcrumbs={[{ label: tn("deals"), href: "/app/deals" }, { label: deal.name }]}
         title={deal.name}
         description={[company?.name, pipeline?.name].filter(Boolean).join(" · ") || undefined}

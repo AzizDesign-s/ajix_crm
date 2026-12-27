@@ -2,13 +2,13 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const TONES = {
-  slate: "bg-surface-muted text-muted border-border",
-  blue: "bg-info-soft text-info border-info/20",
-  indigo: "bg-primary-soft text-primary-soft-foreground border-primary/20",
-  violet: "bg-primary-soft text-primary-soft-foreground border-primary/20",
-  green: "bg-success-soft text-success border-success/20",
-  amber: "bg-warning-soft text-warning border-warning/20",
-  red: "bg-danger-soft text-danger border-danger/20",
+  slate: "bg-surface-muted text-muted border-transparent",
+  blue: "bg-info-soft text-info border-transparent",
+  indigo: "bg-primary-soft text-primary-soft-foreground border-transparent",
+  violet: "bg-primary-soft text-primary-soft-foreground border-transparent",
+  green: "bg-success-soft text-success border-transparent",
+  amber: "bg-warning-soft text-warning border-transparent",
+  red: "bg-danger-soft text-danger border-transparent",
 } as const;
 
 export type Tone = keyof typeof TONES;
@@ -21,7 +21,7 @@ export function Badge({ tone = "slate", className, ...props }: ComponentProps<"s
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap",
         TONES[tone],
         className,
       )}

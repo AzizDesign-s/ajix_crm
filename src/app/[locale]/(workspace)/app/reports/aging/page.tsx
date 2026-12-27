@@ -1,4 +1,3 @@
-import { Timer } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
@@ -44,7 +43,6 @@ export default async function StageTiming({ params }: { params: Promise<{ locale
     <OptimusCreateFrame
       title={t("title")}
       description={t("description")}
-      icon={<Timer />}
       actions={
         <Link href="/app/reports" className={buttonClass("outline", "sm")}>
           {t("back")}

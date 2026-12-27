@@ -42,7 +42,7 @@ export default async function ExportHistoryPage({ params }: { params: Promise<{ 
   const entityName = (entity: string) =>
     ["leads", "contacts", "companies", "deals", "products", "reports"].includes(entity) ? tn(entity) : t("other");
   return (
-    <OptimusCreateFrame title={t("history")} description={t("historyDescription")} icon={<Download />}>
+    <OptimusCreateFrame title={t("history")} description={t("historyDescription")}>
       <Card>
         {!parsed.success ? (
           <ErrorState title={t("historyUnavailable")} />

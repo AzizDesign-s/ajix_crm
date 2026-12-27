@@ -24,7 +24,7 @@ export function WorkspaceUpcomingDelivery({ org, enabled }: { org: string; enabl
               key={String(state.enabled)}
               name="enabled"
               defaultValue={state.enabled ? "yes" : "no"}
-              className="rounded-md border border-border bg-surface p-2"
+              className="rounded-md border border-field bg-surface p-2"
             >
               <option value="yes">{t("deliveryOn")}</option>
               <option value="no">{t("deliveryOff")}</option>

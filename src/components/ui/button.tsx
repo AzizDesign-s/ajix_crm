@@ -3,24 +3,27 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./spinner";
 
+/** One filled action per view (primary); everything beside it is outline or ghost. */
 const variants = {
-  primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover",
-  secondary: "bg-surface-muted text-foreground hover:bg-surface-sunken",
-  outline: "border border-border-strong bg-surface text-foreground shadow-xs hover:bg-surface-muted",
-  ghost: "text-foreground hover:bg-surface-muted",
-  danger: "bg-danger text-white shadow-xs hover:opacity-90",
-  "danger-outline": "border border-danger/40 text-danger hover:bg-danger-soft",
-  link: "text-primary underline-offset-4 hover:underline px-0 h-auto",
-  gradient: "brand-gradient text-white shadow-sm hover:opacity-95",
+  primary:
+    "border border-transparent bg-action text-action-foreground shadow-xs hover:bg-action-hover aria-disabled:opacity-50",
+  secondary: "border border-transparent bg-surface-muted text-foreground hover:bg-surface-sunken",
+  outline:
+    "border border-control bg-surface text-foreground shadow-xs hover:border-border-strong hover:bg-surface-muted data-[state=open]:bg-surface-muted",
+  ghost:
+    "border border-transparent text-muted hover:bg-surface-muted hover:text-foreground data-[state=open]:bg-surface-muted data-[state=open]:text-foreground",
+  danger: "border border-transparent bg-danger-fill text-white shadow-xs hover:brightness-110",
+  "danger-outline": "border border-danger/45 bg-surface text-danger hover:bg-danger-soft",
+  link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
 } as const;
 
 const sizes = {
-  xs: "h-7 gap-1 rounded-md px-2 text-xs",
-  sm: "h-8 gap-1.5 rounded-md px-3 text-xs",
-  md: "h-9 gap-2 rounded-md px-3.5 text-sm",
-  lg: "h-10 gap-2 rounded-lg px-4 text-sm",
-  icon: "size-9 rounded-md",
-  "icon-sm": "size-8 rounded-md",
+  xs: "h-7 gap-1 rounded-sm px-2 text-xs",
+  sm: "h-9 gap-1.5 rounded-md px-3 text-13",
+  md: "h-10 gap-2 rounded-md px-4 text-sm",
+  lg: "h-11 gap-2 rounded-md px-5 text-sm",
+  icon: "size-10 rounded-md",
+  "icon-sm": "size-9 rounded-md",
 } as const;
 
 export type ButtonProps = ComponentProps<"button"> & {
@@ -36,12 +39,10 @@ export function buttonClass(
   className?: string,
 ) {
   return cn(
-    "inline-flex shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[background-color,border-color,color,filter] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-disabled:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
     "crm-button",
-    "crm-button--" + variant,
-    "crm-button--" + size,
-    variants[variant],
     sizes[size],
+    variants[variant],
     className,
   );
 }

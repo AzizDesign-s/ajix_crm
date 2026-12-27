@@ -36,6 +36,7 @@ export function EntityTable(props: {
   timezone: string;
   searchable?: boolean;
   toolbarExtra?: ReactNode;
+  moreFilters?: ReactNode;
   columnScope?: string;
   workspaceDefaults?: WorkspaceTableDefaults;
   paginate?: boolean;
@@ -75,6 +76,7 @@ export function EntityTable(props: {
             exportHref={props.exportHref}
             exportCount={props.total}
             searchable={props.searchable !== false}
+            moreFilters={props.moreFilters}
           >
             {props.toolbarExtra}
           </TableToolbar>

@@ -1,7 +1,7 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { siteConfig } from "@/config/site";
 import { priceListAccess } from "@/features/products/price-list-model";
 import {
@@ -57,8 +57,7 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
   const editable = !version.is_locked && ["draft", "changes_requested"].includes(version.status);
   return (
     <div className="mx-auto max-w-6xl min-w-0 space-y-4">
-      <OptimusCommercialHeader
-        area="billing"
+      <PageHeader
         title={`${q.quote_number} · ${tc("edit")}`}
         breadcrumbs={[
           { label: tn("quotations"), href: "/app/quotations" },

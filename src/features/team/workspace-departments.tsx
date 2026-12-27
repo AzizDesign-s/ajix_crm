@@ -5,7 +5,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { fieldClass, Input, Textarea } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
+import { Input, Textarea } from "@/components/ui/input";
 import { changeWorkspaceDepartment } from "./workspace-department-action";
 
 export type WorkspaceDepartment = {

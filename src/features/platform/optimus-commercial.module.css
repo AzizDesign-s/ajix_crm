@@ -1,229 +1,85 @@
+/* Page rhythm and the metric strip. Colours come from the shared tokens. */
 .screen {
-  --surface: #fff;
-  --surface-muted: #f4f7fb;
-  --surface-elevated: #fff;
-  --foreground: #101a2b;
-  --muted: #52617a;
-  --border: #dce4ed;
-  --border-strong: #8d9caf;
-  --primary: #765409;
-  --primary-hover: #493300;
-  --primary-foreground: #fff;
-  --primary-soft: #fff1ce;
-  --primary-soft-foreground: #765409;
-  --ring: #8c650a;
-  --commercial-tint: #ad7b1814;
-  --commercial-accent: #b18326;
-  --commercial-header: linear-gradient(110deg, #fffaf0, #f6f8fb 56%, #e8f0fd);
   display: grid;
   /* A table's min-content size must not expand the page's single track. */
   grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
+  min-inline-size: 0;
   gap: 1rem;
-  color: var(--foreground);
-  font-family: var(--font-inter), system-ui, sans-serif;
 }
-
-:global(.dark) .screen {
-  --surface: #050d24;
-  --surface-muted: #0b1733;
-  --surface-elevated: #0d1b39;
-  --foreground: #f4f7fb;
-  --muted: #a3b9d5;
-  --border: #1c2a48;
-  --border-strong: #527099;
-  --primary: #f1c735;
-  --primary-hover: #ffe381;
-  --primary-foreground: #0b1220;
-  --primary-soft: #342914;
-  --primary-soft-foreground: #f7d46a;
-  --ring: #f1c735;
-  --commercial-tint: #ffc34417;
-  --commercial-accent: #f5c23e;
-  --commercial-header: linear-gradient(110deg, #191829, #071228 55%, #142754);
+/* The grid gap sets the rhythm, so children do not add their own margins to it. */
+.screen > * {
+  margin-block: 0;
 }
-
-:global(html[data-ajix-locale="ar"]) .screen {
-  font-family: var(--font-arabic), system-ui, sans-serif;
-}
-
-.header {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(1rem, 2.3vw, 1.65rem);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--commercial-header);
-  box-shadow: 0 14px 32px #020d2414;
-}
-
-.header::before {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: 0;
-  inset-inline-start: 1.35rem;
-  width: min(18rem, 42%);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--commercial-accent), transparent);
-  content: "";
-}
-
-.headerIcon {
-  display: grid;
-  align-items: center;
-  justify-items: center;
-  width: 2.7rem;
-  height: 2.7rem;
-  flex: 0 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 0.8rem;
-  background: var(--commercial-tint);
-  color: var(--primary);
-}
-
-.headerIcon svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 .detailGrid {
   display: grid;
   gap: 1rem;
   align-items: start;
-  min-width: 0;
+  min-inline-size: 0;
 }
-
 @media (min-width: 75rem) {
   .detailGrid {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
-
-.screen :is(button, a):focus-visible {
-  outline-color: var(--ring);
-}
-
 .screen [data-commercial-tools] > div {
   padding: 0;
   border: 0;
 }
 
-.listHeader {
-  margin-block: 0 1.25rem;
-}
-.listHeader h1 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.listHeader h1 + p {
-  margin-block-start: 0.15rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
+/* One surface divided into figures: quicker to compare than separate cards. */
 .metrics {
+  margin-block-end: 1rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
-  gap: 1rem;
-  margin-block: 0 1.45rem;
-}
-.metric {
-  position: relative;
-  min-height: 7rem;
-  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: radial-gradient(ellipse at 0% 0%, var(--opt-sheen, transparent), transparent 74%), var(--surface);
-  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
 }
-.metric::before {
-  position: absolute;
-  inset-inline-start: 1rem;
-  inset-block-start: 0;
-  width: 3.3rem;
-  height: 1px;
-  background: linear-gradient(90deg, var(--primary), transparent);
-  opacity: 0.55;
-  content: "";
+/* Lines sit on the cells, so an unfilled last row stays blank instead of turning grey. */
+.metric {
+  min-inline-size: 0;
+  margin: 0 -1px -1px 0;
+  border-inline-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
+  padding: 0.875rem 1rem;
 }
 .metric dt {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 650;
-  color: var(--foreground);
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.metric dt svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--subtle);
 }
 .metric dd {
-  margin-block-start: 0.35rem;
+  margin-block-start: 0.25rem;
   font-size: 1.5rem;
-  line-height: 1.25;
-  font-weight: 680;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 .metric .metricCaption {
-  font-size: 0.6875rem;
+  margin-block-start: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
   font-weight: 400;
-  color: var(--muted);
-}
-.metricIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
-  border-radius: 0.65rem;
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-.metricIcon svg {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-.listMetric {
-  display: flex;
-  flex-direction: column;
-  min-height: 9.5rem;
-  background:
-    radial-gradient(ellipse at 8% -30%, color-mix(in srgb, var(--primary) 15%, transparent), transparent 70%),
-    var(--surface);
-}
-.listMetric dd:not(.metricCaption, .metricGraphic) {
-  font-size: clamp(1.75rem, 2.3vw, 2.15rem);
-  letter-spacing: -0.035em;
-}
-.listMetric .metricGraphic {
-  display: grid;
-  gap: 0.25rem;
-  min-height: 1.95rem;
-  margin-block-start: auto;
-  padding-block-start: 0.45rem;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 500;
-}
-.metricTrack {
-  height: 0.32rem;
-  align-self: end;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface-muted);
-}
-.metricTrack > div {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--platform-button-gradient, var(--primary));
+  letter-spacing: 0;
 }
 .metricSparkline {
   display: block;
-  width: 100%;
-  height: 1.55rem;
-  color: var(--primary);
+  inline-size: 100%;
+  block-size: 1.5rem;
+  margin-block: 0.25rem;
   overflow: visible;
+  color: var(--chart-1);
 }
 .metricSparkline polygon {
   fill: currentColor;
@@ -234,4 +90,7 @@
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linejoin: round;
+}
+.screen > header {
+  margin-block-end: 0.25rem;
 }

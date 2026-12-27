@@ -109,7 +109,6 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <WorkspaceDirectoryFrame
-        kind="contacts"
         mode="list"
         title={t("title")}
         actions={
@@ -125,7 +124,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               </Link>
             ) : null}
             {canWrite(ctx, "contacts.create") ? (
-              <Link href="/app/contacts/new" className={buttonClass("gradient")}>
+              <Link href="/app/contacts/new" className={buttonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -149,7 +148,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
             bulkActions={bulk}
             timezone={ctx.organization.timezone}
             filterGroups={conditions.filterGroups}
-            toolbarExtra={<RecordRulesFilter {...conditions.panel} />}
+            moreFilters={<RecordRulesFilter {...conditions.panel} />}
             exportHref={rules.ok && can(ctx, "contacts.export") ? "/api/export/contacts" : undefined}
             filters={visibleWorkspaceFilters(ctx, "contact", [
               { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },

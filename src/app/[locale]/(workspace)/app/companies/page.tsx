@@ -146,7 +146,6 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <WorkspaceDirectoryFrame
-        kind="companies"
         mode="list"
         title={t("title")}
         actions={
@@ -162,7 +161,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
               </Link>
             ) : null}
             {canWrite(ctx, "companies.create") ? (
-              <Link href="/app/companies/new" className={buttonClass("gradient")}>
+              <Link href="/app/companies/new" className={buttonClass()}>
                 <Plus />
                 {t("new")}
               </Link>
@@ -196,7 +195,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
             bulkActions={bulk}
             timezone={ctx.organization.timezone}
             filterGroups={conditions.filterGroups}
-            toolbarExtra={<RecordRulesFilter {...conditions.panel} />}
+            moreFilters={<RecordRulesFilter {...conditions.panel} />}
             exportHref={rules.ok && can(ctx, "companies.export") ? "/api/export/companies" : undefined}
             filters={visibleWorkspaceFilters(ctx, "company", [
               { key: "owner", label: tc("owner"), options: [{ value: "me", label: tc("you") }, ...owners] },

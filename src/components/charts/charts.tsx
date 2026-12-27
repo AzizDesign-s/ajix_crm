@@ -34,7 +34,7 @@ const TONE_TO_COLOR: Record<string, string> = {
   amber: "var(--chart-5)",
   green: "var(--chart-4)",
   red: "var(--chart-6)",
-  slate: "#94a3b8",
+  slate: "var(--chart-neutral)",
 };
 
 const tooltipStyle = {
@@ -44,12 +44,15 @@ const tooltipStyle = {
     borderRadius: 8,
     fontSize: 12,
     color: "var(--foreground)",
-    boxShadow: "0 8px 24px -8px rgb(0 0 0 / 0.2)",
+    boxShadow: "var(--shadow-md)",
   },
   cursor: { fill: "var(--surface-muted)" },
 };
 
 type Datum = Record<string, string | number | null>;
+
+/** Names stay in the text colour; the mark beside them carries the series colour. */
+const legendText = (name: string) => <span className="text-muted">{name}</span>;
 
 export function BarChartView({
   data,
@@ -170,7 +173,7 @@ export function BarChartView({
           }
           formatter={(v) => fmt(Number(v))}
         />
-        {(legend ?? bars.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {(legend ?? bars.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} formatter={legendText} /> : null}
         {bars.map((b, i) => (
           <Bar
             key={b.key}
@@ -276,7 +279,7 @@ export function AreaChartView({
           }
           formatter={(v) => fmt(Number(v))}
         />
-        {(legend ?? areas.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null}
+        {(legend ?? areas.length > 1) ? <Legend wrapperStyle={{ fontSize: 12 }} formatter={legendText} /> : null}
         {areas.map((a, i) => (
           <Area
             key={a.key}
@@ -331,7 +334,7 @@ export function DonutChartView({
             currency ? formatCompactCurrency(Number(v), currency, formatLocale) : formatNumber(Number(v), formatLocale)
           }
         />
-        {legend ? <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" /> : null}
+        {legend ? <Legend wrapperStyle={{ fontSize: 12 }} formatter={legendText} iconType="circle" /> : null}
       </PieChart>
     </ResponsiveContainer>
   );

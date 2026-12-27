@@ -35,7 +35,6 @@ export default async function NewProductPage({
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
-        kind="products"
         mode="form"
         title={t("new")}
         breadcrumbs={[{ label: tn("products"), href: "/app/products" }, { label: t("new") }]}

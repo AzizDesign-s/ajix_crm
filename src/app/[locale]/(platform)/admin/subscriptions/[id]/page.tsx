@@ -11,9 +11,9 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
-import { DescriptionList, LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList, LinkTabs } from "@/components/ui/page-header";
 import { commercialCopy } from "@/features/platform/commercial-copy";
-import { OptimusCommercialDetail, OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialDetail } from "@/features/platform/optimus-commercial-ui";
 import { organizationId } from "@/features/platform/organization-admin-model";
 import { SubscriptionActions } from "@/features/platform/subscription-actions";
 import { Link } from "@/i18n/navigation";
@@ -168,8 +168,7 @@ export default async function SubscriptionDetail({
   };
   return (
     <>
-      <OptimusCommercialHeader
-        area="subscriptions"
+      <PageHeader
         title={orgName}
         description={packageValue === "-" ? c.subscriptionsIntro : packageValue}
         breadcrumbs={[{ label: tn("subscriptions"), href: list }, { label: orgName }]}

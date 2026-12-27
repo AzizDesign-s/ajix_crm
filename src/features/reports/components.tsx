@@ -124,7 +124,7 @@ export function ReportFilters({
       aria-label={label}
       value={params.get(key) ?? ""}
       onChange={(e) => set(key, e.target.value)}
-      className="h-8 max-w-44 rounded-md border border-border-strong bg-surface px-2 text-xs"
+      className="h-9 max-w-44 rounded-md border border-control bg-surface px-2.5 text-13"
     >
       <option value="">{label}</option>
       {options.map((o) => (

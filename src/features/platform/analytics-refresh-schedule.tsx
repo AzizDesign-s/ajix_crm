@@ -86,7 +86,7 @@ export async function AnalyticsRefreshSchedule({
                 <select
                   name="frequency"
                   defaultValue={current?.frequency ?? "daily"}
-                  className="h-10 rounded-md border border-border bg-surface px-3"
+                  className="h-10 rounded-md border border-field bg-surface px-3"
                 >
                   <option value="daily">{label("Daily", "يوميًا")}</option>
                   <option value="weekly">{label("Weekly on Monday", "أسبوعيًا يوم الاثنين")}</option>

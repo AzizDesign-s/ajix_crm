@@ -75,7 +75,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
     <div className="mx-auto grid max-w-6xl min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
         <WorkspaceDirectoryFrame
-          kind="products"
           mode="record"
           actions={
             <>

@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Workflow } from "lucide-react";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -23,7 +22,6 @@ export default async function NewAutomationPage({ searchParams }: { searchParams
   return (
     <OptimusCreateFrame
       title={t("new")}
-      icon={<Workflow />}
       description={t("loopNote")}
       breadcrumbs={
         <Link href="/app/automation" className="text-sm text-primary hover:underline">

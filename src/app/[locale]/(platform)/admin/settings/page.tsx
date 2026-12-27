@@ -1,7 +1,7 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import SettingsAccessRoles from "@/features/platform/settings-access-roles";
 import SettingsAccessUsers from "@/features/platform/settings-access-users";
 import SettingsBranding from "@/features/platform/settings-branding";
@@ -71,9 +71,7 @@ export default async function PlatformSettingsPage({
 
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="settings"
+      <PageHeader
         title={current === "overview" ? c.title : (tab?.label ?? c.title)}
         description={current === "overview" ? c.intro : tab ? display.explain[tab.key] : undefined}
         breadcrumbs={

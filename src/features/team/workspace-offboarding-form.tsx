@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { fieldClass } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
 import { completeWorkspaceOffboarding } from "./workspace-offboarding-action";
 
 export function WorkspaceOffboardingForm({

@@ -1,4 +1,3 @@
-import { ChartNoAxesColumn } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { BarChartView } from "@/components/charts";
@@ -6,7 +5,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import {
   availableMarketingDimensions,
   marketingColumns,
@@ -19,7 +18,6 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can } from "@/lib/permissions";
 import { formatCurrency, formatNumber } from "@/lib/utils";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const path = "/app/marketing/report";
 const CHART_GROUPS = 12;
@@ -52,10 +50,9 @@ export default async function MarketingReportPage({
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   return (
     <>
-      <WorkspaceAdminHeader
+      <PageHeader
         title={t("title")}
         description={t("description")}
-        icon={<ChartNoAxesColumn />}
         actions={
           <>
             {report?.rows.length && can(ctx, "reports.read") && can(ctx, "reports.export") ? (

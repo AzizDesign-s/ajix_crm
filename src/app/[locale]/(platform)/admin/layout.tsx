@@ -1,4 +1,3 @@
-import "@/styles/optimus-platform.css";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layouts/app-shell";
@@ -37,7 +36,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || canPlatform(access, i.permission)) }))
     .filter((g) => g.items.length > 0);
   return (
-    <div data-platform-buttons {...platformBrandScope(brand)}>
+    <div {...platformBrandScope(brand)}>
       <AppShell
         portal="platform"
         superAdminDashboardChrome={access.roleKey === "super_admin"}

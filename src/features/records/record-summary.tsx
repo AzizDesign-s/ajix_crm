@@ -66,13 +66,10 @@ export async function RecordSummary({
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={name} size="lg" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{name}</p>
-          <p className="text-xs text-muted">
-            {t("id")}{" "}
-            <bdi dir="ltr" className="font-mono select-all" title={id}>
-              {id.slice(0, 8)}
-            </bdi>
-          </p>
+          <p className="text-xs text-muted">{t("id")}</p>
+          <bdi dir="ltr" className="font-mono text-13 select-all" title={id}>
+            {id.slice(0, 8)}
+          </bdi>
         </div>
       </div>
       <dl className="flex min-w-0 flex-1 basis-56 flex-wrap gap-x-6 gap-y-3">

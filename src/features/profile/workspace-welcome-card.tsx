@@ -28,16 +28,17 @@ export async function WorkspaceWelcomeCard({
   if (mode === "dashboard") {
     if (status !== "pending" || !steps.length) return null;
     return (
-      <Card className="my-4">
-        <CardHeader title={t("tourDashboard")} description={t("tourDashboardHint")} />
-        <CardBody>
-          <WorkspaceWelcomeTour
-            key={ctx.organization.id + ctx.userId}
-            org={ctx.organization.id}
-            user={ctx.userId}
-            steps={steps}
-          />
-        </CardBody>
+      <Card className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="text-sm font-semibold">{t("tourDashboard")}</h2>
+          <p className="text-13 text-muted">{t("tourDashboardHint")}</p>
+        </div>
+        <WorkspaceWelcomeTour
+          key={ctx.organization.id + ctx.userId}
+          org={ctx.organization.id}
+          user={ctx.userId}
+          steps={steps}
+        />
       </Card>
     );
   }

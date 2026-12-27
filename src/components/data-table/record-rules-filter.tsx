@@ -169,7 +169,7 @@ export function RecordRulesFilter({ table, fields, units, unit, applied, invalid
           {units.length ? (
             <FormField label={t("unit")} hint={t("unitHint")}>
               <select
-                className="h-9 w-full rounded-md border border-border-strong bg-surface px-2 text-sm"
+                className="h-9 w-full rounded-md border border-field bg-surface px-2 text-sm"
                 value={draftUnit}
                 onChange={(event) => setDraftUnit(event.target.value)}
               >

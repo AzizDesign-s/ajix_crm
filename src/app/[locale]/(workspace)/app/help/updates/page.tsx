@@ -1,9 +1,8 @@
-import { Megaphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import {
   productUpdateKind,
   productUpdatesSchema,
@@ -14,7 +13,6 @@ import { getWorkspace } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { first, type SearchParams } from "@/lib/list-params";
 import { formatDateTime } from "@/lib/utils";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const pageSize = 10;
 const path = "/app/help/updates";
@@ -47,9 +45,8 @@ export default async function ProductUpdates({
   const date = (v: string) => formatDateTime(v, locale, ctx.organization.timezone);
   return (
     <>
-      <WorkspaceAdminHeader
+      <PageHeader
         title={copy.title}
-        icon={<Megaphone />}
         description={copy.description}
         actions={
           <Link href="/app/help" className={buttonClass("outline", "sm")}>

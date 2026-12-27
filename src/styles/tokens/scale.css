@@ -1,0 +1,36 @@
+/* Sizes and motion shared by every screen. Everything is in rem so personal text size scales the layout. */
+:root {
+  --control-sm: 2.25rem;
+  --control-md: 2.5rem;
+  --control-lg: 2.75rem;
+  --row-height: 2.875rem;
+
+  --sidebar-width: 16rem;
+  --sidebar-width-collapsed: 4.25rem;
+  --topbar-height: 3.75rem;
+  --page-gutter: 1rem;
+  --content-form: 60rem;
+  --content-max: 100rem;
+
+  --motion-press: 100ms;
+  --motion-hover: 150ms;
+  --motion-menu: 180ms;
+  --motion-panel: 220ms;
+  --motion-drawer: 260ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 40rem) {
+  :root {
+    --page-gutter: 1.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-gutter: 1.75rem;
+  }
+}
+@media (min-width: 120rem) {
+  :root {
+    --page-gutter: 2.5rem;
+  }
+}

@@ -1,11 +1,11 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Activity, Boxes, Building2, ChevronDown, DollarSign, Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AreaChartView, BarChartView } from "@/components/charts";
 import { Card, CardHeader, ChartCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { fieldClass } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
 import { DropdownMenu } from "@/components/ui/overlay";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import {
   analyticsCurrencyCopy,
   analyticsCurrencyResult,
@@ -79,7 +79,7 @@ export default async function AnalyticsPage({
   if (analytics.error || moneyResult.error || !a || !scope.success || !scopedMonthly)
     return (
       <>
-        <OptimusCommercialHeader list area="analytics" title={tn("analytics")} />
+        <PageHeader title={tn("analytics")} />
         <ReportUnavailable message={c.unavailable} retry={c.retry} href={page} />
       </>
     );
@@ -124,9 +124,7 @@ export default async function AnalyticsPage({
 
   return (
     <div className={skin.dashboard}>
-      <OptimusCommercialHeader
-        list
-        area="analytics"
+      <PageHeader
         title={tn("analytics")}
         description={
           ar
@@ -214,13 +212,8 @@ export default async function AnalyticsPage({
         </div>
         <div className={skin.metrics}>
           <OptimusMetricTile label={t("collected")} value={money(sums.collected)} icon={<DollarSign />} />
-          <OptimusMetricTile label={t("invoiced")} value={money(sums.invoiced)} icon={<DollarSign />} tone="mint" />
-          <OptimusMetricTile
-            label={c.newOrgs}
-            value={formatNumber(sums.newOrgs, locale)}
-            icon={<Building2 />}
-            tone="blue"
-          />
+          <OptimusMetricTile label={t("invoiced")} value={money(sums.invoiced)} icon={<DollarSign />} />
+          <OptimusMetricTile label={c.newOrgs} value={formatNumber(sums.newOrgs, locale)} icon={<Building2 />} />
           <OptimusMetricTile label={c.joined} value={formatNumber(sums.joined, locale)} icon={<Activity />} />
         </div>
       </section>
@@ -285,7 +278,7 @@ export default async function AnalyticsPage({
                   </div>
                   <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
                     <div
-                      className="h-full rounded-full bg-linear-to-r from-[#b98224] to-[#f5cb64] rtl:bg-linear-to-l"
+                      className="h-full rounded-full bg-chart-1 rtl:bg-linear-to-l"
                       style={{ width: (adoptionMax > 0 ? (item.active_organizations / adoptionMax) * 100 : 0) + "%" }}
                     />
                   </div>

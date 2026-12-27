@@ -6,7 +6,6 @@ import { readWorkspaceScheduleDraft } from "@/features/automation/workspace-sche
 import { WorkspaceScheduleDraft } from "@/features/automation/workspace-schedule-draft";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { Workflow } from "lucide-react";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +31,6 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
   return (
     <OptimusCreateFrame
       title={data.name}
-      icon={<Workflow />}
       description={t("loopNote")}
       breadcrumbs={
         <Link href="/app/automation" className="text-sm text-primary hover:underline">

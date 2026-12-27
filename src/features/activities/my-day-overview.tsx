@@ -61,7 +61,7 @@ export async function MyDayOverview({ ctx, locale }: { ctx: WorkspaceContext; lo
     value === null ? empty : formatCurrency(value, currency, locale);
   const percent = progress.success && progress.data.percentage !== null ? Number(progress.data.percentage) : null;
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
       {reviews ? (
         <Card>
           <CardHeader
@@ -83,7 +83,7 @@ export async function MyDayOverview({ ctx, locale }: { ctx: WorkspaceContext; lo
             {!queue.success ? (
               <ErrorState title={t("approvalsError")} />
             ) : !queue.data.rows.length ? (
-              <EmptyState title={t("approvalsEmpty")} />
+              <EmptyState compact title={t("approvalsEmpty")} />
             ) : (
               <ul className="divide-y divide-border">
                 {queue.data.rows.slice(0, shown).map((row) => {
@@ -127,7 +127,7 @@ export async function MyDayOverview({ ctx, locale }: { ctx: WorkspaceContext; lo
           {unread.error ? (
             <ErrorState title={t("notificationsError")} />
           ) : !notices.length ? (
-            <EmptyState title={t("notificationsEmpty")} />
+            <EmptyState compact title={t("notificationsEmpty")} />
           ) : (
             <ul className="divide-y divide-border">
               {notices.map((row) => (
@@ -163,7 +163,7 @@ export async function MyDayOverview({ ctx, locale }: { ctx: WorkspaceContext; lo
           />
           <CardBody>
             {progress.data.target === null ? (
-              <EmptyState title={t("noTarget")} />
+              <EmptyState compact title={t("noTarget")} />
             ) : (
               <div className="space-y-3">
                 <p className="text-sm">

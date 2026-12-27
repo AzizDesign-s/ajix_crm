@@ -36,10 +36,7 @@ export function WorkspaceNavigationGroup({
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setState({ closed: expanded, pathname })}
-          className={cn(
-            "mb-1.5 flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-start text-2xs font-semibold tracking-wider text-subtle uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-            dashboardShell.navigationGroupHeading,
-          )}
+          className={dashboardShell.navigationGroupHeading}
         >
           <span>{label}</span>
           <ChevronDown aria-hidden="true" className={cn("size-3 shrink-0", !expanded && "-rotate-90 rtl:rotate-90")} />

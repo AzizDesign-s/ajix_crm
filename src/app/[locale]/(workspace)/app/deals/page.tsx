@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { readRecordRules, recordRulesToolbar } from "@/lib/record-rules-server";
 import { RecordRulesFilter } from "@/components/data-table/record-rules-filter";
 import { dealAgeRequestTime } from "@/features/deals/deal-age-clock";
@@ -5,10 +6,7 @@ import { WorkspaceSafeDirectory } from "@/features/crm/workspace-safe-directory"
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
 import { ErrorState } from "@/components/ui/feedback";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { KanbanSquare, Plus, Upload } from "lucide-react";
 import { canUseImport } from "@/features/imports/safety";
 import { DeletedRecordsLink, DeletedRecordsView } from "@/features/records/deleted-records-view";
@@ -235,8 +233,6 @@ export default async function DealsPage({
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="analytics"
-        list
         title={t("title")}
         actions={
           <>
@@ -287,9 +283,11 @@ export default async function DealsPage({
               rules.ok && ageFilter.ok && advanced.ok && can(ctx, "deals.export") ? "/api/export/deals" : undefined
             }
             toolbarExtra={
+              <WorkspaceListSavedView entity="deals" scope={scope} sort={list.sort} direction={list.direction} />
+            }
+            moreFilters={
               <>
                 <RecordRulesFilter {...conditions.panel} />
-                <WorkspaceListSavedView entity="deals" scope={scope} sort={list.sort} direction={list.direction} />
                 <AdvancedDealFilter
                   key={url.toString()}
                   statuses={statuses}

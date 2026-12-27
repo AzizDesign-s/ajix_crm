@@ -89,7 +89,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   return (
     <>
       <WorkspaceDirectoryFrame
-        kind="companies"
         mode="record"
         breadcrumbs={[{ label: tn("companies"), href: "/app/companies" }, { label: company.name }]}
         title={company.name}

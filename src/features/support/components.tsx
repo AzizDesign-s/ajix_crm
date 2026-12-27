@@ -71,7 +71,7 @@ export function TicketReplyForm({
             aria-label={templates.label}
             value=""
             disabled={pending}
-            className="h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm"
+            className="h-10 w-full rounded-lg border border-field bg-surface px-3 text-sm"
             onChange={(event) => {
               const body = templates.items.find((item) => item.id === event.target.value)?.body;
               if (body) setDrafts((previous) => ({ ...previous, public: appendSupportReply(previous.public, body) }));

@@ -94,7 +94,6 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   return (
     <>
       <WorkspaceDirectoryFrame
-        kind="contacts"
         mode="record"
         breadcrumbs={[{ label: tn("contacts"), href: "/app/contacts" }, { label: contact.full_name }]}
         title={contact.full_name}

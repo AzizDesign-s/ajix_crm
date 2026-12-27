@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PAGE_SIZES } from "@/config/site";
 import { Button } from "@/components/ui/button";
+import { FilterSelect } from "@/components/ui/select";
 
 export function Pagination({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
   const t = useTranslations("common");
@@ -22,13 +23,12 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
   };
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted sm:flex-row">
+    <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-4 py-3 text-13 text-muted sm:flex-row">
       <p aria-live="polite">{t("showing", { from, to, total })}</p>
       <div className="flex items-center gap-3">
         <label className="flex items-center gap-2">
           <span className="hidden sm:inline">{t("rowsPerPage")}</span>
-          <select
-            className="h-8 rounded-md border border-border-strong bg-surface px-2 text-xs"
+          <FilterSelect
             value={pageSize}
             onChange={(e) => go({ size: e.target.value, page: "1" })}
             aria-label={t("rowsPerPage")}
@@ -38,7 +38,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
                 {s}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         <span>{t("pageOf", { page, pages })}</span>
         <div className="flex gap-1">

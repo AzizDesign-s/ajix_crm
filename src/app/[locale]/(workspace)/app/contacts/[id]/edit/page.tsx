@@ -59,7 +59,6 @@ export default async function EditContactPage({ params }: { params: Promise<{ lo
   return (
     <div className="mx-auto max-w-4xl">
       <WorkspaceDirectoryFrame
-        kind="contacts"
         mode="form"
         title={t("edit")}
         breadcrumbs={[

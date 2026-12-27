@@ -1,10 +1,10 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { quoteTermsTemplate } from "@/features/quotations/terms-template-model";
 import { notFound } from "next/navigation";
 import { priceListAccess } from "@/features/products/price-list-model";
 import { quotationPricingEditable, quotationTitleEditable } from "@/features/quotations/pdf-model";
 import { getTranslations } from "next-intl/server";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { siteConfig } from "@/config/site";
 import { QuotationBuilder } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
@@ -56,8 +56,7 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
   const valid = new Date(today.getTime() + Number(qs.validity_days ?? 30) * 86400000);
   return (
     <div className="mx-auto max-w-6xl min-w-0 space-y-4">
-      <OptimusCommercialHeader
-        area="billing"
+      <PageHeader
         title={t("new")}
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: t("new") }]}
       />

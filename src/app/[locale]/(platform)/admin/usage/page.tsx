@@ -9,8 +9,8 @@ import { organizationOptimusCopy } from "@/features/platform/organization-optimu
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { SectionHeader } from "@/components/ui/page-header";
-import { OptimusCommercialHeader, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
+import { PageHeader, SectionHeader } from "@/components/ui/page-header";
+import { OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import {
   quotaProgress,
   usageHistory,
@@ -143,9 +143,7 @@ export default async function UsagePage({
   ];
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="usage"
+      <PageHeader
         title={c.title}
         description={c.intro}
         breadcrumbs={[{ label: tn("organizations"), href: "/admin/organizations" }, { label: c.title }]}

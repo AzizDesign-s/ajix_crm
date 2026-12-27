@@ -16,6 +16,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { FilterSelect } from "@/components/ui/select";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu } from "@/components/ui/overlay";
@@ -313,22 +314,18 @@ export function AdminListPagination({ page, pageSize, total }: { page: number; p
   const go = (values: Record<string, string>) =>
     router.push(getListDestination(pathname, params.toString(), values), { scroll: false });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-13 text-muted">
       <p aria-live="polite">{t("showing", { from, to, total })}</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2">
           {t("rowsPerPage")}
-          <select
-            className="h-8 rounded-lg border border-border-strong bg-surface px-2 text-xs text-foreground"
-            value={pageSize}
-            onChange={(event) => go({ size: event.target.value, page: "1" })}
-          >
+          <FilterSelect value={pageSize} onChange={(event) => go({ size: event.target.value, page: "1" })}>
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
                 {size}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         <nav className="flex items-center gap-1" aria-label={ar ? "صفحات القائمة" : "List pages"}>
           <Button

@@ -1,4 +1,3 @@
-import { Building2 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { ErrorState } from "@/components/ui/feedback";
@@ -43,7 +42,7 @@ export default async function BranchesPage() {
   const population = branchMembershipSummary.safeParse(summary.error ? null : summary.data);
   const leads = branchLeadCounts.safeParse(leadSummary?.error ? null : leadSummary?.data);
   return (
-    <OptimusCreateFrame title={t("title")} description={t("noScope")} icon={<Building2 />}>
+    <OptimusCreateFrame title={t("title")} description={t("noScope")}>
       {branches.error || members?.error ? (
         <ErrorState title={t("unavailable")} />
       ) : (

@@ -96,11 +96,11 @@ describe("accent colours", () => {
     expect(blocks).toHaveLength(4);
     for (const [, root, , body] of blocks) {
       const value = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(body!)![1]!;
-      const surfaces = root === "html" ? ["#ffffff", "#eef2f8"] : ["#050d24", "#0d1830"];
-      for (const surface of surfaces) expect(contrast(value("opt-accent"), surface)).toBeGreaterThanOrEqual(4.5);
-      for (const fill of ["opt-accent-fill", "opt-accent-hover"])
+      const surfaces = root === "html" ? ["#ffffff", "#eef1f6"] : ["#040a1a", "#0a1428", "#101c34"];
+      for (const surface of surfaces) expect(contrast(value("primary"), surface)).toBeGreaterThanOrEqual(4.5);
+      for (const fill of ["action-fill", "action-fill-hover"])
         expect(contrast(value("action-fill-foreground"), value(fill))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(value("primary-soft-foreground"), value("opt-highlight"))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(value("primary-soft-foreground"), value("primary-soft"))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

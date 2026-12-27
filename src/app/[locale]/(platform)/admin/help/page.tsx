@@ -3,8 +3,8 @@ import { BookOpen, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/page-header";
-import { OptimusCommercialHeader, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
+import { OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import { PlatformHelpEditor, PlatformHelpLifecycleControls } from "@/features/platform/platform-help-editor";
 import { platformHelpArticles } from "@/features/platform/platform-help-editor-model";
 import { platformHelpGuides } from "@/features/platform/platform-help-model";
@@ -85,7 +85,7 @@ export default async function PlatformHelpPage({ params, searchParams }: Props) 
 
   return (
     <>
-      <OptimusCommercialHeader list area="help" title={c.title} description={c.info} />
+      <PageHeader title={c.title} description={c.info} />
       <LinkTabs
         active={tab}
         className="mb-4 min-w-0 flex-wrap gap-x-2 gap-y-1 overflow-visible sm:mb-5"

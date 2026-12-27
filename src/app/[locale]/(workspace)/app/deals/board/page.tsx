@@ -1,10 +1,7 @@
 import { PipelineHistory } from "@/features/deals/pipeline-history";
 import { PipelineInsight } from "@/features/deals/pipeline-insight";
 import { insightPeriod } from "@/features/deals/pipeline-insight-model";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusCommercialScreen,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { List, Plus } from "lucide-react";
 import { closedStages } from "@/features/deals/stage-access-read";
 import { getTranslations } from "next-intl/server";
@@ -13,7 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { WorkspaceBoardFallback } from "@/features/crm/workspace-board-fallback";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { readBranchPipelines, startingPipeline } from "@/features/branches/branch-pipelines";
 import { getPipelines, localizedName, memberNameMap } from "@/features/crm/lookups";
 import { DealBoard } from "@/features/deals/components";
@@ -92,7 +89,6 @@ export default async function DealBoardPage({
   return (
     <OptimusCommercialScreen>
       <PageHeader
-        area="analytics"
         title={tn("pipeline")}
         description={t("kanbanHint")}
         actions={

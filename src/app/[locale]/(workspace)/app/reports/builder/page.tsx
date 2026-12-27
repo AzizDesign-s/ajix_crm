@@ -7,14 +7,13 @@ import {
   builderDefinitions,
 } from "@/features/reports/workspace-builder-definitions-model";
 import { getTranslations } from "next-intl/server";
-import { ClipboardList } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChartView } from "@/components/charts";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import {
   builderCopy,
   builderChartRows,
@@ -39,7 +38,6 @@ import type { SearchParams } from "@/lib/list-params";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: builderCopy((await params).locale).title };
@@ -122,10 +120,9 @@ export default async function CustomReportBuilder({
   const selected = definition.run?.metrics;
   return (
     <>
-      <WorkspaceAdminHeader
+      <PageHeader
         title={c.title}
         description={c.description}
-        icon={<ClipboardList />}
         actions={
           <Link href="/app/reports" className={buttonClass("outline", "sm")}>
             {c.back}

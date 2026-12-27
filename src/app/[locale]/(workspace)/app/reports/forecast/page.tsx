@@ -1,5 +1,4 @@
 import { MonthlyTargetForecast } from "@/features/reports/monthly-target-forecast";
-import { TrendingUp } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -43,7 +42,6 @@ export default async function CurrencyForecast({
     <OptimusCreateFrame
       title={t("title")}
       description={t("description")}
-      icon={<TrendingUp />}
       actions={
         <Link href="/app/reports" className={buttonClass("outline", "sm")}>
           {t("back")}

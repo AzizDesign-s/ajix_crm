@@ -1,5 +1,7 @@
 # 10 — Design System
 
+> Replaced on branch `ui-update` by `docs/ui-v3/` (start with 05-DESIGN-TOKENS.md). The values below describe an earlier version.
+
 All visual values are CSS variables in `src/styles/globals.css`. They are exposed to Tailwind v4 through `@theme inline`. Components use **semantic** utilities (`bg-surface`, `text-muted`, `border-border`, `bg-primary-soft`), never raw palette colours. Dark mode only swaps variable values (`.dark` class set by next-themes).
 
 ## Colour tokens

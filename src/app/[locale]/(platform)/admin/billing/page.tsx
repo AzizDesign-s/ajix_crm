@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -8,11 +9,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 
-import {
-  OptimusCommercialHeader as PageHeader,
-  commercialTableLabels,
-  OptimusListMetrics,
-} from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
@@ -170,8 +167,6 @@ export default async function BillingPage({
   return (
     <>
       <PageHeader
-        list
-        area="billing"
         title={tn("billing")}
         description={t("manualBilling")}
         actions={

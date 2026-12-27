@@ -1,9 +1,8 @@
-import { ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { DescriptionList, LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, DescriptionList, LinkTabs } from "@/components/ui/page-header";
 import {
   grantHistory,
   grantHistoryStatus,
@@ -16,7 +15,6 @@ import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import { notFound } from "next/navigation";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const path = "/app/security/support-history";
 export default async function SupportGrantHistory({
@@ -47,8 +45,7 @@ export default async function SupportGrantHistory({
   const toPage = (p: number) => path + "?page=" + p + (status ? "&status=" + status : "");
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<ClipboardList />}
+      <PageHeader
         title={c.title}
         description={c.description}
         actions={

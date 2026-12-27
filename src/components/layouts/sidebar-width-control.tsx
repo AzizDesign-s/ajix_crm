@@ -1,10 +1,9 @@
 "use client";
-import { PanelLeft } from "lucide-react";
+import { MoveHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/overlay";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import dashboardShell from "./dashboard-shell.module.css";
 import { minSidebarWidth, maxSidebarWidth } from "./sidebar-width-model";
 export function SidebarWidthControl({
   width,
@@ -24,14 +23,8 @@ export function SidebarWidthControl({
       label={t("title")}
       className="w-60 max-w-[calc(100vw-1rem)]"
       trigger={
-        <Button
-          variant="ghost"
-          size="sm"
-          className={"w-full justify-start text-muted " + dashboardShell.sidebarWidthControl}
-          title={t("title")}
-        >
-          <PanelLeft aria-hidden className="rtl:rotate-180" />
-          {t("title")}
+        <Button variant="ghost" size="icon-sm" aria-label={t("title")} title={t("title")}>
+          <MoveHorizontal aria-hidden />
         </Button>
       }
     >

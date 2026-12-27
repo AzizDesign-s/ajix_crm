@@ -1,5 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { workspaceInviteShortcut } from "@/features/team/workspace-invite-shortcut-model";
-import { UsersRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
@@ -10,7 +10,6 @@ import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 export default async function WorkspaceBulkInvitationPage() {
   const ctx = await requirePermission("team.manage", { write: true });
@@ -39,8 +38,7 @@ export default async function WorkspaceBulkInvitationPage() {
   const teamOptions = (teams.data ?? []).map((team) => ({ value: team.id, label: team.name }));
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<UsersRound />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

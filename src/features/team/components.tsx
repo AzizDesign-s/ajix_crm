@@ -3,7 +3,7 @@
 import { useFormatLocale } from "@/components/format-locale";
 import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
@@ -44,10 +44,12 @@ export type MemberRow = {
 export function InviteButton({ roles, teams, disabled }: { roles: Option[]; teams: Option[]; disabled?: boolean }) {
   const t = useTranslations("team");
   const locale = useLocale();
-  const inviteTitle = locale === "ar" ? "دعوة مستخدم كامل" : "Invite Full user";
+  const inviteTitle = locale === "ar" ? "دعوة موظف" : "Invite employee";
   const tc = useTranslations("common");
   const ta = useTranslations("auth");
-  const [open, setOpen] = useState(false);
+  // The "Invite employee" shortcut opens the form straight away.
+  const requested = useSearchParams().get("invite") === "1";
+  const [open, setOpen] = useState(requested && !disabled);
   const [link, setLink] = useState<string | null>(null);
   const { run, pending } = useAction();
   return (
@@ -66,6 +68,7 @@ export function InviteButton({ roles, teams, disabled }: { roles: Option[]; team
         open={open}
         onOpenChange={setOpen}
         title={inviteTitle}
+        description={link ? undefined : t("inviteDescription")}
         footer={
           link ? (
             <Button onClick={() => setOpen(false)}>{tc("close")}</Button>
@@ -75,7 +78,7 @@ export function InviteButton({ roles, teams, disabled }: { roles: Option[]; team
                 {tc("cancel")}
               </Button>
               <Button type="submit" form="invite-form" loading={pending}>
-                {tc("send")}
+                {t("sendInvitation")}
               </Button>
             </>
           )
@@ -122,17 +125,17 @@ export function InviteButton({ roles, teams, disabled }: { roles: Option[]; team
               );
             }}
           >
-            <FormField label={tc("email")} required className="sm:col-span-2">
-              <Input name="email" type="email" dir="ltr" />
+            <FormField label={ta("fullName")}>
+              <Input name="full_name" autoComplete="off" />
             </FormField>
-            <FormField label={ta("fullName")} className="sm:col-span-2">
-              <Input name="full_name" />
+            <FormField label={tc("email")} required>
+              <Input name="email" type="email" dir="ltr" autoComplete="off" required />
             </FormField>
-            <FormField label={t("role")} required>
+            <FormField label={t("role")} required hint={t("inviteRoleHint")}>
               <Select name="role_id" options={roles} />
             </FormField>
-            <FormField label={t("team")}>
-              <Select name="team_id" options={teams} placeholder="—" />
+            <FormField label={t("team")} hint={t("inviteTeamHint")}>
+              <Select name="team_id" options={teams} placeholder={t("directoryUnassigned")} />
             </FormField>
           </form>
         )}

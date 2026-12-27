@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Alert } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
-import { Input, Textarea } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
+import { Input, SearchInput, Textarea } from "@/components/ui/input";
 import { useAction } from "@/hooks/use-action";
 import type { RecordScope } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import { deleteRoleAction, saveRoleAction } from "./actions";
 import {
   costReadPermission,
@@ -109,6 +111,9 @@ export function RoleEditor({
   const [description, setDescription] = useState(initial.description);
   const [rank, setRank] = useState(initial.rank);
   const [grants, setGrants] = useState<Record<string, RecordScope | "">>(initial.grants);
+  // A full-access role holds every permission without storing any, so it is shown that way.
+  const grantedIn = (perms: { key: string }[]) =>
+    initial.isSuperuser ? perms.length : perms.filter((p) => grants[p.key]).length;
   const [rules, setRules] = useState<FieldRule[]>(initial.fieldRules);
 
   const grouped = useMemo(() => {
@@ -128,6 +133,27 @@ export function RoleEditor({
     }
     return [...groups].map(([entity, fields]) => ({ entity, fields: [...fields] }));
   }, [fromDraft, initial.fieldRules]);
+
+  const [query, setQuery] = useState("");
+  const levels: [RecordScope | "", string][] = [
+    ["", t("notGranted")],
+    ["own", t("scopeOwn")],
+    ["team", t("scopeTeam")],
+    ["all", t("scopeAll")],
+  ];
+  const nameOf = (p: PermissionDef) =>
+    isProductCostPermission(p.key)
+      ? t(p.key === costReadPermission ? "productCostRead" : "productCostWrite")
+      : permissionName(names, p.key, p.description);
+  const words = query.trim().toLocaleLowerCase();
+  const shownGroups = grouped
+    .map(([module, perms]): [string, PermissionDef[]] => [
+      module,
+      !words || (modules[module] ?? module).toLocaleLowerCase().includes(words)
+        ? perms
+        : perms.filter((p) => (nameOf(p) + " " + p.key).toLocaleLowerCase().includes(words)),
+    ])
+    .filter(([, perms]) => perms.length);
 
   const order: RecordScope[] = ["own", "team", "all"];
   const allowed = (key: string): RecordScope[] => {
@@ -169,7 +195,6 @@ export function RoleEditor({
   return (
     <div className="space-y-4">
       {initial.isSuperuser ? <Alert tone="info">{t("superuser")}</Alert> : null}
-      <Alert>{t("delegationNote")}</Alert>
       {!roleId && !disabled && !fromDraft && (
         <Card>
           <CardHeader title={t("templates.title")} description={t("templates.description")} />
@@ -177,7 +202,7 @@ export function RoleEditor({
             <p className="mb-3 text-xs text-muted">{t("templates.licenseNote")}</p>
             <FormField label={t("templates.choose")}>
               <select
-                className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm"
+                className={cn(fieldClass, "h-10")}
                 defaultValue=""
                 onChange={(event) => {
                   const value = event.target.value as RoleTemplateKey;
@@ -225,62 +250,121 @@ export function RoleEditor({
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader title={t("permission")} />
+      <Card className="overflow-clip">
+        <CardHeader title={t("permission")} description={t("delegationNote")} />
         {permissions.some((p) => isProductCostPermission(p.key)) ? (
-          <p className="px-5 pb-3 text-xs text-muted">{t("productCostNote")}</p>
+          <p className="border-b border-border px-4 py-3 text-13 text-muted sm:px-5">{t("productCostNote")}</p>
         ) : null}
-        <div className="divide-y divide-border">
-          {grouped.map(([module, perms]) => (
-            <fieldset key={module} className="px-5 py-4">
-              <legend className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-                {modules[module] ?? module}
-              </legend>
-              <div className="grid gap-2 md:grid-cols-2">
-                {perms.map((p) => {
-                  const options = allowed(p.key);
-                  const value = grants[p.key] ?? "";
-                  return (
-                    <label
-                      key={p.key}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm"
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-medium">
-                          {isProductCostPermission(p.key)
-                            ? t(p.key === costReadPermission ? "productCostRead" : "productCostWrite")
-                            : permissionName(names, p.key, p.description)}
-                        </span>
-                        <span className="font-mono text-2xs text-subtle">{p.key}</span>
-                      </span>
-                      <select
-                        className="h-8 shrink-0 rounded-md border border-border-strong bg-surface px-2 text-xs disabled:opacity-50"
-                        value={value}
-                        disabled={disabled || options.length === 0}
-                        aria-label={p.key}
-                        onChange={(e) => setGrants((g) => ({ ...g, [p.key]: e.target.value as RecordScope | "" }))}
+        <div className="border-b border-border px-4 py-3 sm:px-5">
+          <SearchInput
+            className="w-full sm:max-w-xs"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery("")}
+            placeholder={t("findPermission")}
+            aria-label={t("findPermission")}
+          />
+        </div>
+        <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <nav aria-label={t("permission")} className="hidden border-e border-border lg:block">
+            <ul className="sticky top-(--topbar-height) max-h-[calc(100dvh-var(--topbar-height)-5rem)] scrollbar-thin space-y-0.5 overflow-y-auto p-2">
+              {shownGroups.map(([module, perms]) => (
+                <li key={module}>
+                  <a
+                    href={"#permissions-" + module}
+                    className="flex min-h-9 items-center justify-between gap-2 rounded-md px-2.5 text-13 text-muted hover:bg-surface-muted hover:text-foreground"
+                  >
+                    <span className="min-w-0 truncate">{modules[module] ?? module}</span>
+                    <span className="shrink-0 text-xs text-subtle tabular-nums" aria-hidden>
+                      {grantedIn(perms)}/{perms.length}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="min-w-0">
+            {!shownGroups.length ? <EmptyState compact className="p-5" title={t("noMatchingPermissions")} /> : null}
+            {shownGroups.map(([module, perms]) => (
+              <section
+                key={module}
+                id={"permissions-" + module}
+                aria-labelledby={"permissions-" + module + "-title"}
+                className="scroll-mt-(--topbar-height) border-b border-border last:border-b-0"
+              >
+                <div className="sticky top-(--topbar-height) z-10 grid grid-cols-1 items-center gap-x-3 border-b border-border bg-surface-muted px-4 py-2 md:grid-cols-[minmax(0,1fr)_24rem]">
+                  <h3 id={"permissions-" + module + "-title"} className="text-sm font-semibold">
+                    {modules[module] ?? module}
+                    <span className="ms-2 text-xs font-normal text-muted">
+                      {t("grantedCount", {
+                        granted: grantedIn(perms),
+                        total: perms.length,
+                      })}
+                    </span>
+                  </h3>
+                  <div aria-hidden className="hidden grid-cols-4 text-center text-xs font-medium text-muted md:grid">
+                    {levels.map(([level, label]) => (
+                      <span key={level}>{label}</span>
+                    ))}
+                  </div>
+                </div>
+                <ul className="divide-y divide-border">
+                  {perms.map((p) => {
+                    const options = allowed(p.key);
+                    const value = initial.isSuperuser ? "all" : (grants[p.key] ?? "");
+                    const title = nameOf(p);
+                    return (
+                      <li
+                        key={p.key}
+                        className="grid items-center gap-x-3 gap-y-2 px-4 py-2 hover:bg-surface-muted/50 md:grid-cols-[minmax(0,1fr)_24rem]"
                       >
-                        <option value="">{t("notGranted")}</option>
-                        {p.supports_scope
-                          ? options.map((s) => (
-                              <option key={s} value={s}>
-                                {s === "own" ? t("scopeOwn") : s === "team" ? t("scopeTeam") : t("scopeAll")}
-                              </option>
-                            ))
-                          : options.includes("all")
-                            ? [
-                                <option key="all" value="all">
-                                  ✓
-                                </option>,
-                              ]
-                            : null}
-                      </select>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
+                        <div className="min-w-0">
+                          <p className="text-sm">{title}</p>
+                          <p className="text-xs text-subtle">
+                            <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">
+                              {p.key}
+                            </bdi>
+                          </p>
+                        </div>
+                        <div role="radiogroup" aria-label={title} className="grid grid-cols-4 gap-1">
+                          {levels.map(([level, label]) => {
+                            const offered = level === "" || level === "all" || p.supports_scope;
+                            const locked =
+                              disabled || options.length === 0 || (level !== "" && !options.includes(level));
+                            const text = level === "all" && !p.supports_scope ? t("allowed") : label;
+                            if (!offered && value !== level) return <span key={level} />;
+                            return (
+                              <label
+                                key={level}
+                                className={cn(
+                                  "flex min-h-9 flex-col items-center justify-center gap-1 rounded-md text-center md:min-h-8",
+                                  locked ? "cursor-not-allowed" : "cursor-pointer hover:bg-surface-sunken/60",
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name={"permission-" + p.key}
+                                  value={level || "none"}
+                                  className="size-4 accent-(--action-fill) disabled:opacity-60"
+                                  checked={value === level}
+                                  disabled={locked}
+                                  aria-label={text}
+                                  onChange={() => setGrants((g) => ({ ...g, [p.key]: level }))}
+                                />
+                                <span aria-hidden className="text-xs leading-tight text-muted md:hidden">
+                                  {text}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         </div>
       </Card>
 
@@ -288,7 +372,7 @@ export function RoleEditor({
         <CardHeader title={t("fieldRules")} />
         <div className="divide-y divide-border">
           {fieldCatalogue.map((group) => (
-            <div key={group.entity} className="grid gap-2 px-5 py-3 sm:grid-cols-[120px_1fr]">
+            <div key={group.entity} className="grid gap-2 px-5 py-3 sm:grid-cols-[9rem_1fr]">
               <p className="text-sm font-medium capitalize">
                 {group.entity === "activity"
                   ? t("activityFieldGroup")
@@ -300,7 +384,7 @@ export function RoleEditor({
                 {group.fields.map((field) => (
                   <label
                     key={field}
-                    className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs"
+                    className="flex items-center gap-2 rounded-md bg-surface-muted py-1 ps-3 pe-1 text-13"
                   >
                     <span>
                       {group.entity === "activity"
@@ -324,7 +408,7 @@ export function RoleEditor({
                                         : fieldName(names, field)}
                     </span>
                     <select
-                      className="rounded border border-border-strong bg-surface px-1 py-0.5"
+                      className="h-8 rounded-md border border-control bg-surface px-1.5 text-13"
                       value={ruleOf(group.entity, field)}
                       disabled={disabled}
                       onChange={(e) => setRule(group.entity, field, e.target.value as FieldRule["access"])}
@@ -384,7 +468,7 @@ export function RoleEditor({
       )}
 
       {!disabled ? (
-        <div className="sticky bottom-0 flex justify-between gap-2 border-t border-border bg-background/90 py-3 backdrop-blur">
+        <div className="sticky bottom-0 z-20 -mx-(--page-gutter) flex justify-between gap-2 border-t border-border bg-surface px-(--page-gutter) py-3">
           {roleId && !initial.isSystem ? (
             <Button
               variant="danger-outline"

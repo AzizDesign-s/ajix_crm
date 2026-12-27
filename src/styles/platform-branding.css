@@ -1,11 +1,14 @@
 /* Only the platform wrapper and its local preview opt into the configurable chrome. */
 .platform-brand-scope[data-platform-primary="custom"] {
   --platform-primary-visible: var(--platform-primary-light);
+}
+
+/* Portal content keeps the AJIX accent; only the preview shows the chosen primary as an action. */
+.platform-brand-scope[data-brand-preview][data-platform-primary="custom"] {
   --platform-hover-mix: #000;
   --primary: var(--platform-primary-visible);
   --primary-hover: color-mix(in srgb, var(--platform-primary-visible) 86%, var(--platform-hover-mix));
   --ring: var(--platform-primary-visible);
-  --sidebar-active-foreground: var(--platform-primary-visible);
 }
 .platform-brand-scope[data-platform-accent="custom"] {
   --platform-accent-visible: var(--platform-accent-light);
@@ -29,16 +32,10 @@
 /* Unlike admin chrome, the nested preview must not inherit saved custom colors after clearing a field. */
 .platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"]) {
   --platform-primary-visible: initial;
-  --primary: #2451bb;
-  --primary-hover: #1a3e99;
-}
-.dark .platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"]) {
-  --primary: #92baff;
-  --primary-hover: #b5d2ff;
 }
 .platform-brand-scope[data-brand-preview]:not([data-platform-accent="custom"]) {
   --platform-accent-visible: initial;
-  --accent-500: #0ea5e9;
+  --accent-500: var(--cyan-500);
 }
 .platform-brand-scope[data-brand-preview]:not([data-platform-primary="custom"], [data-platform-accent="custom"]) {
   --brand-mark-gradient: linear-gradient(145deg, var(--brand-600), var(--feature-panel-deep));

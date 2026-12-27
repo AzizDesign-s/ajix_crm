@@ -1,4 +1,4 @@
-import { Network } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { buttonClass } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../workspace-admin-header";
 
 const payload = z.object({
   nodes: z.array(z.object({ id: z.uuid(), name: z.string().nullable(), manager_id: z.uuid().nullable() })).max(150),
@@ -53,8 +52,7 @@ export default async function ReportingHierarchyPage({ searchParams }: { searchP
   const graph = payload.safeParse(result.error ? null : result.data);
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<Network />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

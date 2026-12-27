@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, Contact, Globe2, Layers3, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -158,14 +158,14 @@ export function ProvisionWizard({
         breadcrumbs={breadcrumbs}
         actions={pageActions}
       >
-        <OptimusCreateSection title={t("provisioned")} icon={<ShieldCheck />}>
+        <OptimusCreateSection title={t("provisioned")}>
           <Alert tone={invite.delivery === "failed" || invite.delivery === "not_configured" ? "warning" : "success"}>
             {journey[invite.delivery]}
           </Alert>
           <InviteLinkNotice link={invite.link} emailed={false} />
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="gradient"
+              variant="primary"
               onClick={() => router.push("/admin/organizations/" + invite.id + "?tab=onboarding")}
             >
               {journey.openOnboarding}
@@ -186,7 +186,7 @@ export function ProvisionWizard({
         {tc("back")}
       </Button>
       {step < 3 ? (
-        <Button variant="gradient" size="lg" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
+        <Button size="md" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
           {tc("next")}
         </Button>
       ) : (
@@ -194,7 +194,7 @@ export function ProvisionWizard({
           <Button variant="outline" disabled={pending || !allowedCycle} onClick={() => create("link")}>
             {journey.createLink}
           </Button>
-          <Button variant="gradient" loading={pending} disabled={!allowedCycle} onClick={() => create("email")}>
+          <Button loading={pending} disabled={!allowedCycle} onClick={() => create("email")}>
             {journey.createEmail}
           </Button>
         </div>
@@ -225,7 +225,7 @@ export function ProvisionWizard({
     >
       {step === 0 ? (
         <>
-          <OptimusCreateSection title={journey.title} icon={<Layers3 />}>
+          <OptimusCreateSection title={journey.title}>
             <ol className="grid list-decimal gap-x-8 gap-y-2 ps-5 text-sm sm:grid-cols-2">
               {journey.stages.map((label) => (
                 <li key={label}>{label}</li>
@@ -240,7 +240,7 @@ export function ProvisionWizard({
               </Link>
             ) : null}
           </OptimusCreateSection>
-          <OptimusCreateSection title={ui.workspaceSection} icon={<Building2 />}>
+          <OptimusCreateSection title={ui.workspaceSection}>
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <OptimusField label={ui.workspaceName} help={ui.helpName} required>
                 <Input
@@ -262,7 +262,7 @@ export function ProvisionWizard({
               </OptimusField>
             </div>
           </OptimusCreateSection>
-          <OptimusCreateSection title={ui.contactSection} icon={<Contact />}>
+          <OptimusCreateSection title={ui.contactSection}>
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <OptimusField label={ui.contactName} help={ui.helpContact}>
                 <Input
@@ -287,7 +287,7 @@ export function ProvisionWizard({
               </OptimusField>
             </div>
           </OptimusCreateSection>
-          <OptimusCreateSection title={ui.regionSection} icon={<Globe2 />}>
+          <OptimusCreateSection title={ui.regionSection}>
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <OptimusField label={t("timezone")} help={ui.helpTimezone}>
                 <Select
@@ -318,7 +318,7 @@ export function ProvisionWizard({
         </>
       ) : null}
       {step === 1 ? (
-        <OptimusCreateSection title={t("step2")} description={ui.section2} icon={<Layers3 />}>
+        <OptimusCreateSection title={t("step2")} description={ui.section2}>
           <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             {versions.length === 0 ? (
               <Alert tone="warning" className="sm:col-span-2">
@@ -414,7 +414,7 @@ export function ProvisionWizard({
         </OptimusCreateSection>
       ) : null}
       {step === 2 ? (
-        <OptimusCreateSection title={t("step3")} description={ui.section3} icon={<ShieldCheck />}>
+        <OptimusCreateSection title={t("step3")} description={ui.section3}>
           <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             <OptimusField label={t("adminEmail")} help={ui.helpOwnerEmail} required>
               <Input type="email" value={String(v.owner_email)} onChange={(e) => set("owner_email", e.target.value)} />
@@ -426,7 +426,7 @@ export function ProvisionWizard({
         </OptimusCreateSection>
       ) : null}
       {step === 3 ? (
-        <OptimusCreateSection title={t("step4")} description={ui.section4} icon={<Check />}>
+        <OptimusCreateSection title={t("step4")} description={ui.section4}>
           <Alert tone="info">{journey.options}</Alert>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             {[

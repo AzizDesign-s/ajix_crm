@@ -1,4 +1,4 @@
-import { WorkspaceAdminHeader } from "../workspace-admin-header";
+import { PageHeader } from "@/components/ui/page-header";
 import { GitCompareArrows, Plus, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
@@ -51,8 +51,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
   );
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<ShieldCheck />}
+      <PageHeader
         title={t("title")}
         description={t("delegationNote")}
         actions={

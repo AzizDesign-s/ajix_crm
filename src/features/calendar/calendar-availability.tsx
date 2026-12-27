@@ -30,7 +30,7 @@ export function CalendarAvailability({
         <form action={submit} className="flex flex-wrap items-end gap-2">
           <label className="space-y-1 text-sm">
             <span className="block">{t("person")}</span>
-            <select required name="owner" className="max-w-full rounded-md border border-border-strong bg-surface p-2">
+            <select required name="owner" className="max-w-full rounded-md border border-field bg-surface p-2">
               {people.map((person) => (
                 <option value={person.value} key={person.value}>
                   {person.label}

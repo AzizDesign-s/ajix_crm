@@ -1,20 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { AreaChartView, BarChartView } from "@/components/charts";
-import {
-  Banknote,
-  Building2,
-  CalendarRange,
-  ChartNoAxesCombined,
-  CircleDollarSign,
-  Gauge,
-  Layers3,
-  Sparkles,
-  Users,
-  WalletCards,
-} from "lucide-react";
+import { Banknote, Building2, CalendarRange, ChartNoAxesCombined, Users, WalletCards } from "lucide-react";
 import { Card, CardHeader, ChartCard } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { OptimusChartHelp, OptimusDashboardHero, OptimusMetricTile } from "@/features/platform/optimus-dashboard-ui";
+import { OptimusChartHelp, OptimusMetricTile } from "@/features/platform/optimus-dashboard-ui";
 import skin from "@/features/platform/optimus-dashboard.module.css";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { ReportData, ReportUnavailable } from "@/features/platform/reporting-components";
@@ -31,7 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { rangeFromParams, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
-import { formatBytes, formatCurrency, formatDate, formatDateTime, formatNumber } from "@/lib/utils";
+import { formatBytes, formatCurrency, formatDate, formatDateTime, formatNumber, cn } from "@/lib/utils";
 
 type Dash = {
   organizations: Record<string, number>;
@@ -89,11 +78,10 @@ export default async function AdminDashboard({
   const ar = locale === "ar";
   const copy = ar
     ? {
-        eyebrow: "\u0644\u0648\u062d\u0629 \u0627\u0644\u0645\u0646\u0635\u0629",
         chartHeading: "\u0646\u0634\u0627\u0637 \u0627\u0644\u0645\u0646\u0635\u0629",
         metrics: "\u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062a \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629",
       }
-    : { eyebrow: "Platform dashboard", chartHeading: "Platform activity", metrics: "Key metrics" };
+    : { chartHeading: "Platform activity", metrics: "Key metrics" };
   const growthHelp = ar
     ? "\u0639\u062f\u062f \u0627\u0644\u0645\u0624\u0633\u0633\u0627\u062a \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0643\u0644 \u0634\u0647\u0631 \u062e\u0644\u0627\u0644 \u0622\u062e\u0631 12 \u0634\u0647\u0631\u064b\u0627. \u0644\u0627 \u064a\u0639\u0631\u0636 \u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0624\u0633\u0633\u0627\u062a."
     : "New organizations created each month over the last 12 calendar months. This is not a running total.";
@@ -106,20 +94,16 @@ export default async function AdminDashboard({
   return (
     <DashboardLayoutPreferences account={access.userId}>
       <div className={skin.dashboard}>
-        <OptimusDashboardHero
+        <PageHeader
           title={t("dashboardTitle")}
-          eyebrow={copy.eyebrow}
           description={t("dashboardSubtitle")}
-          icon={<Gauge aria-hidden="true" />}
-          badge={<Sparkles aria-hidden="true" />}
+          actions={<DashboardCustomizeButton locale={locale} />}
+          className="mb-0"
         />
         <section aria-label={copy.metrics} className={skin.group}>
           <div className={skin.sectionLabel}>
             <h2>{c.today}</h2>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <span className="text-[0.8125rem] text-muted">{c.aed}</span>
-              <DashboardCustomizeButton locale={locale} />
-            </div>
+            <span>{c.aed}</span>
           </div>
           <div className={skin.metrics}>
             <OptimusMetricTile
@@ -141,7 +125,6 @@ export default async function AdminDashboard({
               value={formatNumber(d.users.active ?? 0, locale)}
               note={c.totalMemberships + " " + formatNumber(d.users.total ?? 0, locale)}
               icon={<Users />}
-              tone="blue"
             />
             <OptimusMetricTile
               label={t("mrr")}
@@ -149,12 +132,7 @@ export default async function AdminDashboard({
               note={t("mrrHint")}
               icon={<WalletCards />}
             />
-            <OptimusMetricTile
-              label={t("arr")}
-              value={money(d.revenue.arr ?? 0)}
-              icon={<ChartNoAxesCombined />}
-              tone="mint"
-            />
+            <OptimusMetricTile label={t("arr")} value={money(d.revenue.arr ?? 0)} icon={<ChartNoAxesCombined />} />
           </div>
         </section>
         <DashboardOptionalSection id="charts">
@@ -214,38 +192,35 @@ export default async function AdminDashboard({
             </div>
             <div className={skin.detailMetrics}>
               <OptimusMetricTile
-                compact
                 label={c.newOrgs}
                 value={formatNumber(d.organizations.new_in_period ?? 0, locale)}
                 icon={<Building2 />}
-                tone="blue"
               />
               <OptimusMetricTile
-                compact
                 label={t("collected")}
                 value={money(d.revenue.collected_in_period ?? 0)}
                 note={t("collectedHint")}
                 icon={<Banknote />}
-                tone="mint"
               />
               <OptimusMetricTile
-                compact
                 label={t("invoiced")}
                 value={money(d.revenue.invoiced_in_period ?? 0)}
                 note={t("invoicedHint")}
                 icon={<CalendarRange />}
               />
             </div>
-            <div aria-label={c.today} className={skin.balance}>
-              <span>
-                <Layers3 aria-hidden="true" />
-                {t("outstanding")} <b>{money(d.revenue.outstanding ?? 0)}</b>
-              </span>
-              <span>
-                <CircleDollarSign aria-hidden="true" />
-                {t("overdue")} <b>{money(d.revenue.overdue ?? 0)}</b>
-              </span>
-            </div>
+            <dl aria-label={c.today} className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+              <div className="flex items-baseline gap-2">
+                <dt className="text-muted">{t("outstanding")}</dt>
+                <dd className="tabular font-semibold">{money(d.revenue.outstanding ?? 0)}</dd>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <dt className="text-muted">{t("overdue")}</dt>
+                <dd className={cn("tabular font-semibold", Number(d.revenue.overdue) > 0 && "text-danger")}>
+                  {money(d.revenue.overdue ?? 0)}
+                </dd>
+              </div>
+            </dl>
           </section>
         </DashboardOptionalSection>
         <DashboardOptionalSection id="actions">
@@ -321,20 +296,20 @@ export default async function AdminDashboard({
                   <CardHeader
                     title={t("recentActions")}
                     actions={
-                      <Link href="/admin/audit" className={skin.auditLink}>
+                      <Link href="/admin/audit" className="text-13 font-medium text-primary hover:underline">
                         {allActivity}
                       </Link>
                     }
                   />
-                  <ul className={skin.activityList}>
+                  <ul className="divide-y divide-border text-sm">
                     {!d.recent_actions.length ? (
                       <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li>
                     ) : null}
                     {d.recent_actions.slice(0, 5).map((a) => (
                       <li key={a.id} className="px-5 py-2">
-                        <span className="font-mono">{a.action}</span>
+                        <span className="font-medium [overflow-wrap:anywhere]">{a.action}</span>
 
-                        <span className="block text-muted">{formatDateTime(a.created_at, locale)}</span>
+                        <span className="block text-13 text-muted">{formatDateTime(a.created_at, locale)}</span>
                       </li>
                     ))}
                   </ul>

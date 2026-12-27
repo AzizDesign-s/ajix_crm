@@ -4,12 +4,12 @@ import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { ACTIVITY_STATUSES } from "@/config/site";
 import { TaskBoard } from "@/features/activities/task-board";
 import { activityAudience } from "@/features/activities/task-view";
 import { memberNameMap } from "@/features/crm/lookups";
-import { OptimusCommercialHeader, OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
+import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { daysAgoIso, formatDateTime } from "@/lib/utils";
@@ -97,8 +97,7 @@ export default async function TaskBoardPage({
   }));
   return (
     <OptimusCommercialScreen>
-      <OptimusCommercialHeader
-        area="audit"
+      <PageHeader
         title={t("title")}
         description={t("hint")}
         actions={

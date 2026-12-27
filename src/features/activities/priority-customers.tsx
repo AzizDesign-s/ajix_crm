@@ -1,4 +1,3 @@
-import { Star } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -30,7 +29,7 @@ export async function PriorityCustomers({ ctx }: { ctx: WorkspaceContext }) {
         {!starred.success ? (
           <ErrorState title={t("unavailable")} />
         ) : !rows.length ? (
-          <EmptyState title={t("empty")} icon={<Star />} />
+          <EmptyState compact title={t("empty")} />
         ) : (
           <ul className="divide-y divide-border">
             {rows.map((row) => (

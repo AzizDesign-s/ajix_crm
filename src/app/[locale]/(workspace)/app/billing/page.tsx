@@ -5,7 +5,6 @@ import { reminderDate, reminderStatuses, reminderThrough } from "@/features/bill
 import { acknowledgedPaymentIds, acknowledgmentCopy } from "@/features/billing/payment-acknowledgment-model";
 import { BillingContactCard } from "@/features/billing/billing-contact-card";
 import { InvoiceTransferReferencePanel } from "@/features/billing/invoice-transfer-reference-panel";
-import { ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { OptimusTable } from "@/components/platform/optimus-table";
@@ -135,7 +134,6 @@ export default async function WorkspaceBilling({
     <OptimusCreateFrame
       title={c("title")}
       description={c("description")}
-      icon={<ReceiptText />}
       actions={
         <div className="flex flex-wrap gap-2">
           {canWrite(ctx, "settings.manage") ? (

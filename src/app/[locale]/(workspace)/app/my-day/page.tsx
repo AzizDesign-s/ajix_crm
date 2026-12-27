@@ -1,4 +1,3 @@
-import { CalendarDays } from "lucide-react";
 import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
@@ -16,7 +15,7 @@ import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { can, canWrite, hasModule, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 const limit = 15;
 
 export default async function MyDay({
@@ -119,13 +118,90 @@ export default async function MyDay({
     recentlyUpdated,
     recentlyAssigned,
   ]);
+  type Result = {
+    data: { id: string; subject: string; due_at: string | null }[] | null;
+    count: number | null;
+    error: unknown;
+  };
+  type Panel = { title: string; result: Result; href?: string; late?: boolean };
+  const entries = (result: Result, href?: string, late?: boolean) =>
+    result.error ? (
+      <ErrorState title={t("loadError")} />
+    ) : !result.data?.length ? (
+      <EmptyState compact title={t("empty")} />
+    ) : (
+      <>
+        <ul className="-my-2 divide-y divide-border">
+          {result.data.map((row) => (
+            <li key={row.id} className="flex flex-col gap-x-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between">
+              <Link
+                href={`/app/activities/${row.id}`}
+                className="min-w-0 text-sm font-medium break-words hover:text-primary focus-visible:underline"
+              >
+                {row.subject}
+              </Link>
+              {row.due_at ? (
+                <time
+                  className={cn("shrink-0 text-13 tabular-nums", late ? "text-danger" : "text-muted")}
+                  dateTime={row.due_at}
+                >
+                  {formatDateTime(row.due_at, locale, ctx.organization.timezone)}
+                </time>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {(result.count ?? 0) > limit ? (
+          <p className="mt-4 text-13 text-muted">{t(href ? "more" : "recentLatest", { limit })}</p>
+        ) : null}
+      </>
+    );
+  const list = ({ title, result, href, late }: Panel) => (
+    <Card key={title}>
+      <CardHeader
+        title={title}
+        description={result.error || result.count === null ? undefined : t("count", { count: result.count })}
+        actions={
+          href ? (
+            <Link href={href} className={buttonClass("ghost", "sm")}>
+              {t("viewAll")}
+            </Link>
+          ) : undefined
+        }
+      />
+      <CardBody>{entries(result, href, late)}</CardBody>
+    </Card>
+  );
+  // What needs doing now comes first; history and undated work follow.
+  const late: Panel = {
+    title: t("overdue"),
+    result: overdue,
+    href: "/app/activities?who=mine&due=overdue",
+    late: true,
+  };
+  const focus: Panel[] = [
+    ...(overdue.error || overdue.count ? [late] : []),
+    { title: t("today"), result: today, href: "/app/activities?who=mine&due=today" },
+  ];
+  const later: Panel[] = [
+    ...(overdue.error || overdue.count ? [] : [late]),
+    { title: t("noDueTasks"), result: noDue, href: "/app/activities?who=mine&view=tasks&due=no-date" },
+    ...(recentAssignments ? [{ title: t("recentAssignments"), result: recentAssignments }] : []),
+    ...(recentUpdates ? [{ title: t("recentUpdates"), result: recentUpdates }] : []),
+    ...(completedToday
+      ? [{ title: t("completedToday"), result: completedToday, href: "/app/activities?who=mine&due=completed-today" }]
+      : []),
+  ];
   return (
     <OptimusCreateFrame
       title={nav("myDay")}
-      icon={<CalendarDays />}
-      description={t("summary", { day, timezone: ctx.organization.timezone })}
+      description={
+        (name ? overview("greetingName", { greeting, name }) : greeting) +
+        " · " +
+        t("summary", { day, timezone: ctx.organization.timezone })
+      }
       actions={
-        <>
+        <div className="flex max-w-full scrollbar-thin items-center gap-2 max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap sm:justify-end max-sm:[&>*]:shrink-0">
           <Link href="/app/activities?who=mine" className={buttonClass("outline", "sm")}>
             {nav("activities")}
           </Link>
@@ -147,13 +223,15 @@ export default async function MyDay({
               {nav("calendar")}
             </Link>
           ) : null}
-        </>
+        </div>
       }
     >
-      <p className="text-lg font-semibold">{name ? overview("greetingName", { greeting, name }) : greeting}</p>
       {shortcuts.length ? (
-        <nav aria-label={overview("quickCreate")} className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted">{overview("quickCreate")}</span>
+        <nav
+          aria-label={overview("quickCreate")}
+          className="flex scrollbar-thin items-center gap-2 max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap max-sm:[&>*]:shrink-0"
+        >
+          <span className="me-1 text-13 text-muted">{overview("quickCreate")}</span>
           {shortcuts.map((s) => (
             <Link key={s.key} href={s.href} className={buttonClass("outline", "sm")}>
               {s.label}
@@ -161,81 +239,31 @@ export default async function MyDay({
           ))}
         </nav>
       ) : null}
-      <MyDayOverview ctx={ctx} locale={locale} />
-      <PriorityCustomers ctx={ctx} />
-      <LinkTabs
-        active={range}
-        tabs={[
-          { key: "tomorrow", label: t("tomorrow"), href: "/app/my-day" },
-          { key: "week", label: t("nextSeven"), href: "/app/my-day?upcoming=week" },
-        ]}
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        {[
-          { title: t("today"), result: today, href: "/app/activities?who=mine&due=today" },
-          { title: t("overdue"), result: overdue, href: "/app/activities?who=mine&due=overdue" },
-          {
-            title: t(range === "week" ? "nextSeven" : "tomorrow"),
-            result: upcoming,
-            href: "/app/activities?who=mine&due=" + range,
-          },
-          { title: t("noDueTasks"), result: noDue, href: "/app/activities?who=mine&view=tasks&due=no-date" },
-          ...(recentAssignments ? [{ title: t("recentAssignments"), result: recentAssignments, href: undefined }] : []),
-          ...(recentUpdates ? [{ title: t("recentUpdates"), result: recentUpdates, href: undefined }] : []),
-          ...(completedToday
-            ? [
-                {
-                  title: t("completedToday"),
-                  result: completedToday,
-                  href: "/app/activities?who=mine&due=completed-today",
-                },
-              ]
-            : []),
-        ].map(({ title, result, href }) => (
-          <Card key={title}>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
+          {focus.map(list)}
+          <Card>
             <CardHeader
-              title={title}
-              description={result.error || result.count === null ? undefined : t("count", { count: result.count })}
+              title={t("upcoming")}
               actions={
-                href ? (
-                  <Link href={href} className={buttonClass("ghost", "sm")}>
-                    {t("viewAll")}
-                  </Link>
-                ) : undefined
+                <LinkTabs
+                  className="-my-2 mb-0 border-b-0"
+                  active={range}
+                  tabs={[
+                    { key: "tomorrow", label: t("tomorrow"), href: "/app/my-day" },
+                    { key: "week", label: t("nextSeven"), href: "/app/my-day?upcoming=week" },
+                  ]}
+                />
               }
             />
-            <CardBody>
-              {result.error ? (
-                <ErrorState title={t("loadError")} />
-              ) : !result.data?.length ? (
-                <EmptyState title={t("empty")} />
-              ) : (
-                <>
-                  <ul className="divide-y divide-border">
-                    {result.data.map((row) => (
-                      <li key={row.id} className="py-2">
-                        <Link
-                          href={`/app/activities/${row.id}`}
-                          className="block font-medium break-words hover:text-primary focus-visible:underline"
-                        >
-                          {row.subject}
-                        </Link>
-                        {row.due_at ? (
-                          <time className="text-sm text-muted" dateTime={row.due_at}>
-                            {formatDateTime(row.due_at, locale, ctx.organization.timezone)}
-                          </time>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                  {(result.count ?? 0) > limit ? (
-                    <p className="mt-2 text-xs text-muted">{t(href ? "more" : "recentLatest", { limit })}</p>
-                  ) : null}
-                </>
-              )}
-            </CardBody>
+            <CardBody>{entries(upcoming, "/app/activities?who=mine&due=" + range)}</CardBody>
           </Card>
-        ))}
+          <div className="grid gap-4 lg:grid-cols-2">{later.map(list)}</div>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <MyDayOverview ctx={ctx} locale={locale} />
+          <PriorityCustomers ctx={ctx} />
+        </div>
       </div>
     </OptimusCreateFrame>
   );

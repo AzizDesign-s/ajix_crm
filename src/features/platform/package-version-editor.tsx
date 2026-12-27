@@ -1,6 +1,5 @@
 "use client";
 
-import { Boxes, CreditCard, Tags } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -137,7 +136,6 @@ export function PackageVersionEditor({
             />
           }
           description={source && !draftId ? c.fromCurrent : t("versionImmutable")}
-          icon={<Tags aria-hidden="true" />}
           footer={
             <>
               {" "}
@@ -145,7 +143,7 @@ export function PackageVersionEditor({
                 {c.saveDraft}
               </Button>
               <Button
-                variant="gradient"
+                variant="primary"
                 size="lg"
                 disabled={pending || !modules.length}
                 onClick={() => {
@@ -157,11 +155,7 @@ export function PackageVersionEditor({
             </>
           }
         >
-          <OptimusCreateSection
-            titleId="package-pricing"
-            title={c.pricingStep}
-            icon={<CreditCard aria-hidden="true" />}
-          >
+          <OptimusCreateSection titleId="package-pricing" title={c.pricingStep}>
             <div className="grid gap-4 sm:grid-cols-2">
               <OptimusField label={tc("currency")} help={tc("currency")} required error={errors.currency}>
                 <Select
@@ -209,12 +203,7 @@ export function PackageVersionEditor({
             const group = modules.filter((m) => m.category === category);
             if (!group.length) return null;
             return (
-              <OptimusCreateSection
-                key={category}
-                titleId={"package-modules-" + category}
-                title={label}
-                icon={<Boxes aria-hidden="true" />}
-              >
+              <OptimusCreateSection key={category} titleId={"package-modules-" + category} title={label}>
                 <div className="divide-y divide-border">
                   {group.map((m) => (
                     <div

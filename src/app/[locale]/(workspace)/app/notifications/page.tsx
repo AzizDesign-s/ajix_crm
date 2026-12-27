@@ -3,13 +3,12 @@ import { NotificationChoices } from "@/features/shell/notification-choices";
 import { mutedCategories } from "@/features/shell/notification-choices-model";
 import { WorkspaceUpcomingDelivery } from "@/features/shell/workspace-upcoming-delivery";
 import { WorkspaceInboxFilter } from "@/features/shell/workspace-inbox-filter";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
 import { MarkAllReadButton, MarkOneReadButton } from "@/features/shell/notification-actions";
 import {
@@ -80,9 +79,7 @@ export default async function NotificationsPage({
   const rows = await authorizeWorkspaceNotificationLinks(ctx, visible.data ?? []);
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="announcements"
+      <PageHeader
         title={t("title")}
         description={unread.error ? c("scope") : c("scope") + " · " + t("unread", { count: unread.count ?? 0 })}
         actions={
@@ -124,7 +121,7 @@ export default async function NotificationsPage({
             name="category"
             defaultValue={category}
             key={category}
-            className="max-w-full rounded-md border border-border-strong bg-surface p-2"
+            className="max-w-full rounded-md border border-field bg-surface p-2"
           >
             {workspaceInboxCategories.map((value) => (
               <option key={value} value={value}>

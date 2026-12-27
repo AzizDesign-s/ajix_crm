@@ -1,8 +1,9 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { SearchInput, fieldClass } from "@/components/ui/input";
+import { fieldClass } from "@/components/ui/field-class";
+import { SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { readPlatformRecordMatches } from "@/features/platform/platform-record-search-read";
 import {
   platformSearchCopy,
@@ -35,9 +36,7 @@ export default async function RecordSearch({
   const results = await readPlatformRecordMatches(access, query.pattern, limitPerSource, type);
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="search"
+      <PageHeader
         title={title}
         description={t(
           "Find organizations, packages and invoice numbers you can access. Up to 10 results per section.",

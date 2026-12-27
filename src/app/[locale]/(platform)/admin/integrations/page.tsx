@@ -8,9 +8,9 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
-import { OptimusCommercialHeader, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
+import { OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { integrationCopy } from "@/features/platform/integration-copy";
 import { IntegrationHealth, integrationHealthCopy } from "@/features/platform/integration-health";
@@ -138,7 +138,7 @@ export default async function IntegrationsPage({
   return (
     <div className="grid min-w-0 gap-y-5 sm:gap-y-6">
       <div className="-mb-5">
-        <OptimusCommercialHeader list area="integrations" title={tn("integrations")} description={c.intro} />
+        <PageHeader title={tn("integrations")} description={c.intro} />
       </div>
       <div className="[&_dl]:mb-0">
         <OptimusListMetrics

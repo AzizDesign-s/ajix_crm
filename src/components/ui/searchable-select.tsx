@@ -5,7 +5,8 @@ import { Popover } from "radix-ui";
 import { useTranslations } from "next-intl";
 import { useId, useState, type KeyboardEvent, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import { fieldClass, Input } from "./input";
+import { fieldClass } from "./field-class";
+import { Input } from "./input";
 import type { Option } from "./select";
 
 /** Lists shorter than this stay native selects, which work better on phones and with assistive technology. */

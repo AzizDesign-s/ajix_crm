@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { QuotationPreview } from "@/features/quotations/quotation-preview";
 import { Plus } from "lucide-react";
 import { DeletedRecordsLink, DeletedRecordsView } from "@/features/records/deleted-records-view";
@@ -8,7 +9,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader, commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
 import { memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -85,7 +86,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
     const toolbar = <AdminListToolbar filters={filters} searchPlaceholder={safe("search")} />;
     return (
       <>
-        <OptimusCommercialHeader list area="billing" title={t("title")} description={safe("description")} />
+        <PageHeader title={t("title")} description={safe("description")} />
         {!result ? (
           <Card>
             {toolbar}
@@ -197,9 +198,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
   ];
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="billing"
+      <PageHeader
         title={t("title")}
         actions={
           <>

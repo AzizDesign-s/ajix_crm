@@ -17,7 +17,10 @@ html[data-ajix-contrast="more"] {
   --subtle: #314665;
   --border: #667b9b;
   --border-strong: #435978;
-  --sidebar-foreground: #172e53;
+  --field-border: #435978;
+  --control-border: #667b9b;
+  --rail-text: #dce7f8;
+  --rail-heading: #c2d3ec;
 }
 
 html.dark[data-ajix-contrast="more"] {
@@ -25,7 +28,10 @@ html.dark[data-ajix-contrast="more"] {
   --subtle: #c7dcfa;
   --border: #758eaf;
   --border-strong: #a0b7d8;
-  --sidebar-foreground: #e4efff;
+  --field-border: #a0b7d8;
+  --control-border: #758eaf;
+  --rail-text: #dce7f8;
+  --rail-heading: #c2d3ec;
 }
 
 html[data-ajix-contrast="more"] :focus-visible {
@@ -38,7 +44,10 @@ html[data-ajix-contrast="more"] :focus-visible {
     --subtle: #314665;
     --border: #667b9b;
     --border-strong: #435978;
-    --sidebar-foreground: #172e53;
+    --field-border: #435978;
+    --control-border: #667b9b;
+    --rail-text: #dce7f8;
+    --rail-heading: #c2d3ec;
   }
 
   html.dark:root {
@@ -46,7 +55,10 @@ html[data-ajix-contrast="more"] :focus-visible {
     --subtle: #c7dcfa;
     --border: #758eaf;
     --border-strong: #a0b7d8;
-    --sidebar-foreground: #e4efff;
+    --field-border: #a0b7d8;
+    --control-border: #758eaf;
+    --rail-text: #dce7f8;
+    --rail-heading: #c2d3ec;
   }
 
   html:root :focus-visible {
@@ -70,62 +82,54 @@ html[data-ajix-textsize="larger"] {
 }
 
 /* Personal accent colours. tests/unit/build-batch-five-models.test.ts checks their contrast. */
-html[data-ajix-accent="blue"] main[data-optimus-content],
-html[data-ajix-accent="blue"]:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
-  --opt-accent: #2451bb;
-  --opt-accent-fill: #2451bb;
-  --opt-accent-hover: #1a3e99;
-  --opt-highlight: #e6efff;
+html[data-ajix-accent="blue"] {
+  --primary: #2451bb;
   --primary-hover: #1a3e99;
+  --primary-soft: #e6efff;
   --primary-soft-foreground: #214598;
   --ring: #2451bb;
+  --action-fill: #2451bb;
+  --action-fill-hover: #1a3e99;
   --action-fill-foreground: #ffffff;
-  --action-gradient: var(--opt-accent-fill);
-  --action-gradient-hover: var(--opt-accent-hover);
+  --action-gradient: var(--action-fill);
+  --action-gradient-hover: var(--action-fill-hover);
 }
 
-html.dark[data-ajix-accent="blue"] main[data-optimus-content],
-html.dark[data-ajix-accent="blue"]:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
-  --opt-accent: #92baff;
-  --opt-accent-fill: #92baff;
-  --opt-accent-hover: #b5d2ff;
-  --opt-highlight: #172d53;
+html.dark[data-ajix-accent="blue"] {
+  --primary: #92baff;
   --primary-hover: #b5d2ff;
+  --primary-soft: #172d53;
   --primary-soft-foreground: #c0daff;
   --ring: #92baff;
+  --action-fill: #92baff;
+  --action-fill-hover: #b5d2ff;
   --action-fill-foreground: #0a1b39;
-  --action-gradient: var(--opt-accent-fill);
-  --action-gradient-hover: var(--opt-accent-hover);
+  --action-gradient: var(--action-fill);
+  --action-gradient-hover: var(--action-fill-hover);
 }
 
-html[data-ajix-accent="green"] main[data-optimus-content],
-html[data-ajix-accent="green"]:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
-  --opt-accent: #0f6b46;
-  --opt-accent-fill: #0f6b46;
-  --opt-accent-hover: #0a5236;
-  --opt-highlight: #e0f5ea;
+html[data-ajix-accent="green"] {
+  --primary: #0f6b46;
   --primary-hover: #0a5236;
+  --primary-soft: #e0f5ea;
   --primary-soft-foreground: #0c5a3b;
   --ring: #0f6b46;
+  --action-fill: #0f6b46;
+  --action-fill-hover: #0a5236;
   --action-fill-foreground: #ffffff;
-  --action-gradient: var(--opt-accent-fill);
-  --action-gradient-hover: var(--opt-accent-hover);
+  --action-gradient: var(--action-fill);
+  --action-gradient-hover: var(--action-fill-hover);
 }
 
-html.dark[data-ajix-accent="green"] main[data-optimus-content],
-html.dark[data-ajix-accent="green"]:has(main[data-optimus-content])
-  :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) {
-  --opt-accent: #6fd6a5;
-  --opt-accent-fill: #6fd6a5;
-  --opt-accent-hover: #97e4be;
-  --opt-highlight: #10352a;
+html.dark[data-ajix-accent="green"] {
+  --primary: #6fd6a5;
   --primary-hover: #97e4be;
+  --primary-soft: #10352a;
   --primary-soft-foreground: #a9ebcb;
   --ring: #6fd6a5;
+  --action-fill: #6fd6a5;
+  --action-fill-hover: #97e4be;
   --action-fill-foreground: #04231a;
-  --action-gradient: var(--opt-accent-fill);
-  --action-gradient-hover: var(--opt-accent-hover);
+  --action-gradient: var(--action-fill);
+  --action-gradient-hover: var(--action-fill-hover);
 }

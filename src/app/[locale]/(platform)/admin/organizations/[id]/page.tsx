@@ -7,12 +7,8 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
-import { DescriptionList, LinkTabs, SectionHeader } from "@/components/ui/page-header";
-import {
-  commercialTableLabels,
-  OptimusCommercialHeader,
-  OptimusOverviewPanel,
-} from "@/features/platform/optimus-commercial-ui";
+import { PageHeader, DescriptionList, LinkTabs, SectionHeader } from "@/components/ui/page-header";
+import { commercialTableLabels, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { OrgStatusControls, ResendOwnerInvite } from "@/features/platform/components";
 import { OrganizationTimeline } from "@/features/platform/organization-timeline";
@@ -706,9 +702,7 @@ export default async function OrganizationDetail({
   }
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="organizations"
+      <PageHeader
         title={tab === "edit" ? orgCopy.edit : <bdi className="break-words">{org.name}</bdi>}
         description={tab === "edit" ? org.name : (org.industry ?? undefined)}
         meta={

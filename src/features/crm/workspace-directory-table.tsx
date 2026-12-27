@@ -17,9 +17,18 @@ type Props = Omit<ComponentProps<typeof RecordTable>, "toolbar" | "onBulk"> & {
   filters?: FilterSpec[];
   filterGroups?: readonly GroupedToolbarFilter[];
   toolbarExtra?: ReactNode;
+  moreFilters?: ReactNode;
   exportHref?: string;
 };
-export function WorkspaceDirectoryTable({ entity, filters, filterGroups, toolbarExtra, exportHref, ...table }: Props) {
+export function WorkspaceDirectoryTable({
+  entity,
+  filters,
+  filterGroups,
+  toolbarExtra,
+  moreFilters,
+  exportHref,
+  ...table
+}: Props) {
   return (
     <RecordTable
       selectedExportHref={exportHref}
@@ -40,7 +49,7 @@ export function WorkspaceDirectoryTable({ entity, filters, filterGroups, toolbar
           : undefined
       }
       toolbar={
-        <div className="space-y-3 border-b border-border px-4 py-3">
+        <div className="space-y-2.5 px-4 pt-3 pb-2">
           <AdminListToolbar filters={filters} resultCount={table.total}>
             {table.columnScope ? (
               <WorkspaceListSavedView
@@ -50,6 +59,7 @@ export function WorkspaceDirectoryTable({ entity, filters, filterGroups, toolbar
                 direction={table.direction}
               />
             ) : null}
+            {moreFilters}
             {toolbarExtra}
             {exportHref ? <ExportMatchingRecords href={exportHref} count={table.total} /> : null}
           </AdminListToolbar>

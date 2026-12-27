@@ -1,4 +1,4 @@
-import { UsersRound } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { buttonClass } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { go } from "@/lib/auth/redirect";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { WorkspaceAdminHeader } from "../../../workspace-admin-header";
 
 export default async function TeamLeadership({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requirePermission("team.manage", { write: true });
@@ -25,8 +24,7 @@ export default async function TeamLeadership({ params }: { params: Promise<{ id:
   const t = await getTranslations("workspaceTeamLeadership");
   return (
     <>
-      <WorkspaceAdminHeader
-        icon={<UsersRound />}
+      <PageHeader
         title={t("title")}
         description={t("description")}
         actions={

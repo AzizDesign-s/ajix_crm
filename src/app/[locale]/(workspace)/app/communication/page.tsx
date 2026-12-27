@@ -2,12 +2,11 @@ import { AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { emailHistoryFilters, filterEmailHistory } from "@/features/communication/email-history-filter-model";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { Alert, ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { LinkTabs } from "@/components/ui/page-header";
+import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
 import { memberNameMap } from "@/features/crm/lookups";
 import { emailHistoryEntries, emailRecipientOptions } from "@/features/communication/email-recipient-model";
@@ -263,7 +262,7 @@ export default async function CommunicationPage({
 
   return (
     <>
-      <OptimusCommercialHeader list area="announcements" title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} />
       <LinkTabs active={tab} tabs={tabs} />
       {content}
     </>

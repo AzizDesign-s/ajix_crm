@@ -296,7 +296,7 @@ export function RecordColumnVisibility({
         {t("tableDensity")}
         <select
           value={layout.density}
-          className="rounded border border-border bg-surface px-2 py-1"
+          className="rounded border border-field bg-surface px-2 py-1"
           onChange={(event) => {
             const density = recordDensities.find((density) => density === event.target.value);
             if (density) save({ ...layout, density });

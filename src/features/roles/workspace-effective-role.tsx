@@ -23,40 +23,43 @@ export async function WorkspaceEffectiveRole({
   return (
     <Card>
       <CardHeader title={t("title")} description={t("description")} />
-      <CardBody className="space-y-3">
-        <p className="text-sm text-muted">{t("license")}</p>
-        <p className="text-xs text-muted">{t("conditions")}</p>
+      <CardBody>
+        <p className="mb-3 max-w-[80ch] text-13 text-muted">
+          {t("license")} {t("conditions")}
+        </p>
         {!rows?.length ? (
           <p role="status" className="text-sm">
             {t("unavailable")}
           </p>
         ) : (
-          [...groups].map(([module, entries]) => (
-            <details key={module} className="rounded-lg border border-border">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-                {moduleNames[module] ?? module}
-                <span className="ms-2 font-normal text-muted">
-                  {t("eligibleCount", { count: entries.filter((row) => row.status === "eligible").length })}
-                </span>
-              </summary>
-              <ul className="divide-y divide-border border-t border-border">
-                {entries.map((row) => (
-                  <li key={row.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-                    <span className="min-w-0">
-                      <span className="block">{permissionName(names, row.key)}</span>
-                      <code dir="ltr" className="text-2xs break-all text-subtle">
-                        {row.key}
-                      </code>
-                    </span>
-                    <span className="flex gap-2">
-                      <Badge tone={row.status === "eligible" ? "green" : "slate"}>{t(row.status)}</Badge>
-                      {row.scope && <Badge>{t("scope." + row.scope)}</Badge>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))
+          <div className="divide-y divide-border border-y border-border">
+            {[...groups].map(([module, entries]) => (
+              <details key={module}>
+                <summary className="cursor-pointer py-2.5 text-sm font-semibold">
+                  {moduleNames[module] ?? module}
+                  <span className="ms-2 font-normal text-muted">
+                    {t("eligibleCount", { count: entries.filter((row) => row.status === "eligible").length })}
+                  </span>
+                </summary>
+                <ul className="divide-y divide-border border-t border-border ps-4">
+                  {entries.map((row) => (
+                    <li key={row.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+                      <span className="min-w-0">
+                        <span className="block">{permissionName(names, row.key)}</span>
+                        <code dir="ltr" className="text-2xs break-all text-subtle">
+                          {row.key}
+                        </code>
+                      </span>
+                      <span className="flex gap-2">
+                        <Badge tone={row.status === "eligible" ? "green" : "slate"}>{t(row.status)}</Badge>
+                        {row.scope && <Badge>{t("scope." + row.scope)}</Badge>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
         )}
       </CardBody>
     </Card>

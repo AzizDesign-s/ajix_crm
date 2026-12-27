@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 
 export type Crumb = { label: string; href?: string };
 
-export function Breadcrumb({ items }: { items: Crumb[] }) {
+export function Breadcrumb({ items, className }: { items: Crumb[]; className?: string }) {
   const t = useTranslations("sectionNav");
   if (items.length === 0) return null;
   return (
-    <nav aria-label={t("breadcrumb")} className="mb-2">
-      <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
+    <nav aria-label={t("breadcrumb")} className={cn("mb-2", className)}>
+      <ol className="flex flex-wrap items-center gap-1 text-13 text-muted">
         {items.map((item, i) => (
           <li key={`${item.label}-${i}`} className="flex items-center gap-1">
             {i > 0 ? <ChevronRight className="size-3 rtl:rotate-180" aria-hidden /> : null}
@@ -20,7 +20,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
                 {item.label}
               </Link>
             ) : (
-              <span aria-current={i === items.length - 1 ? "page" : undefined} className="text-foreground/80">
+              <span aria-current={i === items.length - 1 ? "page" : undefined} className="text-foreground">
                 {item.label}
               </span>
             )}
@@ -31,29 +31,47 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   );
 }
 
+/**
+ * The only page heading. Title and count, then what the page is for, then its actions.
+ * Put the primary action last; the shell already names the module, so the title is not repeated elsewhere.
+ */
 export function PageHeader({
   title,
   description,
   actions,
   breadcrumbs,
   meta,
+  count,
+  titleLevel = 1,
+  className,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   breadcrumbs?: Crumb[];
   meta?: ReactNode;
+  count?: string | number;
+  titleLevel?: 1 | 2;
+  className?: string;
 }) {
+  const Heading = titleLevel === 1 ? "h1" : "h2";
   return (
-    <header className="mb-7 border-b border-border pb-5 sm:mb-8 sm:pb-6">
+    <header className={cn("mb-5", className)}>
       {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[2rem]">{title}</h1>
-          {description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{description}</p> : null}
-          {meta ? <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div> : null}
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
+        <div className="min-w-0 md:min-w-64 md:flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Heading className="min-w-0 text-[1.5rem] leading-8 font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-page rtl:tracking-normal">
+              {title}
+            </Heading>
+            {count !== undefined ? <span className="text-sm text-muted tabular-nums">{count}</span> : null}
+            {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
+          </div>
+          {description ? <p className="mt-1 max-w-[70ch] text-sm text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2 md:max-w-[68%] md:justify-end">{actions}</div>
+        ) : null}
       </div>
     </header>
   );
@@ -73,8 +91,8 @@ export function SectionHeader({
   return (
     <div className={cn("mb-3 flex items-end justify-between gap-3", className)}>
       <div>
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        {description ? <p className="mt-0.5 text-xs text-muted">{description}</p> : null}
+        <h2 className="text-section font-semibold text-foreground">{title}</h2>
+        {description ? <p className="mt-0.5 text-13 text-muted">{description}</p> : null}
       </div>
       {actions}
     </div>
@@ -105,9 +123,9 @@ export function LinkTabs({
           href={tab.href}
           aria-current={tab.key === active ? "page" : undefined}
           className={cn(
-            "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
+            "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
             tab.key === active
-              ? "border-primary font-medium text-foreground"
+              ? "border-action font-semibold text-foreground"
               : "border-transparent text-muted hover:text-foreground",
             itemClassName,
           )}
@@ -135,7 +153,7 @@ export function DescriptionList({
     >
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
-          <dt className="text-xs font-medium text-muted">{item.label}</dt>
+          <dt className="text-13 text-muted">{item.label}</dt>
           <dd className="mt-0.5 text-sm break-words text-foreground">{item.value ?? "—"}</dd>
         </div>
       ))}

@@ -1,4 +1,3 @@
-import { ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
@@ -39,7 +38,6 @@ export default async function BillingHistoryPage({
     <OptimusCreateFrame
       title={t("title")}
       description={t("description")}
-      icon={<ReceiptText />}
       actions={
         <Link href="/app/billing" className={buttonClass("outline", "sm")}>
           {c("title")}

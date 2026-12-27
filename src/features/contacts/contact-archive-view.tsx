@@ -1,4 +1,5 @@
 import "server-only";
+import { PageHeader } from "@/components/ui/page-header";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
@@ -6,7 +7,6 @@ import { OptimusTable } from "@/components/platform/optimus-table";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
-import { OptimusCommercialHeader } from "@/features/platform/optimus-commercial-ui";
 import { Link } from "@/i18n/navigation";
 import { parseListParams, type SearchParams } from "@/lib/list-params";
 import { fieldAccess, type WorkspaceContext } from "@/lib/permissions";
@@ -127,9 +127,7 @@ export async function ArchivedDirectoryView({
   const parsed = projection.safeParse(data);
   return (
     <>
-      <OptimusCommercialHeader
-        list
-        area="organizations"
+      <PageHeader
         title={t("open")}
         description={t("description")}
         actions={

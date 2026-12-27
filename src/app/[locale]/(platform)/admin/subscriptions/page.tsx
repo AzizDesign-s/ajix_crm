@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
 import { getTranslations } from "next-intl/server";
 
@@ -7,11 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 
-import {
-  OptimusCommercialHeader as PageHeader,
-  commercialTableLabels,
-  OptimusListMetrics,
-} from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
@@ -197,8 +194,6 @@ export default async function SubscriptionsPage({
   return (
     <>
       <PageHeader
-        list
-        area="subscriptions"
         title={tn("subscriptions")}
         description={journey.subscriptionIntro}
         actions={

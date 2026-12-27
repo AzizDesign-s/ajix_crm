@@ -38,7 +38,7 @@ export function Modal({
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   const t = useTranslations("common");
-  const returnFocus = useReturnFocus();
+  const returnFocus = useReturnFocus({ focusField: true });
   const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -54,7 +54,7 @@ export function Modal({
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
             <div>
-              <RDialog.Title className="text-base font-semibold">{title}</RDialog.Title>
+              <RDialog.Title className="text-lg leading-6 font-semibold">{title}</RDialog.Title>
               {description ? (
                 <RDialog.Description className="mt-1 text-sm text-muted">{description}</RDialog.Description>
               ) : (
@@ -62,13 +62,15 @@ export function Modal({
               )}
             </div>
             <RDialog.Close
-              className="rounded-md p-1 text-muted hover:bg-surface-muted hover:text-foreground"
+              className="-me-1.5 grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground"
               aria-label={t("close")}
             >
               <X className="size-4" />
             </RDialog.Close>
           </div>
-          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          <div data-dialog-body className="flex-1 overflow-y-auto px-5 py-4">
+            {children}
+          </div>
           {footer ? (
             <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
           ) : null}
@@ -120,12 +122,15 @@ export function Sheet({
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
             <div>
-              <RDialog.Title className="text-base font-semibold">{title}</RDialog.Title>
+              <RDialog.Title className="text-lg leading-6 font-semibold">{title}</RDialog.Title>
               <RDialog.Description className={description ? "mt-1 text-sm text-muted" : "sr-only"}>
                 {description ?? (typeof title === "string" ? title : "")}
               </RDialog.Description>
             </div>
-            <RDialog.Close className="rounded-md p-1 text-muted hover:bg-surface-muted" aria-label={t("close")}>
+            <RDialog.Close
+              className="-me-1.5 grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground"
+              aria-label={t("close")}
+            >
               <X className="size-4" />
             </RDialog.Close>
           </div>
@@ -209,6 +214,8 @@ export type MenuItem =
       newTab?: boolean;
       destructive?: boolean;
       disabled?: boolean;
+      /** Shown only on phones, where the header has no room for the same control. */
+      phoneOnly?: boolean;
     }
   | { type: "separator" }
   | { type: "label"; label: string };
@@ -216,7 +223,7 @@ export type MenuItem =
 const menuContentClass =
   "z-50 min-w-48 overflow-hidden rounded-lg border border-border bg-surface-elevated p-1 text-sm shadow-lg data-[state=open]:animate-fade-in";
 const menuItemClass =
-  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted";
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 min-h-9 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted";
 
 export function DropdownMenu({
   trigger,
@@ -267,7 +274,11 @@ export function DropdownMenu({
                 disabled={item.disabled}
                 onSelect={item.onSelect}
                 asChild={Boolean(item.href)}
-                className={cn(menuItemClass, item.destructive && "text-danger [&_svg]:text-danger")}
+                className={cn(
+                  menuItemClass,
+                  item.destructive && "text-danger [&_svg]:text-danger",
+                  item.phoneOnly && "sm:hidden",
+                )}
               >
                 {item.href ? (
                   <a
@@ -345,7 +356,7 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            "z-50 max-w-xs rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md",
+            "z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md",
             className,
           )}
         >
@@ -410,7 +421,7 @@ export function Tabs({
           <RTabs.Trigger
             key={t.value}
             value={t.value}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-foreground data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-foreground"
+            className="-mb-px border-b-2 border-transparent px-3 py-2.5 text-sm whitespace-nowrap text-muted hover:text-foreground data-[state=active]:border-action data-[state=active]:font-semibold data-[state=active]:text-foreground"
           >
             {t.label}
           </RTabs.Trigger>

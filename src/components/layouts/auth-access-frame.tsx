@@ -1,4 +1,3 @@
-import "@/styles/optimus-platform.css";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import type { ComponentProps, ReactNode } from "react";

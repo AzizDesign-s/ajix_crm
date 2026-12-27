@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ShieldAlert } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -29,14 +29,13 @@ export async function WorkspaceSecurityAlerts({ ctx, assurance }: { ctx: Workspa
   if (!model) return null;
   const t = await getTranslations("workspaceSecurityAlerts");
   return (
-    <Card className="my-4">
-      <CardHeader
-        title={t("title")}
-        description={t("description")}
-        actions={<ShieldAlert className="size-5 text-muted" aria-hidden />}
-      />
-      <CardBody className="space-y-3">
-        <ul className="space-y-2 text-sm">
+    <Card className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" role="region" aria-label={t("title")}>
+      <ShieldAlert className="size-5 shrink-0 text-muted" aria-hidden />
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="text-sm font-semibold" title={t("description")}>
+          {t("title")}
+        </h2>
+        <ul className="space-y-1 text-sm">
           {model.session === "aal1" ? (
             <li className="text-warning">
               {t("personal")}{" "}
@@ -60,10 +59,10 @@ export async function WorkspaceSecurityAlerts({ ctx, assurance }: { ctx: Workspa
           ) : null}
           {model.clear ? <li className="text-muted">{t("clear")}</li> : null}
         </ul>
-        <Link href="/app/security" className={buttonClass("outline", "sm")}>
-          {t("review")}
-        </Link>
-      </CardBody>
+      </div>
+      <Link href="/app/security" className={buttonClass("outline", "sm")}>
+        {t("review")}
+      </Link>
     </Card>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
 import { Plus } from "lucide-react";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
@@ -8,11 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import {
-  OptimusCommercialHeader as PageHeader,
-  commercialTableLabels,
-  OptimusListMetrics,
-} from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels, OptimusListMetrics } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { PackageCatalogActions } from "@/features/platform/package-catalog-actions";
@@ -112,7 +109,7 @@ export default async function PackagesPage({
   );
   return (
     <>
-      <PageHeader list area="packages" title={tn("packages")} description={c.catalog} actions={newPackage} />
+      <PageHeader title={tn("packages")} description={c.catalog} actions={newPackage} />
       {!error ? (
         <OptimusListMetrics
           locale={locale}

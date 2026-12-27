@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { ArrowDown, ArrowUp, ArrowUpDown, Building2, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AdminListPagination, AdminListToolbar, AdminRowAction } from "@/components/platform/admin-list-controls";
@@ -7,11 +8,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { organizationOptimusCopy } from "@/features/platform/organization-optimus-copy";
-import {
-  OptimusCommercialHeader as PageHeader,
-  OptimusListMetrics,
-  optimusMetricIcons,
-} from "@/features/platform/optimus-commercial-ui";
+import { OptimusListMetrics, optimusMetricIcons } from "@/features/platform/optimus-commercial-ui";
 import { organizationAdminCopy } from "@/features/platform/organization-admin-copy";
 import {
   latestOrganizationSubscription,
@@ -113,7 +110,7 @@ export default async function OrganizationsPage({
 
   const ui = organizationOptimusCopy(locale);
   const next = (
-    <Link href={path + "/new"} className={buttonClass("gradient", "md")}>
+    <Link href={path + "/new"} className={buttonClass()}>
       <Plus aria-hidden="true" />
       {t("newOrganization")}
     </Link>
@@ -181,6 +178,8 @@ export default async function OrganizationsPage({
         href={path + buildQueryString(sp, { sort: key, dir, page: 1 })}
         className="inline-flex max-w-full items-center gap-1.5 rounded px-0.5 hover:text-foreground"
         aria-label={
+          title +
+          " — " +
           action +
           ": " +
           (dir === "asc" ? (locale === "ar" ? "تصاعدي" : "ascending") : locale === "ar" ? "تنازلي" : "descending")
@@ -289,8 +288,6 @@ export default async function OrganizationsPage({
   return (
     <>
       <PageHeader
-        list
-        area="organizations"
         title={tn("organizations")}
         description={copy.listIntro}
         actions={

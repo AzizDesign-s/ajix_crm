@@ -1,6 +1,5 @@
 "use client";
 
-import { Boxes, Tags } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -133,7 +132,6 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
           ) : undefined
         }
         description={initial?.id ? c.keyHelp : c.catalog}
-        icon={<Tags aria-hidden="true" />}
         footer={
           <>
             <Link
@@ -145,17 +143,13 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
             >
               {t("cancel")}
             </Link>
-            <Button variant="gradient" size="lg" type="submit" loading={pending}>
+            <Button size="md" type="submit" loading={pending}>
               {initial?.id ? t("save") : c.continue}
             </Button>
           </>
         }
       >
-        <OptimusCreateSection
-          title={initial?.id ? c.settings : c.detailsStep}
-          titleId="package-details"
-          icon={<Boxes aria-hidden="true" />}
-        >
+        <OptimusCreateSection title={initial?.id ? c.settings : c.detailsStep} titleId="package-details">
           <div className="grid gap-4 sm:grid-cols-2">
             <OptimusField label={t("name")} help={t("name")} error={errors.name} required>
               <Input
