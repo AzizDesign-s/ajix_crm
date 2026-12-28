@@ -2,16 +2,24 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { visibleWorkspaceFields } from "@/lib/workspace-list-visibility";
 const parsedRows = z.object({
   more: z.boolean(),
   rows: z.array(z.object({ id: z.uuid(), name: z.string(), age_days: z.number().int().nonnegative() })).max(50),
 });
+const ageTone = (days: number) =>
+  days >= 90
+    ? ({ tone: "red", bar: "bg-danger" } as const)
+    : days >= 30
+      ? ({ tone: "amber", bar: "bg-warning" } as const)
+      : ({ tone: "blue", bar: "bg-info" } as const);
 export default async function LeadAge({
   searchParams,
 }: {
@@ -37,6 +45,8 @@ export default async function LeadAge({
           p_page: page,
         });
   const rows = parsedRows.safeParse(response?.data);
+  // The bars compare the leads on this page with the oldest of them.
+  const longest = Math.max(1, ...(rows.success ? rows.data.rows.map((row) => row.age_days) : []));
   const url = (day: number, unassigned: boolean, nextPage = 1) =>
     "/app/leads/aging?" +
     new URLSearchParams({
@@ -86,11 +96,28 @@ export default async function LeadAge({
               ) : (
                 <ul className="divide-y divide-border">
                   {rows.data.rows.map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 py-2">
-                      <Link className="font-medium break-words hover:underline" href={`/app/leads/${row.id}`}>
+                    <li
+                      key={row.id}
+                      className="relative -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-lg px-2 py-2.5 hover:bg-surface-muted/60 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_8rem]"
+                    >
+                      <Link
+                        className="text-sm font-medium break-words after:absolute after:inset-0 after:rounded-lg hover:underline"
+                        href={`/app/leads/${row.id}`}
+                      >
                         {row.name}
                       </Link>
-                      <span className="shrink-0 text-sm text-muted">{t("age", { days: row.age_days })}</span>
+                      <span
+                        className="h-1.5 rounded-full bg-surface-muted max-sm:order-last max-sm:col-span-2"
+                        aria-hidden
+                      >
+                        <span
+                          className={cn("block h-full rounded-full", ageTone(row.age_days).bar)}
+                          style={{ width: `${Math.max(2, (row.age_days / longest) * 100)}%` }}
+                        />
+                      </span>
+                      <span className="justify-self-end">
+                        <Badge tone={ageTone(row.age_days).tone}>{t("age", { days: row.age_days })}</Badge>
+                      </span>
                     </li>
                   ))}
                 </ul>

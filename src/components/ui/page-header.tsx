@@ -46,6 +46,7 @@ export function PageHeader({
   titleLevel = 1,
   className,
   hero,
+  stack,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -57,6 +58,8 @@ export function PageHeader({
   className?: string;
   /** The greeting of a home page: midnight gradient with the falcon. Never on a working list or form. */
   hero?: boolean;
+  /** For records with long names and many actions: the title keeps the full width and the actions sit below it. */
+  stack?: boolean;
 }) {
   const Heading = titleLevel === 1 ? "h1" : "h2";
   return (
@@ -71,11 +74,12 @@ export function PageHeader({
       {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
       <div
         className={cn(
-          "flex flex-col gap-3 md:flex-row md:justify-between md:gap-6",
-          hero ? "contents" : "md:items-start",
+          "flex flex-col gap-3",
+          !stack && "md:flex-row md:justify-between md:gap-6",
+          hero ? "contents" : !stack && "md:items-start",
         )}
       >
-        <div className={cn("min-w-0 md:min-w-64 md:flex-1", hero && "flex-1 md:min-w-80")}>
+        <div className={cn("min-w-0", !stack && "md:min-w-64 md:flex-1", hero && "flex-1 md:min-w-80")}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Heading className="min-w-0 text-[1.5rem] leading-8 font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-page rtl:tracking-normal">
               {title}
@@ -89,7 +93,8 @@ export function PageHeader({
         {actions ? (
           <div
             className={cn(
-              "flex flex-wrap items-center gap-2 md:max-w-[68%] md:justify-end",
+              "flex flex-wrap items-center gap-2",
+              !stack && "md:max-w-[68%] md:justify-end",
               hero && "max-w-full min-w-0 max-md:basis-full md:shrink",
             )}
           >

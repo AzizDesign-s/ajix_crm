@@ -1,4 +1,6 @@
+import { ChevronRight, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { StatusBadge } from "@/components/ui/badge";
 import { z } from "zod";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { buttonClass } from "@/components/ui/button";
@@ -11,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 const decisions = ["pending", "approved", "changes_requested", "rejected", "withdrawn"] as const;
 const result = z.object({
@@ -115,30 +117,50 @@ export default async function Approvals({
                       </>
                     );
                     return (
-                      <li key={row.id} className="py-2">
-                        {row.can_open ? (
-                          <Link
-                            className="block font-medium break-words hover:underline"
-                            href={`/app/quotations/${row.quotation_id}?version=${row.version_id}`}
-                          >
-                            {title}
-                          </Link>
-                        ) : (
-                          <>
-                            <p className="font-medium break-words">{title}</p>
-                            <p className="text-xs text-muted">{copy("detailRestricted")}</p>
-                          </>
+                      <li
+                        key={row.id}
+                        className={cn(
+                          "relative -mx-2 flex items-center gap-3 rounded-lg px-2 py-3",
+                          row.can_open && "hover:bg-surface-muted/60",
                         )}
-                        <p className="text-xs text-muted">
-                          {statusLabel(row.decision)}
-                          {row.at ? " · " + formatDateTime(row.at, locale, ctx.organization.timezone) : ""}
-                        </p>
-                        {due ? (
-                          <p className={due.late ? "text-xs font-medium text-danger" : "text-xs text-muted"}>
-                            {timingCopy(due.late ? "overdue" : "due", {
-                              date: formatDateTime(due.at, locale, ctx.organization.timezone),
-                            })}
+                      >
+                        <span
+                          className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-muted text-muted max-sm:hidden"
+                          aria-hidden
+                        >
+                          <FileText className="size-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          {row.can_open ? (
+                            <Link
+                              className="block text-sm font-medium break-words after:absolute after:inset-0 after:rounded-lg hover:underline"
+                              href={`/app/quotations/${row.quotation_id}?version=${row.version_id}`}
+                            >
+                              {title}
+                            </Link>
+                          ) : (
+                            <>
+                              <p className="font-medium break-words">{title}</p>
+                              <p className="text-xs text-muted">{copy("detailRestricted")}</p>
+                            </>
+                          )}
+                          <p className="text-xs text-muted">
+                            {row.at ? formatDateTime(row.at, locale, ctx.organization.timezone) : ""}
                           </p>
+                          {due ? (
+                            <p className={due.late ? "text-xs font-medium text-danger" : "text-xs text-muted"}>
+                              {timingCopy(due.late ? "overdue" : "due", {
+                                date: formatDateTime(due.at, locale, ctx.organization.timezone),
+                              })}
+                            </p>
+                          ) : null}
+                        </div>
+                        <StatusBadge
+                          status={row.decision === "pending" ? "pending_approval" : row.decision}
+                          label={statusLabel(row.decision)}
+                        />
+                        {row.can_open ? (
+                          <ChevronRight className="size-4 shrink-0 text-subtle rtl:rotate-180" aria-hidden />
                         ) : null}
                       </li>
                     );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/overlay";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import type { CategoryManagementRow } from "./category-model";
 import { manageProductCategory } from "./category-action";
@@ -112,23 +113,24 @@ export function ProductCategoryManagement({ rows }: { rows: CategoryManagementRo
   return (
     <Card>
       <CardBody>
-        <details>
-          <summary className="cursor-pointer text-sm font-medium">{t("title")}</summary>
-          <p className="my-2 text-sm text-muted">{t("description")}</p>
-          {!rows ? (
-            <p role="status" className="text-sm text-muted">
-              {t("unavailable")}
-            </p>
-          ) : rows.length === 0 ? (
-            <p className="text-sm text-muted">{t("empty")}</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {rows.map((row) => (
-                <CategoryRow key={row.id + ":" + row.updated_at} row={row} />
-              ))}
-            </ul>
-          )}
-        </details>
+        <Disclosure label={t("title")} className="-m-2">
+          <div className="px-2 pb-2">
+            <p className="mb-2 text-sm text-muted">{t("description")}</p>
+            {!rows ? (
+              <p role="status" className="text-sm text-muted">
+                {t("unavailable")}
+              </p>
+            ) : rows.length === 0 ? (
+              <p className="text-sm text-muted">{t("empty")}</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {rows.map((row) => (
+                  <CategoryRow key={row.id + ":" + row.updated_at} row={row} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </Disclosure>
       </CardBody>
     </Card>
   );

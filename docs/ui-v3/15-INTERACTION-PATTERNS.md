@@ -37,3 +37,9 @@
 - **Analytics**: four figures drive one chart, with the answer written as a sentence. Month comparison and payments are under tabs.
 - **Falcon guide** (`features/guide`, `/api/guide`): tells each person about unread notices, due activities, approvals waiting and new leads today, or for platform staff open tickets, overdue invoices and new organizations. Counts are read with the person's own session, so nobody hears about records they cannot see. It asks on arrival, when the unread count changes, and once a minute while the page is visible; it dances when something new arrives. It is not a chat.
 - **Invoices**: four designs with the same figures. The choice is remembered per browser; one design for a whole organization would need a database change.
+
+## Page rollout, group 1: sales records (28 December)
+
+- **Disclosure** (`components/ui/disclosure.tsx`): occasional controls stay one press away. Used for timeline filters, competitor names, record images, categories and commercial history. A control used on most visits never goes in one.
+- `PageHeader` takes `stack` for records with long names and many actions: the title has the full width and actions sit below, main action first.
+- A work list row is one link with an icon, title, date and status. Lead age adds a bar compared with the oldest lead on the page: blue under 30 days, amber from 30, red from 90. The words always carry the number.

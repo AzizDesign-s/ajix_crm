@@ -97,7 +97,7 @@ export function QuotationActions(p: Props) {
     p.customerStatus !== "accepted";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="contents">
       {editable && p.canUpdate ? (
         <>
           {p.canEditPricing ? (

@@ -220,7 +220,6 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                 />
               </CardBody>
             </Card>
-            <WorkspaceRecordImage ctx={ctx} kind="contact" id={id} />
             <ActivitiesPanel
               activities={panels.activities}
               link={{ contact_id: id }}
@@ -270,6 +269,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                 />
               </CardBody>
             </Card>
+            <WorkspaceRecordImage ctx={ctx} kind="contact" id={id} />
             <RelatedWorkspaceRecords ctx={ctx} parent="contacts" id={id} locale={locale} contactArchived={archived} />
             <AttachmentsPanel
               workspaceId={ctx.organization.id}

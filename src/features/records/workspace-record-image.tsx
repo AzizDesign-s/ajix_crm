@@ -2,6 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { can, fieldAccess, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -80,16 +81,18 @@ export async function WorkspaceRecordImage({ ctx, kind, id }: { ctx: WorkspaceCo
               {t("unavailable")}
             </p>
           ) : (
-            <WorkspaceRecordImageForm
-              key={state.data.revision}
-              org={ctx.organization.id}
-              kind={kind}
-              id={id}
-              revision={state.data.revision}
-              current={current?.id ?? null}
-              choices={choices}
-              limited={choicesParsed.data.length > 100}
-            />
+            <Disclosure label={t("change")} className="-ms-2">
+              <WorkspaceRecordImageForm
+                key={state.data.revision}
+                org={ctx.organization.id}
+                kind={kind}
+                id={id}
+                revision={state.data.revision}
+                current={current?.id ?? null}
+                choices={choices}
+                limited={choicesParsed.data.length > 100}
+              />
+            </Disclosure>
           )
         ) : null}
       </CardBody>

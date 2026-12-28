@@ -2,6 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { CURRENCIES } from "@/config/site";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -89,48 +90,50 @@ export async function CompanyCommercialHistory({
       <CardHeader title={t("title")} description={t("period")} />
       <CardBody className="space-y-4">
         {won ? (
-          <details open className="space-y-2">
-            <summary className="cursor-pointer text-sm font-semibold">{t("wonTitle")}</summary>
-            <p className="text-xs text-muted">{t("wonNote")}</p>
-            {won.length ? (
-              <ul className="divide-y divide-border">
-                {won.map((row) => (
-                  <li key={row.month + row.currency} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
-                    <span>
-                      {month.format(new Date(row.month + "-01T00:00:00Z"))}{" "}
-                      <bdi className="text-xs text-muted">{row.currency}</bdi>
-                    </span>
-                    <span className="flex flex-wrap gap-2">
-                      <span>{t("dealCount", { count: row.count })}</span>
-                      <bdi className="font-semibold tabular-nums">
-                        {bookedAmount(row.amount, row.currency, locale === "ar" ? "ar-AE" : "en-AE")}
-                      </bdi>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-muted">{t("noWins")}</p>
-            )}
-          </details>
+          <Disclosure defaultOpen label={t("wonTitle")} className="-mx-2">
+            <div className="space-y-2 px-2">
+              <p className="text-xs text-muted">{t("wonNote")}</p>
+              {won.length ? (
+                <ul className="divide-y divide-border">
+                  {won.map((row) => (
+                    <li key={row.month + row.currency} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                      <span>
+                        {month.format(new Date(row.month + "-01T00:00:00Z"))}{" "}
+                        <bdi className="text-xs text-muted">{row.currency}</bdi>
+                      </span>
+                      <span className="flex flex-wrap gap-2">
+                        <span>{t("dealCount", { count: row.count })}</span>
+                        <bdi className="font-semibold tabular-nums">
+                          {bookedAmount(row.amount, row.currency, locale === "ar" ? "ar-AE" : "en-AE")}
+                        </bdi>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted">{t("noWins")}</p>
+              )}
+            </div>
+          </Disclosure>
         ) : null}
         {quotes ? (
-          <details className="space-y-2">
-            <summary className="cursor-pointer text-sm font-semibold">{t("quoteTitle")}</summary>
-            <p className="text-xs text-muted">{t("quoteNote")}</p>
-            {quotes.length ? (
-              <dl className="divide-y divide-border">
-                {quotes.map((row) => (
-                  <div key={row.status} className="flex justify-between gap-2 py-2 text-sm">
-                    <dt>{quote(`customer.${row.status}`)}</dt>
-                    <dd>{number.format(row.count)}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-xs text-muted">{t("noQuotes")}</p>
-            )}
-          </details>
+          <Disclosure label={t("quoteTitle")} className="-mx-2">
+            <div className="space-y-2 px-2">
+              <p className="text-xs text-muted">{t("quoteNote")}</p>
+              {quotes.length ? (
+                <dl className="divide-y divide-border">
+                  {quotes.map((row) => (
+                    <div key={row.status} className="flex justify-between gap-2 py-2 text-sm">
+                      <dt>{quote(`customer.${row.status}`)}</dt>
+                      <dd>{number.format(row.count)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="text-xs text-muted">{t("noQuotes")}</p>
+              )}
+            </div>
+          </Disclosure>
         ) : null}
       </CardBody>
     </Card>

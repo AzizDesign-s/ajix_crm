@@ -177,7 +177,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 />
               </CardBody>
             </Card>
-            <WorkspaceRecordImage ctx={ctx} kind="company" id={id} />
             <ActivitiesPanel
               activities={panels.activities}
               link={{ company_id: id }}
@@ -219,6 +218,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 />
               </CardBody>
             </Card>
+            <WorkspaceRecordImage ctx={ctx} kind="company" id={id} />
             <RelatedWorkspaceRecords ctx={ctx} parent="companies" id={id} locale={locale} companyArchived={archived} />
             <AttachmentsPanel
               workspaceId={ctx.organization.id}

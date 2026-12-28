@@ -5,7 +5,7 @@ import { formatCustomFieldValue } from "@/lib/validation/custom-fields";
 import { WorkspaceSafeDirectory } from "@/features/crm/workspace-safe-directory";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
 import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
-import { FilePlus2 } from "lucide-react";
+import { Banknote, CalendarClock, FilePlus2, Gauge, Hourglass } from "lucide-react";
 import { closedStages } from "@/features/deals/stage-access-read";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -58,6 +58,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
   const companyArchive = await getTranslations("companyArchive");
   const tn = await getTranslations("nav");
   const tq = await getTranslations("quotations");
+  const tr = await getTranslations("relatedWorkspaceRecords");
   const supabase = await createClient();
   const { data: deal } = await supabase
     .from("deals")
@@ -139,6 +140,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
   return (
     <OptimusCommercialScreen>
       <PageHeader
+        stack
         breadcrumbs={[{ label: tn("deals"), href: "/app/deals" }, { label: deal.name }]}
         title={deal.name}
         description={[company?.name, pipeline?.name].filter(Boolean).join(" · ") || undefined}
@@ -181,12 +183,19 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
         canEdit={canEdit}
       />
       <RecordSectionLinks show={["overview", "activities", "timeline", "details", "attachments"]} />
-      <div id="record-overview" className="mb-4 grid scroll-mt-20 gap-4 sm:grid-cols-3">
+      <div id="record-overview" className="mb-4 grid scroll-mt-20 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {visible("value") ? (
-          <StatCard label={tc("value")} value={formatCurrency(deal.value, deal.currency, locale)} />
+          <StatCard
+            color="money"
+            icon={<Banknote />}
+            label={tc("value")}
+            value={formatCurrency(deal.value, deal.currency, locale)}
+          />
         ) : null}
         {visible("probability") ? (
           <StatCard
+            color="progress"
+            icon={<Gauge />}
             label={t("probability")}
             value={`${probability}%`}
             hint={
@@ -196,9 +205,20 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
             }
           />
         ) : null}
-        <StatCard label={t("expectedClose")} value={formatDate(deal.expected_close_date, locale)} />
+        <StatCard
+          color="time"
+          icon={<CalendarClock />}
+          label={t("expectedClose")}
+          value={formatDate(deal.expected_close_date, locale)}
+        />
         {age !== null ? (
-          <StatCard label={t("ageDays")} value={new Intl.NumberFormat(locale).format(age)} hint={t("ageHint")} />
+          <StatCard
+            color="time"
+            icon={<Hourglass />}
+            label={t("ageDays")}
+            value={new Intl.NumberFormat(locale).format(age)}
+            hint={t("ageHint")}
+          />
         ) : null}
       </div>
       <Card className="mb-4">
@@ -328,7 +348,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
               <CardHeader title={tn("quotations")} />
               <ul className="divide-y divide-border">
                 {(quotes.data ?? []).length === 0 ? (
-                  <li className="px-5 py-6 text-center text-sm text-muted">—</li>
+                  <li className="px-5 py-4 text-sm text-muted">{tr("empty")}</li>
                 ) : null}
                 {(
                   (quotes.data ?? []) as unknown as {

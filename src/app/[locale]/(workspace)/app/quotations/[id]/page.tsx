@@ -22,6 +22,8 @@ import { QuotationVersionComparison } from "@/features/quotations/version-compar
 import { offerManualQuotationExpiry } from "@/features/quotations/expiry-model";
 import { quotationInternalNote, quotationVersionPublicColumns } from "@/features/quotations/internal-note-model";
 import { QuotationActions } from "@/features/quotations/detail-actions";
+import { RecordSectionLinks } from "@/components/shared/record-section-links";
+import { RecordSummary } from "@/features/records/record-summary";
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
 import { Link } from "@/i18n/navigation";
@@ -136,6 +138,7 @@ export default async function QuotationDetailPage({
   return (
     <>
       <PageHeader
+        stack
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: q.quote_number }]}
         title={`${q.quote_number} · ${q.title}`}
         meta={
@@ -153,7 +156,6 @@ export default async function QuotationDetailPage({
         }
         actions={
           <>
-            <WorkspaceRecordFavorite kind="quotation" id={id} />
             {viewingCurrent ? (
               <QuotationActions
                 id={id}
@@ -182,9 +184,23 @@ export default async function QuotationDetailPage({
                 emailConfigured={integrations.email && integrations.serviceRole}
               />
             ) : undefined}
+            <WorkspaceRecordFavorite kind="quotation" id={id} />
           </>
         }
       />
+      <RecordSummary
+        id={id}
+        name={company?.name ?? contact?.full_name ?? q.quote_number}
+        owner={q.owner_id ? (names.get(q.owner_id) ?? "—") : null}
+        canEdit={false}
+        items={[
+          { label: t("grandTotal"), value: money(version.total) },
+          { label: t("lineItems"), value: (items ?? []).length },
+          { label: t("issueDate"), value: formatDate(version.issue_date, locale) },
+          { label: t("validUntil"), value: formatDate(version.valid_until, locale) },
+        ]}
+      />
+      <RecordSectionLinks show={["overview", "activities", "timeline", "details", "attachments"]} />
       {version?.is_locked ? (
         <Alert tone="success" className="mb-4">
           <Lock className="me-1 inline size-3.5" />
@@ -251,9 +267,9 @@ export default async function QuotationDetailPage({
       ) : null}
       <OptimusCommercialDetail>
         <div className="min-w-0 space-y-4">
-          <Card>
+          <Card id="record-overview" className="scroll-mt-20">
             <CardHeader title={t("lineItems")} />
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label={t("lineItems")} tabIndex={0}>
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-surface-muted/60 text-xs text-muted">
                   <tr>
@@ -281,8 +297,14 @@ export default async function QuotationDetailPage({
                   {(items ?? []).map((i) => (
                     <tr key={i.id}>
                       <td className="px-4 py-2.5">
-                        <p className="font-medium">{i.name}</p>
-                        {i.description ? <p className="text-xs text-muted">{i.description}</p> : null}
+                        <p className="font-medium">
+                          <bdi>{i.name}</bdi>
+                        </p>
+                        {i.description ? (
+                          <p className="text-xs text-muted">
+                            <bdi>{i.description}</bdi>
+                          </p>
+                        ) : null}
                       </td>
                       <td className="tabular px-3 py-2.5 text-end">
                         {Number(i.quantity)} {i.unit}
@@ -358,7 +380,7 @@ export default async function QuotationDetailPage({
           </NotesCard>
         </div>
         <aside className="min-w-0 space-y-4">
-          <Card>
+          <Card id="record-details" className="scroll-mt-20">
             <CardHeader title={tc("details")} />
             <CardBody>
               <DescriptionList

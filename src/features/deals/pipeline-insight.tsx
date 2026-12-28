@@ -66,7 +66,7 @@ export async function PipelineInsight({
                 href: `/app/deals/board?pipeline=${pipeline}&days=${value}`,
               }))}
             />
-            <div className="relative overflow-x-auto">
+            <div className="relative overflow-x-auto" role="region" aria-label={t("title")} tabIndex={0}>
               <table className="w-full min-w-md text-sm">
                 <caption className="sr-only">{t("conversion")}</caption>
                 <thead>

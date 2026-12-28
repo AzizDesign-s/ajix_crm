@@ -17,7 +17,7 @@ import { mayReadProductCost } from "@/features/products/workspace-product-cost-p
 import { WorkspaceProductCost } from "@/features/products/workspace-product-cost";
 import { productFormSections } from "@/features/products/form";
 import { requirePermission } from "@/lib/auth/workspace";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/page-header";
 import { RecordSummary } from "@/features/records/record-summary";
 import { recordMetaItems } from "@/features/records/record-meta";
@@ -127,6 +127,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       </div>
       <aside className="min-w-0 space-y-4 xl:pt-16">
         <Card>
+          <CardHeader title={tc("details")} />
           <CardBody>
             <DescriptionList
               columns={1}

@@ -109,7 +109,7 @@ export async function RelatedWorkspaceRecords({
               }
             />
             {rows.length === 0 ? (
-              <EmptyState title={t("empty")} />
+              <EmptyState compact className="px-5 py-4" title={t("empty")} />
             ) : (
               <ul className="divide-y divide-border">
                 {rows.slice(0, 5).map((r) => (

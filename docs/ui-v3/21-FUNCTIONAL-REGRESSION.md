@@ -64,3 +64,12 @@ These tests live in the local test copy, not in the repository. Role access uses
 - Several journeys failed when four or five ran together and passed when repeated with fewer beside them. They share accounts, and some lock or sign out an account another is using.
 - Test lookups were updated where the page changed on purpose: figure labels, eight appearance choices, sidebar width in the profile.
 - Not repeated: database tests (no database change), the page sweep, most phone journeys.
+
+## Page rollout, group 1: sales records (28 December)
+
+Deal, contact, company, quotation, product, product list, approvals and lead age.
+
+- Unit tests: 1,037 of 1,037. Desktop journeys deals, quotations, directory, products, records, leads and company passed. Quotations, records and leads failed when other suites ran beside them; quotations passed 27 of 27 alone. The records test was updated because timeline filters now open first.
+- Accessibility rules found three faults that existed before: pale stage percentages, and two scrolling tables a keyboard could not reach. After the fixes, 65 of 65 checks had no findings, on 13 sales pages in light, dark, Arabic and phone width.
+- Arabic pages no longer scramble English item names that begin with a number.
+- Not repeated: other journeys, phone journeys, database tests (no database change), page sweep.

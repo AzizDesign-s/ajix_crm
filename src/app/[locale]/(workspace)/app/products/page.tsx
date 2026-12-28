@@ -147,12 +147,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </>
         }
       >
-        {mayCreateProductCategory(ctx) ? (
-          <>
-            <ProductCategoryForm />
-            <ProductCategoryManagement rows={managed.success ? managed.data : null} />
-          </>
-        ) : null}
         <Card>
           <WorkspaceDirectoryTable
             columnScope={recordColumnScope("products", ctx.organization.id, ctx.userId)}
@@ -203,6 +197,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             emptyBody={t("emptyBody")}
           />
         </Card>
+        {mayCreateProductCategory(ctx) ? (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+            <ProductCategoryForm />
+            <ProductCategoryManagement rows={managed.success ? managed.data : null} />
+          </div>
+        ) : null}
       </WorkspaceDirectoryFrame>
     </>
   );

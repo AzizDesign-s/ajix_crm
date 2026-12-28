@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { EmptyState } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
 import { DateInput, Input } from "@/components/ui/input";
@@ -95,59 +96,61 @@ export function TimelineView({
     onFilterChange({ ...filter, [key]: value });
   return (
     <section className="space-y-4" aria-label={t("timeline")}>
-      <div className="space-y-3 rounded-lg border border-border p-3">
-        <p className="text-xs text-muted">{tf("loadedOnly", { limit: TIMELINE_LOADED_LIMIT, timezone })}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label={tf("type")}>
-            <Select
-              value={filter.kind}
-              options={[
-                { value: "all", label: tf("all") },
-                ...timelineKinds.map((kind) => ({ value: kind, label: tf(`kind.${kind}`) })),
-              ]}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === "all" || timelineKinds.some((k) => k === value))
-                  update("kind", value as TimelineFilter["kind"]);
-              }}
-            />
-          </FormField>
-          <FormField label={tf("keyword")}>
-            <Input
-              type="search"
-              value={filter.keyword}
-              placeholder={tf("keywordHint")}
-              maxLength={120}
-              onChange={(e) => update("keyword", e.target.value)}
-            />
-          </FormField>
-          <FormField label={t("from")}>
-            <DateInput value={filter.from} onChange={(e) => update("from", e.target.value)} />
-          </FormField>
-          <FormField label={t("to")}>
-            <DateInput value={filter.to} onChange={(e) => update("to", e.target.value)} />
-          </FormField>
+      <Disclosure label={tf("open")} defaultOpen={active}>
+        <div className="space-y-3 rounded-lg border border-border p-3">
+          <p className="text-xs text-muted">{tf("loadedOnly", { limit: TIMELINE_LOADED_LIMIT, timezone })}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label={tf("type")}>
+              <Select
+                value={filter.kind}
+                options={[
+                  { value: "all", label: tf("all") },
+                  ...timelineKinds.map((kind) => ({ value: kind, label: tf(`kind.${kind}`) })),
+                ]}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "all" || timelineKinds.some((k) => k === value))
+                    update("kind", value as TimelineFilter["kind"]);
+                }}
+              />
+            </FormField>
+            <FormField label={tf("keyword")}>
+              <Input
+                type="search"
+                value={filter.keyword}
+                placeholder={tf("keywordHint")}
+                maxLength={120}
+                onChange={(e) => update("keyword", e.target.value)}
+              />
+            </FormField>
+            <FormField label={t("from")}>
+              <DateInput value={filter.from} onChange={(e) => update("from", e.target.value)} />
+            </FormField>
+            <FormField label={t("to")}>
+              <DateInput value={filter.to} onChange={(e) => update("to", e.target.value)} />
+            </FormField>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted" aria-live="polite" aria-atomic="true">
+              {result.ok ? tf("showing", { shown: result.rows.length, loaded: rows.length }) : tf("filterInvalid")}
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              type="button"
+              onClick={() => onFilterChange(emptyTimelineFilter)}
+              disabled={!active}
+            >
+              {tf("reset")}
+            </Button>
+          </div>
+          {!result.ok ? (
+            <p role="alert" className="text-sm text-danger">
+              {tf(result.reason)}
+            </p>
+          ) : null}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted" aria-live="polite" aria-atomic="true">
-            {result.ok ? tf("showing", { shown: result.rows.length, loaded: rows.length }) : tf("filterInvalid")}
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            type="button"
-            onClick={() => onFilterChange(emptyTimelineFilter)}
-            disabled={!active}
-          >
-            {tf("reset")}
-          </Button>
-        </div>
-        {!result.ok ? (
-          <p role="alert" className="text-sm text-danger">
-            {tf(result.reason)}
-          </p>
-        ) : null}
-      </div>
+      </Disclosure>
       {result.ok && result.rows.length === 0 ? (
         <EmptyState title={active ? tf("noMatches") : tf("noLoaded")} icon={<History />} />
       ) : null}

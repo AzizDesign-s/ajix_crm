@@ -52,7 +52,8 @@ export async function RecordSummary({
   items = [],
   canEdit,
 }: {
-  table: QuickEditTable;
+  /** Left out for records that have no quick edit. */
+  table?: QuickEditTable;
   id: string;
   name: string;
   /** Undefined when the reader may not see the owner. */
@@ -62,7 +63,7 @@ export async function RecordSummary({
 }) {
   const t = await getTranslations("recordSummary");
   return (
-    <Card className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+    <Card data-record-strip="" className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={name} size="lg" />
         <div className="min-w-0">
@@ -82,7 +83,7 @@ export async function RecordSummary({
           ),
         )}
       </dl>
-      {canEdit ? <RecordQuickEditButton table={table} id={id} /> : null}
+      {canEdit && table ? <RecordQuickEditButton table={table} id={id} /> : null}
     </Card>
   );
 }

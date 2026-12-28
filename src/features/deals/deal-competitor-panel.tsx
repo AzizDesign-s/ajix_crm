@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { can, fieldAccess, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { dealCompetitorProjection } from "./deal-competitor-model";
@@ -38,13 +39,15 @@ export async function DealCompetitorPanel({ ctx, id }: { ctx: WorkspaceContext; 
               <p className="text-sm text-muted">{t("none")}</p>
             )}
             {parsed.data.editable ? (
-              <DealCompetitorForm
-                key={parsed.data.revision}
-                org={ctx.organization.id}
-                id={id}
-                revision={parsed.data.revision}
-                names={parsed.data.names}
-              />
+              <Disclosure label={t("edit")} className="-ms-2">
+                <DealCompetitorForm
+                  key={parsed.data.revision}
+                  org={ctx.organization.id}
+                  id={id}
+                  revision={parsed.data.revision}
+                  names={parsed.data.names}
+                />
+              </Disclosure>
             ) : null}
           </>
         )}

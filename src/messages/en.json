@@ -2313,7 +2313,8 @@
       "requirements": "Requirements not met",
       "other": "Other"
     },
-    "kanbanHint": "Drag a card to another stage, or use the move menu on the card for keyboard access."
+    "kanbanHint": "Drag a card to another stage, or use the move menu on the card for keyboard access.",
+    "noProducts": "No products on this deal yet."
   },
   "pipelines": {
     "expectedCloseDateEntry": "Expected close date is checked when a deal enters this stage, including creation and reopening. Existing deals are unchanged.",
@@ -2754,7 +2755,8 @@
       "phone": "Phone",
       "whatsapp": "WhatsApp",
       "none": "None"
-    }
+    },
+    "open": "Filter timeline"
   },
   "recordNotes": {
     "searchLoaded": "Search loaded notes",
@@ -4740,7 +4742,8 @@
     "unchanged": "No changes to save.",
     "invalid": "Enter up to 10 unique valid names.",
     "conflict": "Competitors changed. Refresh the page and try again.",
-    "unavailable": "Competitor details are unavailable."
+    "unavailable": "Competitor details are unavailable.",
+    "edit": "Edit competitors"
   },
   "recordImage": {
     "photo": "Contact photo",
@@ -4754,7 +4757,8 @@
     "invalid": "Choose a supported image registered to this record.",
     "conflict": "Image selection changed. Refresh and try again.",
     "unavailable": "Image selection is unavailable.",
-    "imageUnavailable": "The selected private image could not be loaded."
+    "imageUnavailable": "The selected private image could not be loaded.",
+    "change": "Change image"
   },
   "recordPreview": {
     "title": "Record preview",

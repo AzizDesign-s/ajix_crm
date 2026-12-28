@@ -6,7 +6,11 @@ export type RecordSection = "overview" | "activities" | "timeline" | "details" |
 export async function RecordSectionLinks({ show }: { show: readonly RecordSection[] }) {
   const t = await getTranslations("recordSections");
   return (
-    <nav aria-label={t("label")} className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
+    <nav
+      data-record-strip=""
+      aria-label={t("label")}
+      className="mb-4 flex gap-1 overflow-x-auto border-b border-border"
+    >
       {show.map((section) => (
         <a
           key={section}

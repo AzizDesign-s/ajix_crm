@@ -155,7 +155,7 @@ export function DealStageControl({
                 )}
               >
                 <span className="block truncate font-medium">{s.name}</span>
-                <span className="opacity-80">{s.probability}%</span>
+                <span>{s.probability}%</span>
               </button>
             </li>
           );
@@ -304,7 +304,7 @@ export function DealProducts({
         </form>
       ) : null}
       <ul className="divide-y divide-border">
-        {lines.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted">—</li> : null}
+        {lines.length === 0 ? <li className="px-5 py-4 text-sm text-muted">{td("noProducts")}</li> : null}
         {lines.map((l) => (
           <li key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
             <span dir="auto" className="min-w-0 flex-1 truncate rtl:text-right">
