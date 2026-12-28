@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
-import { CopyCheck } from "lucide-react";
+import { ArrowLeftRight, CopyCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -76,7 +76,7 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
         </Link>{" "}
         <Badge>{kind}</Badge>
         {p.archived_at ? <Badge>{archive("archived")}</Badge> : null}
-        <p className="truncate text-xs text-muted" dir="ltr">
+        <p className="truncate text-xs text-muted rtl:text-right" dir="ltr">
           {[p.email, p.phone].filter(Boolean).join(" · ")}
         </p>
       </div>
@@ -108,25 +108,32 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ loc
                 score: number | null;
                 created_at: string;
               }) => (
-                <li
-                  key={c.id}
-                  className="grid grid-cols-1 gap-3 px-5 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center"
-                >
-                  <div>
-                    <p className="mb-1 text-13 font-semibold text-muted">{t("record")}</p>
-                    {person(leadMap.get(c.record_id), `/app/leads/${c.record_id}`, tn("leads"))}
+                <li key={c.id} className="space-y-3 px-4 py-4 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2 text-13 text-muted">
+                    {c.score !== null ? (
+                      <Badge tone={c.score >= 90 ? "red" : "amber"}>
+                        {t("score")} {c.score}%
+                      </Badge>
+                    ) : null}
+                    {c.reasons.length ? (
+                      <span>
+                        {t("reasons")}: {c.reasons.map((r) => (r === "email" ? tc("email") : tc("phone"))).join(", ")}
+                      </span>
+                    ) : null}
+                    <span className="ms-auto">{formatRelative(c.created_at, locale)}</span>
                   </div>
-                  <div>
-                    <p className="mb-1 text-13 font-semibold text-muted">
-                      {t("match")} · {formatRelative(c.created_at, locale)}
-                      {c.score !== null ? ` · ${t("score")} ${c.score}%` : ""}
-                      {c.reasons.length
-                        ? ` · ${t("reasons")}: ${c.reasons.map((r) => (r === "email" ? tc("email") : tc("phone"))).join(", ")}`
-                        : ""}
-                    </p>
-                    {c.match_type === "lead"
-                      ? person(leadMap.get(c.match_id), `/app/leads/${c.match_id}`, tn("leads"))
-                      : person(contactMap.get(c.match_id), `/app/contacts/${c.match_id}`, tn("contacts"))}
+                  <div className="grid grid-cols-1 items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-3">
+                    <div className="min-w-0 rounded-lg border border-border p-3">
+                      <p className="mb-1 text-xs font-medium text-muted">{t("record")}</p>
+                      {person(leadMap.get(c.record_id), `/app/leads/${c.record_id}`, tn("leads"))}
+                    </div>
+                    <ArrowLeftRight className="m-auto size-4 text-subtle max-md:rotate-90" aria-hidden />
+                    <div className="min-w-0 rounded-lg border border-border p-3">
+                      <p className="mb-1 text-xs font-medium text-muted">{t("match")}</p>
+                      {c.match_type === "lead"
+                        ? person(leadMap.get(c.match_id), `/app/leads/${c.match_id}`, tn("leads"))
+                        : person(contactMap.get(c.match_id), `/app/contacts/${c.match_id}`, tn("contacts"))}
+                    </div>
                   </div>
                   <DuplicateActions candidateId={c.id} canMerge={c.match_type === "lead"} disabled={!canUpdate} />
                 </li>

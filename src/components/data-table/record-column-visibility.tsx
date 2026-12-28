@@ -181,7 +181,7 @@ export function RecordColumnVisibility({
       trigger={
         <Button variant="outline" size="sm">
           <Columns3 aria-hidden />
-          {label}
+          <span className="max-md:sr-only">{label}</span>
         </Button>
       }
     >

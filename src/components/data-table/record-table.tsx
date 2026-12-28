@@ -203,7 +203,10 @@ function renderCell(
       return <span className="tabular text-muted">{formatDateTime(value as string, locale, tz)}</span>;
     case "relative":
       return (
-        <span className="text-muted" title={value ? formatDateTime(value as string, locale, tz) : undefined}>
+        <span
+          className="whitespace-nowrap text-muted"
+          title={value ? formatDateTime(value as string, locale, tz) : undefined}
+        >
           <RelativeTime value={value as string} locale={locale} />
         </span>
       );
@@ -221,7 +224,12 @@ function renderCell(
     case "mono":
       return <span className="font-mono text-xs">{empty ? "—" : String(value)}</span>;
     default:
-      return empty ? <span className="text-muted">—</span> : String(value);
+      // In Arabic, a phone number would otherwise show its plus sign at the wrong end.
+      return empty ? (
+        <span className="text-muted">—</span>
+      ) : (
+        <bdi dir={/^[+\d][\d\s()-]+$/.test(String(value)) ? "ltr" : undefined}>{String(value)}</bdi>
+      );
   }
 }
 
@@ -717,7 +725,7 @@ export function RecordTable({
         {allowCards || columnScope ? (
           <div
             className={cn(
-              "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 pb-3",
+              "flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-4 pb-3 md:gap-x-3",
               !toolbar && "pt-3",
             )}
           >
@@ -725,11 +733,11 @@ export function RecordTable({
               <SegmentedGroup label={viewCopy("title")}>
                 <Segment active={!cardView && !timeline} onClick={() => switchCardView(false)}>
                   <List aria-hidden />
-                  {viewCopy("list")}
+                  <span className="max-md:sr-only">{viewCopy("list")}</span>
                 </Segment>
                 <Segment active={cardView} onClick={() => switchCardView(true)}>
                   <LayoutGrid aria-hidden />
-                  {viewCopy("cards")}
+                  <span className="max-md:sr-only">{viewCopy("cards")}</span>
                 </Segment>
                 {dates[0] ? (
                   <Segment
@@ -737,7 +745,7 @@ export function RecordTable({
                     onClick={() => openTimeline(dates.find(({ key }) => key === sort)?.key ?? dates[0]!.key)}
                   >
                     <Milestone aria-hidden />
-                    {viewCopy("timeline")}
+                    <span className="max-md:sr-only">{viewCopy("timeline")}</span>
                   </Segment>
                 ) : null}
               </SegmentedGroup>
@@ -795,7 +803,7 @@ export function RecordTable({
               <>
                 {groupable.length ? (
                   <label className="flex min-w-0 items-center gap-2 text-13 text-muted" title={groupCopy("help")}>
-                    {groupCopy("label")}
+                    <span className="max-md:sr-only">{groupCopy("label")}</span>
                     <FilterSelect
                       value={grouping ?? ""}
                       onChange={(event) => {
@@ -1187,7 +1195,13 @@ export function RecordTable({
                             .map((c) => (
                               <div key={c.key} className="min-w-0">
                                 <dt className="text-subtle">{c.label}</dt>
-                                <dd className={wrapText ? "[overflow-wrap:anywhere]" : "truncate"}>
+                                <dd
+                                  className={
+                                    wrapText
+                                      ? "[overflow-wrap:anywhere]"
+                                      : "truncate [&>bdi]:block [&>bdi]:truncate rtl:[&>bdi]:text-right"
+                                  }
+                                >
                                   {renderCell(c, row, formatLocale, timezone, wrapText)}
                                 </dd>
                               </div>

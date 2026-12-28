@@ -6,3 +6,9 @@
 - Both message files hold 5,973 keys and are compared by `scripts/check-i18n.mjs`.
 
 **Known:** text typed by people, such as the announcement and role names, stays in the language it was written in. About 450 messages that come from the database are still English; that work is on hold.
+
+## Numbers inside Arabic (28 December)
+
+- Phone numbers in lists are isolated left to right. Before, "+971…" showed its plus sign at the wrong end.
+- Example dates in messages are isolated too. Before, "2026-03-31" read as "31-03-2026", the wrong format for an import file.
+- Long emails on phone cards now lose their end, not their beginning.

@@ -27,7 +27,7 @@ const projection = z.object({
 export async function DeletedDirectoryLink({ entity }: { entity: "contacts" | "companies" }) {
   const t = await getTranslations("directoryRestore");
   return (
-    <Link href={`/app/${entity}?view=deleted`} className={buttonClass("outline", "sm")}>
+    <Link href={`/app/${entity}?view=deleted`} className={buttonClass("ghost", undefined, "max-sm:order-last")}>
       {t("open")}
     </Link>
   );

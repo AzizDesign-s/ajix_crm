@@ -2,7 +2,7 @@ import { PipelineHistory } from "@/features/deals/pipeline-history";
 import { PipelineInsight } from "@/features/deals/pipeline-insight";
 import { insightPeriod } from "@/features/deals/pipeline-insight-model";
 import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
-import { List, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { closedStages } from "@/features/deals/stage-access-read";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
@@ -93,10 +93,6 @@ export default async function DealBoardPage({
         description={t("kanbanHint")}
         actions={
           <>
-            <Link href="/app/deals" className={buttonClass("outline")}>
-              <List />
-              {t("title")}
-            </Link>
             {canWrite(ctx, "deals.create") ? (
               <Link href={`/app/deals/new?pipeline=${pipeline.id}`} className={buttonClass("primary")}>
                 <Plus />

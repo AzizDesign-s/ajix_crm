@@ -92,23 +92,21 @@ export function PriceListForm({
                 }}
                 pattern={`[0-9]{1,12}([.][0-9]{1,${priceListPrecision(currency)}})?`}
               />
-              {previousPrice ? (
-                <span className="block text-xs text-muted">
-                  {t("currentPrice", { currency: currency ?? "", price: previousPrice })}
-                </span>
-              ) : null}
             </label>
           </>
         ) : null}
         {intent === "archive" ? (
-          <label className="flex gap-2 text-sm">
+          <label className="flex min-h-10 items-center gap-2 text-sm">
             <input name="confirm" type="checkbox" value="yes" required /> {t("archiveConfirm")}
           </label>
         ) : null}
-        <Button type="submit" variant={intent === "archive" ? "outline" : "primary"}>
+        <Button type="submit" variant={intent === "archive" || intent === "rename" ? "outline" : "primary"}>
           {t(intent)}
         </Button>
       </fieldset>
+      {previousPrice ? (
+        <p className="text-xs text-muted">{t("currentPrice", { currency: currency ?? "", price: previousPrice })}</p>
+      ) : null}
       {result !== undefined ? (
         <p role="status" className="text-sm text-muted">
           {t(result ? "saved" : "failed")}

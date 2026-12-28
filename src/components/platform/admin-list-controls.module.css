@@ -61,9 +61,10 @@
 }
 @media (max-width: 40rem) {
   .search {
-    flex-basis: 100%;
+    flex: 1 1 10rem;
+    min-width: 0;
     max-width: none;
-    width: 100%;
+    width: auto;
   }
   .trailing {
     margin-inline-start: 0;

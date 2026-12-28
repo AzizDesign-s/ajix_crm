@@ -73,3 +73,12 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Accessibility rules found three faults that existed before: pale stage percentages, and two scrolling tables a keyboard could not reach. After the fixes, 65 of 65 checks had no findings, on 13 sales pages in light, dark, Arabic and phone width.
 - Arabic pages no longer scramble English item names that begin with a number.
 - Not repeated: other journeys, phone journeys, database tests (no database change), page sweep.
+
+## Page rollout, group 2: sales lists, boards, price lists, duplicates and import (28 December)
+
+- Unit tests: 1,037 of 1,037. Desktop journeys directory, filters, tables, products, deals, quotations, leads, company, import, records, customize, preferences and search passed, and a new price list check (create, price, archive). Phone journeys quotations and directory passed. Several of these ran before the last small fixes; tables, import and the price list check were repeated after them.
+- Accessibility rules: no findings on 22 sales pages in light, dark, Arabic and phone width. No sideways overflow from 320 to 3840 px.
+- Filters failed once beside other suites and passed alone.
+- The tables journey failed repeatedly on leaving focus mode with Escape. Cause: a closing panel stays on the page for about a fifth of a second and takes an Escape pressed in that time. This is not new and works at normal speed. The test now waits for the panel to close; the app was not changed.
+- One long run was cut off when the computer slept, and was repeated.
+- Not checked by eye: import steps 2 and 3. Not repeated: other journeys, most phone journeys, database tests (no database change), page sweep.

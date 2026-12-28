@@ -1,6 +1,5 @@
 import { readRecordRules, recordRulesToolbar, toSearchParams } from "@/lib/record-rules-server";
 import { RecordRulesFilter } from "@/components/data-table/record-rules-filter";
-import { priceListAccess } from "@/features/products/price-list-model";
 import { mayCreateProductCategory } from "@/features/products/category-model";
 import { ProductCategoryManagement } from "@/features/products/category-management";
 import { categoryManagementRows } from "@/features/products/category-model";
@@ -39,7 +38,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     return <WorkspaceSafeDirectory ctx={ctx} entity="products" page={projectionPage} layout={layout} />;
   }
   const t = await getTranslations("products");
-  const priceLists = await getTranslations("workspacePriceLists");
   const tc = await getTranslations("common");
   const list = parseListParams(await searchParams, {
     sortable: ["name", "unit_price", "created_at", "sku"].filter(
@@ -127,11 +125,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             <DeletedRecordsLink table="products" />
-            {priceListAccess(ctx).view ? (
-              <Link href="/app/products/price-lists" className={buttonClass("outline")}>
-                {priceLists("title")}
-              </Link>
-            ) : null}
             {canWrite(ctx, "products.import") ? (
               <Link href="/app/products/import" className={buttonClass("outline")}>
                 <Upload />

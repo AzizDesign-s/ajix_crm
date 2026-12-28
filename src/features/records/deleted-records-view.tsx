@@ -15,7 +15,7 @@ import { deletedRecords, type RestorableTable } from "./deleted-records-model";
 export async function DeletedRecordsLink({ table }: { table: RestorableTable }) {
   const t = await getTranslations("directoryRestore");
   return (
-    <Link href={`/app/${table}?view=deleted`} className={buttonClass("outline")}>
+    <Link href={`/app/${table}?view=deleted`} className={buttonClass("ghost", undefined, "max-sm:order-last")}>
       {t("open")}
     </Link>
   );

@@ -1,10 +1,9 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
-import { List, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { KanbanColumn } from "@/components/kanban/kanban-board";
-import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
 import { WorkspaceBoardFallback } from "@/features/crm/workspace-board-fallback";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
@@ -84,10 +83,6 @@ export default async function LeadBoardPage({
         description={t("kanbanHint")}
         actions={
           <>
-            <Link href="/app/leads" className={buttonClass("outline")}>
-              <List />
-              {t("list")}
-            </Link>
             {canWrite(ctx, "leads.create") ? (
               <Link href="/app/leads/new" className={optimusCreateButtonClass()}>
                 <Plus />

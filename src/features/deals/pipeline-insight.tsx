@@ -1,5 +1,6 @@
+import { Banknote, Gauge } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/page-header";
 import { localizedName } from "@/features/crm/lookups";
@@ -24,6 +25,7 @@ export async function PipelineInsight({
     await createClient()
   ).rpc("workspace_pipeline_insight", { p_org: org, p_pipeline: pipeline, p_days: days });
   const data = pipelineInsight.safeParse(result.error ? null : result.data);
+  const most = Math.max(1, ...(data.success ? data.data.stages.map((stage) => stage.entered) : []));
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const share = (part: number, entered: number) => {
     const rate = conversionRate(part, entered);
@@ -39,24 +41,28 @@ export async function PipelineInsight({
           <>
             <p className="text-sm">{t("open", { count: data.data.open_count })}</p>
             {data.data.totals ? (
-              <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
                 {data.data.totals.flatMap((row) => [
-                  <div key={row.currency + "-total"}>
-                    <dt className="text-xs text-muted">{t("total", { currency: row.currency })}</dt>
-                    <dd className="tabular text-lg font-semibold">{formatCurrency(row.total, row.currency, locale)}</dd>
-                  </div>,
+                  <StatCard
+                    key={row.currency + "-total"}
+                    color="money"
+                    icon={<Banknote />}
+                    label={t("total", { currency: row.currency })}
+                    value={formatCurrency(row.total, row.currency, locale)}
+                  />,
                   ...(row.weighted === null
                     ? []
                     : [
-                        <div key={row.currency + "-weighted"}>
-                          <dt className="text-xs text-muted">{t("weighted", { currency: row.currency })}</dt>
-                          <dd className="tabular text-lg font-semibold">
-                            {formatCurrency(row.weighted, row.currency, locale)}
-                          </dd>
-                        </div>,
+                        <StatCard
+                          key={row.currency + "-weighted"}
+                          color="progress"
+                          icon={<Gauge />}
+                          label={t("weighted", { currency: row.currency })}
+                          value={formatCurrency(row.weighted, row.currency, locale)}
+                        />,
                       ]),
                 ])}
-              </dl>
+              </div>
             ) : null}
             <LinkTabs
               active={String(days)}
@@ -84,7 +90,20 @@ export async function PipelineInsight({
                       <th scope="row" className="py-2 pe-3 text-start font-medium">
                         {localizedName(stage, locale)}
                       </th>
-                      <td className="tabular py-2 pe-3">{formatNumber(stage.entered, locale)}</td>
+                      <td className="tabular py-2 pe-3">
+                        <span className="flex items-center gap-3">
+                          <span className="min-w-6">{formatNumber(stage.entered, locale)}</span>
+                          <span
+                            className="h-1.5 w-full max-w-40 rounded-full bg-surface-muted max-sm:hidden"
+                            aria-hidden
+                          >
+                            <span
+                              className="block h-full rounded-full bg-info"
+                              style={{ width: `${(stage.entered / most) * 100}%` }}
+                            />
+                          </span>
+                        </span>
+                      </td>
                       <td className="tabular py-2 pe-3">{share(stage.advanced, stage.entered)}</td>
                       <td className="tabular py-2 pe-3">{share(stage.won, stage.entered)}</td>
                     </tr>

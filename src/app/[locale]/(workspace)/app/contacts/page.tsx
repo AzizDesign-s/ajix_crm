@@ -113,7 +113,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         title={t("title")}
         actions={
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="contents">
               <ContactArchiveLink ctx={ctx} />
               <DeletedDirectoryLink entity="contacts" />
             </div>

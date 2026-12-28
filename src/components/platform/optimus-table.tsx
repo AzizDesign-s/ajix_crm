@@ -32,6 +32,7 @@ import { minRecordWidth } from "@/components/data-table/record-column-widths-mod
 import { recordCardView, recordLayoutQuery } from "@/components/data-table/record-layout-model";
 import { tableSortLabel, tableSortState } from "@/components/data-table/sort-accessibility";
 import { Button } from "@/components/ui/button";
+import { Segment, SegmentedGroup } from "@/components/ui/segmented";
 import { DropdownMenu, Popover } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
@@ -195,9 +196,12 @@ export function OptimusTable({
           adjustable && isAction(column.key) && column === tableColumns.at(-1) && styles.stickyActions,
         );
   const query = new URLSearchParams(useSearchParams().toString());
-  const cards = recordCardView(allowCards, query);
+  // A wide table is hard to read on a phone, so cards come first there until the reader picks the list.
+  const cards = recordCardView(allowCards, query) || (allowCards && mobile && !query.has("layout"));
   const openLayout = (next: boolean) => {
-    const search = recordLayoutQuery(query, next);
+    const target = new URLSearchParams(recordLayoutQuery(query, next));
+    if (!next && mobile) target.set("layout", "list");
+    const search = target.toString();
     router.push(window.location.pathname + (search ? "?" + search : ""));
   };
   const {
@@ -328,26 +332,23 @@ export function OptimusTable({
     <section className={styles.directory}>
       <div className={styles.toolbar}>
         {allowCards ? (
-          <div className="flex gap-1" role="group" aria-label={rtl ? "تخطيط السجلات" : "Record layout"}>
+          <SegmentedGroup label={rtl ? "تخطيط السجلات" : "Record layout"} className="shrink-0 max-sm:me-auto">
             {([false, true] as const).map((option) => {
               const label = option ? (rtl ? "عرض البطاقات" : "Card view") : rtl ? "عرض القائمة" : "List view";
               return (
-                <Button
+                <Segment
                   key={label}
-                  type="button"
-                  size="icon"
-                  variant={cards === option ? "primary" : "outline"}
-                  className={styles.tools}
-                  aria-pressed={cards === option}
+                  active={cards === option}
+                  className="h-9"
                   aria-label={label}
                   title={label}
                   onClick={() => openLayout(option)}
                 >
                   {option ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
-                </Button>
+                </Segment>
               );
             })}
-          </div>
+          </SegmentedGroup>
         ) : null}
         {toolbar ? <div className={styles.toolbarContent}>{toolbar}</div> : <div className={styles.toolbarContent} />}
         <DropdownMenu

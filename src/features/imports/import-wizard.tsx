@@ -141,8 +141,8 @@ export function ImportWizard({
             >
               {i + 1}
             </span>
-            <span className={step === i + 1 ? "font-medium" : "text-muted"}>{label}</span>
-            {i < steps.length - 1 ? <span className="mx-1 h-px w-8 bg-border" aria-hidden /> : null}
+            <span className={step === i + 1 ? "font-medium" : "text-muted max-sm:sr-only"}>{label}</span>
+            {i < steps.length - 1 ? <span className="h-px w-6 bg-border sm:mx-1 sm:w-8" aria-hidden /> : null}
           </li>
         ))}
       </ol>

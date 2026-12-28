@@ -461,3 +461,7 @@ Floating layout, gradients and motion are in the shared parts. No feature status
 ### Interface redesign, third round (28 December, branch `ui-update`)
 
 Added: a guide that passes on each person's own notices and waiting work, a choice of four invoice designs, and figures that open their chart. No ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.
+
+### Interface redesign, page rollout groups 1 and 2 (28 December, branch `ui-update`)
+
+Layout only: 31 of 134 pages reviewed, 102 pending. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.

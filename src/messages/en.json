@@ -1442,7 +1442,8 @@
     "empty": "No price lists yet.",
     "archived": "Archived",
     "noEntries": "No explicit prices in this list.",
-    "noProducts": "No active products or services match the list currency."
+    "noProducts": "No active products or services match the list currency.",
+    "manage": "Rename or archive"
   },
   "workspaceSavedReports": {
     "title": "My saved reports",

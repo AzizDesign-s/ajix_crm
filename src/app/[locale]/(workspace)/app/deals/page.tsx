@@ -7,7 +7,7 @@ import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-mode
 import { ErrorState } from "@/components/ui/feedback";
 import { optimusCreateButtonClass } from "@/components/platform/optimus-create-form";
 import { OptimusCommercialScreen } from "@/features/platform/optimus-commercial-ui";
-import { KanbanSquare, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { canUseImport } from "@/features/imports/safety";
 import { DeletedRecordsLink, DeletedRecordsView } from "@/features/records/deleted-records-view";
 import { getTranslations } from "next-intl/server";
@@ -237,10 +237,6 @@ export default async function DealsPage({
         actions={
           <>
             <DeletedRecordsLink table="deals" />
-            <Link href="/app/deals/board" className={buttonClass("outline")}>
-              <KanbanSquare />
-              {t("board")}
-            </Link>
             {canUseImport(ctx, "deal", true) ? (
               <Link href="/app/deals/import" className={buttonClass("outline")}>
                 <Upload />

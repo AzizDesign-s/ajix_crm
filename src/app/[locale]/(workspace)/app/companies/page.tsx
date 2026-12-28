@@ -150,7 +150,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         title={t("title")}
         actions={
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="contents">
               <DirectoryArchiveLink ctx={ctx} directory="companies" />
               <DeletedDirectoryLink entity="companies" />
             </div>

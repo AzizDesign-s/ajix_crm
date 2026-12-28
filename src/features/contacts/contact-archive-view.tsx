@@ -60,7 +60,10 @@ export async function DirectoryArchiveLink({ ctx, directory }: { ctx: WorkspaceC
     return null;
   const t = await getTranslations(archiveDirectoryLocale(directory));
   return (
-    <Link href={"/app/" + directory + "?view=archived"} className={buttonClass("outline", "sm")}>
+    <Link
+      href={"/app/" + directory + "?view=archived"}
+      className={buttonClass("ghost", undefined, "max-sm:order-last")}
+    >
       {t("open")}
     </Link>
   );

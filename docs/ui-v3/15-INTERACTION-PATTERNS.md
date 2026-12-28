@@ -43,3 +43,12 @@
 - **Disclosure** (`components/ui/disclosure.tsx`): occasional controls stay one press away. Used for timeline filters, competitor names, record images, categories and commercial history. A control used on most visits never goes in one.
 - `PageHeader` takes `stack` for records with long names and many actions: the title has the full width and actions sit below, main action first.
 - A work list row is one link with an icon, title, date and status. Lead age adds a bar compared with the oldest lead on the page: blue under 30 days, amber from 30, red from 90. The words always carry the number.
+
+## Page rollout, group 2: sales lists, boards, price lists, duplicates and import (28 December)
+
+- **One list toolbar.** Contacts, companies and products now use the same toolbar as leads and deals. First row: search, three filters, more filters, saved view, export. Quick filters and conditions are under "More filters".
+- **Phones**: three rows of controls instead of up to six. View, grouping and column controls show icons there; their names stay for screen readers. Quotations open as cards on a phone until the reader picks the list.
+- **Header actions**: the main action is gold, import is outlined, archived and deleted records are plain text and come last on phones. Buttons that only repeated a tab directly above were removed; the tab goes to the same page.
+- **Duplicate review**: both records side by side, with confidence, matched fields and age above them.
+- **Price lists**: lists first, the create form beside them, rename and archive under one disclosure.
+- **Pipeline**: open and weighted value are figure cards, and stages have bars.

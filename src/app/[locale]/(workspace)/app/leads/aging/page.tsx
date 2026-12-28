@@ -55,15 +55,7 @@ export default async function LeadAge({
       ...(nextPage === 1 ? {} : { page: String(nextPage) }),
     });
   return (
-    <OptimusCreateFrame
-      title={t("title")}
-      description={t("description")}
-      actions={
-        <Link href="/app/leads" className={buttonClass("outline", "sm")}>
-          {t("back")}
-        </Link>
-      }
-    >
+    <OptimusCreateFrame title={t("title")} description={t("description")}>
       <div className="flex flex-wrap gap-2" aria-label={t("filters")}>
         {[7, 14, 30].map((n) => (
           <Link
