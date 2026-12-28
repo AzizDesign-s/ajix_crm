@@ -93,3 +93,11 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - One round of runs was thrown away because a typing error in a test file stopped the build.
 - The new check left a few synthetic files and checklist items in the local test copy.
 - Not repeated: other journeys, database tests (no database change), page sweep.
+
+## Page rollout, group 4: reports, performance and team (28 December)
+
+- Unit tests: 1,041 of 1,041 (4 new). Desktop journeys reports, targets, team, personal, branches and click passed. Phone journeys reports, targets and team passed.
+- Order: the desktop reports, targets and team runs and the phone targets and team runs came before the last chart correction (Arabic axis labels only). Phone reports, personal, branches, click and the accessibility check came after it.
+- Accessibility rules: three findings, all tables that scroll sideways on phones and could not be reached by keyboard. Fixed; the repeat found nothing on these pages, a managed employee's page, the team leader page and the dashboard.
+- Tests changed, not the app: report steps open the new side panel, the phone step opens the report list first, and performance steps read the new cards. Expected values are the same. A step for the Export menu was added.
+- Not repeated: other journeys, database tests (no database change), page sweep.

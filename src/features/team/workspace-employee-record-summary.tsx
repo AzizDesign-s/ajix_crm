@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { buttonClass } from "@/components/ui/button";
+import { Figures } from "@/components/ui/figures";
 import { formatNumber } from "@/lib/utils";
 import {
   employeeRecordSummary,
@@ -25,7 +25,7 @@ export async function WorkspaceEmployeeRecordSummary({
   const result = employeeRecordSummary.safeParse(raw);
   if (!result.success)
     return (
-      <Card className="lg:col-span-2">
+      <Card>
         <CardHeader title={t("assignedTitle")} />
         <CardBody>
           <p role="status" className="text-sm text-muted">
@@ -42,7 +42,7 @@ export async function WorkspaceEmployeeRecordSummary({
   ).filter(([, value]) => value !== null);
   if (!assigned.length && !performance.length)
     return (
-      <Card className="lg:col-span-2">
+      <Card>
         <CardHeader title={t("assignedTitle")} />
         <CardBody>
           <p className="text-sm text-muted">{t("summaryNoAccess")}</p>
@@ -50,13 +50,13 @@ export async function WorkspaceEmployeeRecordSummary({
       </Card>
     );
   return (
-    <div className="space-y-4 lg:col-span-2">
+    <div className="space-y-4">
       {assigned.length ? (
         <Card>
           <CardHeader title={t("assignedTitle")} description={t("assignedDescription")} />
           <CardBody>
-            <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {assigned.map((kind) => {
+            <Figures
+              items={assigned.map((kind) => {
                 const href = employeeAssignedHref(
                   kind,
                   ctx.userId,
@@ -64,21 +64,17 @@ export async function WorkspaceEmployeeRecordSummary({
                   scopeOf(ctx, kind + ".read"),
                   employee,
                 );
-                return (
-                  <div key={kind} className="rounded-md border border-border p-3">
-                    <dt className="text-xs text-muted">{n(kind)}</dt>
-                    <dd className="tabular mt-1 text-xl font-semibold">
-                      {formatNumber(result.data.assigned[kind]!, locale)}
-                    </dd>
-                    {href ? (
-                      <Link href={href} className={buttonClass("ghost", "sm")}>
-                        {t("viewRecords")}
-                      </Link>
-                    ) : null}
-                  </div>
-                );
+                return {
+                  label: n(kind),
+                  value: formatNumber(result.data.assigned[kind]!, locale),
+                  note: href ? (
+                    <Link href={href} className="inline-block py-1 text-primary hover:underline">
+                      {t("viewRecords")}
+                    </Link>
+                  ) : undefined,
+                };
               })}
-            </dl>
+            />
           </CardBody>
         </Card>
       ) : null}
@@ -86,14 +82,9 @@ export async function WorkspaceEmployeeRecordSummary({
         <Card>
           <CardHeader title={t("performanceTitle")} description={t("performanceDescription")} />
           <CardBody>
-            <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {performance.map(([key, value]) => (
-                <div key={key} className="rounded-md border border-border p-3">
-                  <dt className="text-xs text-muted">{t(key)}</dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">{formatNumber(value!, locale)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Figures
+              items={performance.map(([key, value]) => ({ label: t(key), value: formatNumber(value!, locale) }))}
+            />
           </CardBody>
         </Card>
       ) : null}

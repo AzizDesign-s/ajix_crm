@@ -1,15 +1,13 @@
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  builderCopy,
-  builderPath,
-  canShowQuotationApprovalBuilder,
-  canShowDirectoryBuilder,
-} from "@/features/reports/workspace-custom-report-builder-model";
 import { TeamSalesTargetPanel } from "@/features/reports/team-sales-target-panel";
-import { canSeeWorkspaceForecast } from "@/features/reports/currency-forecast-model";
+import { ReportFigures } from "@/features/reports/report-figures";
+import { reportGroups } from "@/features/reports/report-figures-model";
+import { ReportNav } from "@/features/reports/report-nav";
+import { ReportTools } from "@/features/reports/report-tools";
+import { savedReportHref } from "@/features/reports/workspace-saved-report-model";
 import { FiscalSalesTargetPanel } from "@/features/reports/fiscal-sales-target-panel";
 import { MonthlySalesTargetPanel } from "@/features/reports/monthly-sales-target-panel";
-import { Download } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, FileText, GitCompareArrows } from "lucide-react";
 import { reportValueNames } from "@/features/reports/report-value-names";
 import {
   leadSourceFieldsVisible,
@@ -20,13 +18,18 @@ import {
 import { getTranslations } from "next-intl/server";
 import { BarChartView, DonutChartView } from "@/components/charts";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
-import { buttonClass } from "@/components/ui/button";
-import { Card, CardBody, ChartCard } from "@/components/ui/card";
+import { Button, buttonClass } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/overlay";
+import { Card, ChartCard } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { getLeadSources, getLeadStatuses, getAllPipelines, localizedName, memberOptions } from "@/features/crm/lookups";
 import { ReportFilters } from "@/features/reports/components";
 import { WORKSPACE_REPORTS as REPORTS } from "@/features/reports/workspace-saved-report-model";
-import { reportHasDateRange, workspaceReportRange } from "@/features/reports/workspace-report-range-model";
+import {
+  reportHasDateRange,
+  savedCustomReportHref,
+  workspaceReportRange,
+} from "@/features/reports/workspace-report-range-model";
 import { WorkspaceReportDatePicker } from "@/features/reports/workspace-report-date-picker";
 import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
 import { ReportComparisonCard } from "@/features/reports/report-comparison-card";
@@ -76,8 +79,6 @@ export default async function ReportsPage({
   const tc = await getTranslations("common");
   const tx = await getTranslations("reportExtras");
   const td = await getTranslations("metricDefinitions");
-  const forecast = await getTranslations("workspaceForecast");
-  const timing = await getTranslations("pipelineStageTiming");
   const sp = await searchParams;
   const report = (REPORTS.find((r) => r === first(sp.report)) ?? "leads_by_status") as ReportKey;
   const period = workspaceReportRange(sp, report);
@@ -147,6 +148,25 @@ export default async function ReportsPage({
     .sort((a, b) => Number(b === "label") - Number(a === "label"));
   const columns = [...described, ...numeric];
   const chartKey = numeric.find((c) => CURRENCY_COLUMNS.has(c)) ?? numeric[0];
+  const largest = chartKey ? Math.max(0, ...rows.map((row) => Number(row[chartKey] ?? 0))) : 0;
+  const allowedKinds = REPORTS.filter((r) => reportFieldsAllowed(ctx, r));
+  const savedLinks = (savedReports.data ?? []).flatMap(
+    (view: {
+      id: string;
+      name: string;
+      report_kind: string;
+      range_days: number | null;
+      range_start?: string | null;
+      range_end?: string | null;
+    }) => {
+      const href =
+        allowedKinds.some((kind) => kind === view.report_kind) &&
+        (view.range_days === null
+          ? savedCustomReportHref(view.report_kind, view.range_start, view.range_end)
+          : savedReportHref(view.report_kind, view.range_days));
+      return href ? [{ key: view.id, label: view.name, href }] : [];
+    },
+  );
   const valueName = await reportValueNames(report, orgId, locale);
   const rowName = (r: (typeof rows)[number]) =>
     (keys.includes("label") ? ["label"] : described)
@@ -203,16 +223,79 @@ export default async function ReportsPage({
         description={t("subtitle")}
         actions={
           <>
-            {can(ctx, "leads.read") ||
-            can(ctx, "activities.read") ||
-            can(ctx, "deals.read") ||
-            canShowQuotationApprovalBuilder(ctx) ||
-            canShowDirectoryBuilder(ctx, "contacts") ||
-            canShowDirectoryBuilder(ctx, "companies") ? (
-              <Link href={builderPath} className={buttonClass("outline", "sm")}>
-                {builderCopy(locale).title}
-              </Link>
+            <ReportTools key={report + (period?.from.slice(0, 10) ?? "")}>
+              <WorkspaceSavedReports
+                report={report}
+                days={period?.kind === "rolling" ? period.days : null}
+                customDates={period?.kind === "custom" ? { from: period.startDate, to: period.endDate } : undefined}
+                customAvailable={savedReports.custom}
+                views={savedReports.data ?? []}
+                available={!savedReports.error}
+                availableKinds={allowedKinds}
+              />
+              <WorkspaceSharedReports
+                org={orgId}
+                availableKinds={allowedKinds}
+                current={
+                  !allowed || !period
+                    ? undefined
+                    : period.kind === "custom"
+                      ? { report, from: period.startDate, to: period.endDate }
+                      : { report, days: period.days }
+                }
+              />
+              <WorkspaceReportReminders
+                report={report}
+                days={allowed && period?.kind === "rolling" ? period.days : null}
+                reminders={reminders.error ? null : reminders.data}
+                availableKinds={allowedKinds}
+              />
+            </ReportTools>
+            {allowed && period && can(ctx, "reports.export") ? (
+              <DropdownMenu
+                trigger={
+                  <Button type="button" size="sm" variant="outline">
+                    <Download aria-hidden />
+                    {tx("export")}
+                    <ChevronDown aria-hidden />
+                  </Button>
+                }
+                items={(["csv", "xlsx", "pdf"] as const).map((format) => ({
+                  label: format === "csv" ? t("exportCsv") : tx(format),
+                  icon: format === "pdf" ? <FileText /> : <FileSpreadsheet />,
+                  href: `/api/reports/${report}${buildQueryString(sp, { format, lang: locale })}`,
+                }))}
+              />
             ) : null}
+          </>
+        }
+      />
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+        <ReportNav
+          label={t("title")}
+          choose={tx("choose", { report: t(report) })}
+          current={report}
+          groups={[
+            ...Object.entries(reportGroups).map(([key, kinds]) => ({
+              key,
+              title: tx(`group.${key as keyof typeof reportGroups}`),
+              items: allowedKinds
+                .filter((r) => (kinds as readonly string[]).includes(r))
+                .map((r) => ({
+                  key: r,
+                  label: t(r),
+                  href: `/app/reports${buildQueryString(sp, { report: r, owner: reportFieldsAllowed(ctx, r, true) ? (first(sp.owner) ?? null) : null, source: sourceVisible && reportUsesLeadSourceFilter(r) ? (first(sp.source) ?? null) : null, ...(!reportHasDateRange(r) ? { range: null, from: null, to: null } : {}) })}`,
+                })),
+            })),
+            {
+              key: "saved",
+              title: savedLinks.length ? tx("saved") : undefined,
+              items: savedLinks,
+            },
+          ]}
+        />
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
             {dateScoped ? (
               <>
                 <DateRangeFilter />
@@ -224,125 +307,36 @@ export default async function ReportsPage({
                 />
               </>
             ) : null}
+            <ReportFilters
+              showPipeline={reportUsesPipelineFilter(report)}
+              owners={showOwner ? owners : []}
+              showOwner={showOwner}
+              pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))}
+              showSource={showSource}
+              sources={(showSource ? sources : []).map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
+            />
             {dateScoped && allowed && period ? (
               <Link
                 href={"/app/reports" + buildQueryString(sp, { compare: comparing ? null : "previous" })}
-                className={buttonClass(comparing ? "primary" : "outline", "sm")}
+                className={buttonClass(comparing ? "secondary" : "ghost", "sm")}
               >
+                <GitCompareArrows aria-hidden />
                 {tx(comparing ? "stopComparing" : "compare")}
               </Link>
             ) : null}
-            <Link href="/app/reports/goals" className={buttonClass("outline", "sm")}>
-              {tx("goals")}
-            </Link>
-            {can(ctx, "deals.read") ? (
-              <Link href="/app/reports/aging" className={buttonClass("outline", "sm")}>
-                {timing("title")}
-              </Link>
-            ) : null}
-            {canSeeWorkspaceForecast(ctx) ? (
-              <Link href="/app/reports/forecast" className={buttonClass("outline", "sm")}>
-                {forecast("title")}
-              </Link>
-            ) : null}
-            {allowed && period && can(ctx, "reports.export") ? (
-              <>
-                {(["csv", "xlsx", "pdf"] as const).map((format) => (
-                  <a
-                    key={format}
-                    href={`/api/reports/${report}${buildQueryString(sp, { format, lang: locale })}`}
-                    className={buttonClass("outline", "sm")}
-                  >
-                    <Download />
-                    {format === "csv" ? t("exportCsv") : tx(format)}
-                  </a>
-                ))}
-              </>
-            ) : null}
-          </>
-        }
-      />
-      {period?.kind === "custom" ? (
-        <p className="mb-3 text-sm text-muted">
-          {ar ? "الفترة المحددة بالتوقيت العالمي:" : "Selected reporting dates (UTC):"}{" "}
-          <bdi>
-            {period.startDate} – {period.endDate}
-          </bdi>
-        </p>
-      ) : !dateScoped && period ? (
-        <p className="mb-3 text-sm text-muted">
-          {ar ? "هذه لقطة حالية لا تخضع لنطاق زمني." : "This is a current snapshot, not filtered by date."}
-        </p>
-      ) : null}
-      {allowed && period && report === "sales_performance" ? (
-        <>
-          <MonthlySalesTargetPanel orgId={orgId} locale={locale} />
-          <FiscalSalesTargetPanel orgId={orgId} locale={locale} />
-          <TeamSalesTargetPanel org={orgId} locale={locale} />
-          <TeamSalesTargetPanel org={orgId} locale={locale} kind="department" />
-          <TeamSalesTargetPanel org={orgId} locale={locale} kind="branch" />
-        </>
-      ) : null}
-      <Card className="mb-4 min-w-0">
-        <CardBody className="space-y-3">
-          <WorkspaceSavedReports
-            report={report}
-            days={period?.kind === "rolling" ? period.days : null}
-            customDates={period?.kind === "custom" ? { from: period.startDate, to: period.endDate } : undefined}
-            customAvailable={savedReports.custom}
-            views={savedReports.data ?? []}
-            available={!savedReports.error}
-            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
-          />
-          <WorkspaceSharedReports
-            org={orgId}
-            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
-            current={
-              !allowed || !period
-                ? undefined
-                : period.kind === "custom"
-                  ? { report, from: period.startDate, to: period.endDate }
-                  : { report, days: period.days }
-            }
-          />
-          <WorkspaceReportReminders
-            report={report}
-            days={allowed && period?.kind === "rolling" ? period.days : null}
-            reminders={reminders.error ? null : reminders.data}
-            availableKinds={REPORTS.filter((r) => reportFieldsAllowed(ctx, r))}
-          />
-          <ReportFilters
-            showPipeline={reportUsesPipelineFilter(report)}
-            owners={showOwner ? owners : []}
-            showOwner={showOwner}
-            pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))}
-            showSource={showSource}
-            sources={(showSource ? sources : []).map((s) => ({ value: s.id, label: localizedName(s, locale) }))}
-          />
-        </CardBody>
-      </Card>
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-        <nav
-          aria-label={t("title")}
-          className="flex min-w-0 flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-2 xl:flex-col xl:self-start"
-        >
-          {REPORTS.filter((r) => reportFieldsAllowed(ctx, r)).map((r) => (
-            <Link
-              key={r}
-              href={`/app/reports${buildQueryString(sp, { report: r, owner: reportFieldsAllowed(ctx, r, true) ? (first(sp.owner) ?? null) : null, source: sourceVisible && reportUsesLeadSourceFilter(r) ? (first(sp.source) ?? null) : null, ...(!reportHasDateRange(r) ? { range: null, from: null, to: null } : {}) })}`}
-              aria-current={r === report ? "page" : undefined}
-              className={cn(
-                "min-h-10 rounded-md px-3 py-2 text-sm break-words",
-                r === report
-                  ? "bg-primary-soft font-medium text-primary-soft-foreground"
-                  : "text-muted hover:bg-surface-muted hover:text-foreground",
-              )}
-            >
-              {t(r)}
-            </Link>
-          ))}
-        </nav>
-        <div className="min-w-0 space-y-4">
+          </div>
+          {period?.kind === "custom" ? (
+            <p className="text-sm text-muted">
+              {ar ? "الفترة المحددة بالتوقيت العالمي:" : "Selected reporting dates (UTC):"}{" "}
+              <bdi>
+                {period.startDate} – {period.endDate}
+              </bdi>
+            </p>
+          ) : !dateScoped && period ? (
+            <p className="text-sm text-muted">
+              {ar ? "هذه لقطة حالية لا تخضع لنطاق زمني." : "This is a current snapshot, not filtered by date."}
+            </p>
+          ) : null}
           {allowed ? (
             <p className="text-sm text-muted">
               {td(`reports.${report}`)}{" "}
@@ -389,6 +383,18 @@ export default async function ReportsPage({
             </Card>
           ) : (
             <>
+              <ReportFigures
+                report={report}
+                rows={rows}
+                numeric={numeric}
+                monthly={MONTHLY.has(report)}
+                name={rowName}
+                label={columnLabel}
+                show={fmt}
+                isMoney={(column) => CURRENCY_COLUMNS.has(column)}
+                currency={ctx.organization.currency}
+                locale={locale}
+              />
               {earlier && chartKey ? (
                 <ReportComparisonCard
                   comparison={comparison}
@@ -452,13 +458,24 @@ export default async function ReportsPage({
                           {columns.map((c) => (
                             <td key={c} className={cn("px-4 py-2", numeric.includes(c) && "tabular text-end")}>
                               {fmt(c, r[c])}
+                              {c === chartKey && largest > 0 ? (
+                                <span
+                                  aria-hidden
+                                  className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-sunken"
+                                >
+                                  <span
+                                    className="block h-full rounded-full bg-action"
+                                    style={{ width: Math.max(0, (Number(r[c] ?? 0) / largest) * 100) + "%" }}
+                                  />
+                                </span>
+                              ) : null}
                             </td>
                           ))}
                           {rowComparison && chartKey ? (
                             <td className="tabular px-4 py-2 text-end">{fmt(chartKey, rowComparison.rows[i])}</td>
                           ) : null}
                           {links.some(Boolean) ? (
-                            <td className="px-4 py-2 text-end">
+                            <td className="px-4 py-2 text-end whitespace-nowrap">
                               {links[i] ? (
                                 <Link href={links[i]} className="text-primary hover:underline">
                                   {tx("openRecords")}
@@ -479,6 +496,15 @@ export default async function ReportsPage({
               </Card>
             </>
           )}
+          {allowed && period && report === "sales_performance" ? (
+            <>
+              <MonthlySalesTargetPanel orgId={orgId} locale={locale} />
+              <FiscalSalesTargetPanel orgId={orgId} locale={locale} />
+              <TeamSalesTargetPanel org={orgId} locale={locale} />
+              <TeamSalesTargetPanel org={orgId} locale={locale} kind="department" />
+              <TeamSalesTargetPanel org={orgId} locale={locale} kind="branch" />
+            </>
+          ) : null}
         </div>
       </div>
     </>

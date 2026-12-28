@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { FormField } from "@/components/ui/form-field";
@@ -24,12 +25,19 @@ export function WorkspaceTeamLeadershipForm({ id, data }: { id: string; data: Le
   const eligible = options.some((o) => o.value === choice);
   return (
     <div className="space-y-4">
-      <dl>
-        <dt className="text-xs text-muted">{t("current")}</dt>
-        <dd className="mt-1 text-sm font-medium">
-          <bdi>{data.current ? (data.leader_name ?? t("unavailableName")) : t("none")}</bdi>
-        </dd>
-      </dl>
+      <div className="flex min-w-0 items-center gap-3 rounded-xl bg-surface-muted p-4">
+        {data.current ? (
+          <span aria-hidden>
+            <Avatar name={data.leader_name} size="lg" />
+          </span>
+        ) : null}
+        <dl className="min-w-0">
+          <dt className="text-xs text-muted">{t("current")}</dt>
+          <dd className="mt-0.5 text-base font-semibold break-words">
+            <bdi>{data.current ? (data.leader_name ?? t("unavailableName")) : t("none")}</bdi>
+          </dd>
+        </dl>
+      </div>
       {!options.length ? (
         <p className="text-sm text-muted">{t("noCandidates")}</p>
       ) : (

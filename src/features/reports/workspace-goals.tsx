@@ -1,5 +1,8 @@
 import { getTranslations } from "next-intl/server";
+import { Target } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback";
+import { Meter } from "@/components/ui/figures";
 import { getAllPipelines } from "@/features/crm/lookups";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -43,12 +46,12 @@ export async function WorkspaceGoals({
         <CardHeader title={t(mineOnly ? "mine" : "title")} description={t("counting")} />
         <CardBody>
           {rows.length ? (
-            <ul className="divide-y divide-border">
+            <ul className="grid gap-3 md:grid-cols-2">
               {rows.map((row) => {
                 const who = row.name ?? ctx.organization.name;
                 const percent = row.percentage === null ? null : Number(row.percentage);
                 return (
-                  <li key={row.id} className="space-y-2 py-3">
+                  <li key={row.id} className="min-w-0 space-y-2 rounded-xl border border-border p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-medium">
@@ -75,12 +78,7 @@ export async function WorkspaceGoals({
                           })}
                     </p>
                     {percent !== null ? (
-                      <progress
-                        className="h-2 w-full"
-                        max={100}
-                        value={Math.min(percent, 100)}
-                        aria-label={`${t(`metric.${row.metric}`)} · ${who}`}
-                      />
+                      <Meter label={`${t(`metric.${row.metric}`)} · ${who}`} percent={percent} />
                     ) : (
                       <p className="text-xs text-muted">{t("restricted")}</p>
                     )}
@@ -89,7 +87,7 @@ export async function WorkspaceGoals({
               })}
             </ul>
           ) : (
-            <p className="text-sm text-muted">{t("empty")}</p>
+            <EmptyState title={t("empty")} icon={<Target />} />
           )}
         </CardBody>
       </Card>
@@ -157,7 +155,16 @@ export async function WorkspaceTargetAllocation({ org, locale }: { org: string; 
                 <th scope="row" className="py-2 text-start font-normal">
                   {t(`levels.${level.key}`)}
                 </th>
-                <td className="tabular py-2 text-end">{level.value === null ? t("notSet") : money(level.value)}</td>
+                <td className="tabular py-2 text-end">
+                  {level.value === null ? t("notSet") : money(level.value)}
+                  {level.value !== null && Number(d.organization ?? 0) > 0 ? (
+                    <Meter
+                      className="ms-auto mt-1 h-1 max-w-40"
+                      label={t(`levels.${level.key}`)}
+                      percent={(Number(level.value) / Number(d.organization)) * 100}
+                    />
+                  ) : null}
+                </td>
                 <td className="tabular py-2 text-end">{level.rest ?? "—"}</td>
               </tr>
             ))}

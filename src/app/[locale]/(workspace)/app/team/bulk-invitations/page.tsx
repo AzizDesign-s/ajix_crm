@@ -1,10 +1,8 @@
-import { PageHeader } from "@/components/ui/page-header";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { workspaceInviteShortcut } from "@/features/team/workspace-invite-shortcut-model";
 import { getTranslations } from "next-intl/server";
-import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { WorkspaceBulkInvitationForm } from "@/features/team/workspace-bulk-invitation-form";
-import { Link } from "@/i18n/navigation";
 import { go } from "@/lib/auth/redirect";
 import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -37,16 +35,7 @@ export default async function WorkspaceBulkInvitationPage() {
     .map((r) => ({ value: r.id, label: r.name }));
   const teamOptions = (teams.data ?? []).map((team) => ({ value: team.id, label: team.name }));
   return (
-    <>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Link href="/app/team" className={buttonClass("outline", "sm")}>
-            {t("back")}
-          </Link>
-        }
-      />
+    <OptimusCreateFrame title={t("title")} description={t("description")} buddy={roleOptions.length > 0}>
       {roles.error || teams.error ? (
         <ErrorState title={t("previewError")} />
       ) : !roleOptions.length || (lockedTeam && !teamOptions.length) ? (
@@ -54,6 +43,6 @@ export default async function WorkspaceBulkInvitationPage() {
       ) : (
         <WorkspaceBulkInvitationForm roles={roleOptions} teams={teamOptions} lockedTeam={lockedTeam} />
       )}
-    </>
+    </OptimusCreateFrame>
   );
 }

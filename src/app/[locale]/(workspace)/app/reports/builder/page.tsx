@@ -8,12 +8,14 @@ import {
 } from "@/features/reports/workspace-builder-definitions-model";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { ReportNav } from "@/features/reports/report-nav";
+import { FormField } from "@/components/ui/form-field";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChartView } from "@/components/charts";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { Input } from "@/components/ui/input";
-import { PageHeader, LinkTabs } from "@/components/ui/page-header";
+import { DateInput } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   builderCopy,
   builderChartRows,
@@ -30,9 +32,9 @@ import {
   customReportDefinition,
   datasets,
   parseCustomReportRows,
+  suggestedBuilderDates,
   type Dataset,
 } from "@/features/reports/workspace-custom-report-builder-model";
-import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import type { SearchParams } from "@/lib/list-params";
 import { can } from "@/lib/permissions";
@@ -52,6 +54,7 @@ export default async function CustomReportBuilder({
   const ctx = await requirePermission("reports.read");
   const { locale } = await params;
   const c = builderCopy(locale);
+  const tx = await getTranslations("reportExtras");
   const activityLabels = await getTranslations("activities.types");
   const label = (original: string) => {
     if (dataset === "deals" && (original === "open" || original === "won" || original === "lost"))
@@ -118,164 +121,174 @@ export default async function CustomReportBuilder({
       ? parseCustomReportRows(outcome.data, definition.run.metrics, dataset)
       : null;
   const selected = definition.run?.metrics;
+  const suggested = suggestedBuilderDates();
   return (
     <>
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        actions={
-          <Link href="/app/reports" className={buttonClass("outline", "sm")}>
-            {c.back}
-          </Link>
-        }
-      />
+      <PageHeader title={c.title} description={c.description} />
       {hasSaved && !availableSaved ? <ErrorState title={builderDefinitionCopy(locale).missing} /> : null}
-      <LinkTabs
-        active={dataset}
-        className="mb-4"
-        tabs={available.map((key) => ({ key, label: c.datasets[key], href: builderPath + "?dataset=" + key }))}
-      />
-      <Card className="mb-4">
-        <CardHeader
-          title={c.datasets[dataset]}
-          description={
-            dataset === "activities"
-              ? c.hint
-              : dataset === "deals"
-                ? c.dealsHint
-                : dataset === "quotation_approvals"
-                  ? c.quotationApprovalHint
-                  : dataset === "contacts_directory" || dataset === "companies_directory"
-                    ? c.directoryHint
-                    : groupedDatasets.some((key) => key === dataset)
-                      ? c.groupedHint
-                      : undefined
-          }
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+        <ReportNav
+          label={c.title}
+          choose={tx("choose", { report: c.datasets[dataset] })}
+          current={dataset}
+          groups={[
+            {
+              key: "datasets",
+              items: available.map((key) => ({ key, label: c.datasets[key], href: builderPath + "?dataset=" + key })),
+            },
+          ]}
         />
-        <CardBody>
-          <form method="get" className="space-y-4">
-            <input type="hidden" name="dataset" value={dataset} />
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">{c.dates}</legend>
-              <div className="flex flex-wrap gap-3">
-                <label className="space-y-1 text-sm">
-                  <span>{c.from}</span>
-                  <Input type="date" name="from" required defaultValue={definition.run?.start} />
-                </label>
-                <label className="space-y-1 text-sm">
-                  <span>{c.to}</span>
-                  <Input type="date" name="to" required defaultValue={definition.run?.end} />
-                </label>
-              </div>
-            </fieldset>
-            <fieldset className="flex flex-wrap gap-3">
-              <legend className="mb-1 text-sm font-medium">{c.measures}</legend>
-              {datasets[dataset].map((metric, index) => (
-                <label key={metric} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="metric"
-                    value={metric}
-                    defaultChecked={selected?.includes(metric) ?? index === 0}
-                  />
-                  {builderMetricCaption(c, dataset, metric)}
-                </label>
-              ))}
-            </fieldset>
-            <Button type="submit">{c.run}</Button>
-          </form>
-        </CardBody>
-      </Card>
-      {definition.attempted && !definition.run ? <ErrorState title={c.invalid} /> : null}
-      {outcome && !result ? <ErrorState title={outcome.error?.code === "42501" ? c.noAccess : c.failed} /> : null}
-      {result && definition.run ? (
-        <Card>
-          <CardHeader
-            title={c.results}
-            description={
-              <bdi>
-                {definition.run.start} · {definition.run.end} UTC
-              </bdi>
-            }
-          />
-          <CardBody>
-            {result.truncated ? <p className="mb-3 text-sm text-muted">{c.limit}</p> : null}
-            {!result.rows.length ? (
-              <EmptyState title={c.empty} />
-            ) : (
-              <div className="min-w-0 space-y-4">
-                <figure className="min-w-0">
-                  <figcaption className="mb-2 text-sm font-medium">{c.chartTitle}</figcaption>
-                  {result.rows.length > BUILDER_CHART_LIMIT ? (
-                    <p className="mb-2 text-xs text-muted">{c.chartLimit}</p>
-                  ) : null}
-                  <BarChartView
-                    data={builderChartRows(result.rows, definition.run.metrics, label)}
-                    xKey="group"
-                    bars={definition.run.metrics.map((metric) => ({
-                      key: metric,
-                      label: builderMetricCaption(c, dataset, metric),
-                    }))}
-                    horizontal
-                    wholeNumbers
-                    height={Math.max(
-                      180,
-                      Math.min(BUILDER_CHART_LIMIT, result.rows.length) * (24 + definition.run.metrics.length * 12) +
-                        50,
-                    )}
-                  />
-                </figure>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-max text-sm" aria-label={c.results}>
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th scope="col" className="px-3 py-2 text-start">
-                          {c.group}
-                        </th>
-                        {definition.run.metrics.map((metric) => (
-                          <th key={metric} scope="col" className="px-3 py-2 text-end">
-                            {builderMetricCaption(c, dataset, metric)}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {result.rows.map((row, index) => (
-                        <tr key={row.label + index}>
-                          <th scope="row" className="px-3 py-2 text-start font-medium" dir="auto">
-                            {label(row.label)}
-                          </th>
-                          {definition.run?.metrics.map((metric) => (
-                            <td key={metric} className="px-3 py-2 text-end tabular-nums">
-                              {formatNumber(row.values[metric]!, locale)}
-                            </td>
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <CardHeader
+              title={c.datasets[dataset]}
+              description={
+                dataset === "activities"
+                  ? c.hint
+                  : dataset === "deals"
+                    ? c.dealsHint
+                    : dataset === "quotation_approvals"
+                      ? c.quotationApprovalHint
+                      : dataset === "contacts_directory" || dataset === "companies_directory"
+                        ? c.directoryHint
+                        : groupedDatasets.some((key) => key === dataset)
+                          ? c.groupedHint
+                          : undefined
+              }
+            />
+            <CardBody>
+              <form method="get" className="space-y-4">
+                <input type="hidden" name="dataset" value={dataset} />
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">{c.dates}</legend>
+                  <div className="flex flex-wrap gap-3">
+                    <FormField label={c.from}>
+                      <DateInput name="from" required defaultValue={definition.run?.start ?? suggested.start} />
+                    </FormField>
+                    <FormField label={c.to}>
+                      <DateInput name="to" required defaultValue={definition.run?.end ?? suggested.end} />
+                    </FormField>
+                  </div>
+                </fieldset>
+                <fieldset className="flex flex-wrap gap-3">
+                  <legend className="mb-1 text-sm font-medium">{c.measures}</legend>
+                  {datasets[dataset].map((metric, index) => (
+                    <label
+                      key={metric}
+                      className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm transition-colors hover:border-border-strong has-checked:border-action has-checked:bg-primary-soft"
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-(--action)"
+                        name="metric"
+                        value={metric}
+                        defaultChecked={selected?.includes(metric) ?? index === 0}
+                      />
+                      {builderMetricCaption(c, dataset, metric)}
+                    </label>
+                  ))}
+                </fieldset>
+                <Button type="submit">{c.run}</Button>
+              </form>
+            </CardBody>
+          </Card>
+          {definition.attempted && !definition.run ? <ErrorState title={c.invalid} /> : null}
+          {outcome && !result ? <ErrorState title={outcome.error?.code === "42501" ? c.noAccess : c.failed} /> : null}
+          {result && definition.run ? (
+            <Card>
+              <CardHeader
+                title={c.results}
+                description={
+                  <bdi>
+                    {definition.run.start} · {definition.run.end} UTC
+                  </bdi>
+                }
+              />
+              <CardBody>
+                {result.truncated ? <p className="mb-3 text-sm text-muted">{c.limit}</p> : null}
+                {!result.rows.length ? (
+                  <EmptyState title={c.empty} />
+                ) : (
+                  <div className="min-w-0 space-y-4">
+                    <figure className="min-w-0">
+                      <figcaption className="mb-2 text-sm font-medium">{c.chartTitle}</figcaption>
+                      {result.rows.length > BUILDER_CHART_LIMIT ? (
+                        <p className="mb-2 text-xs text-muted">{c.chartLimit}</p>
+                      ) : null}
+                      <BarChartView
+                        data={builderChartRows(result.rows, definition.run.metrics, label)}
+                        xKey="group"
+                        bars={definition.run.metrics.map((metric) => ({
+                          key: metric,
+                          label: builderMetricCaption(c, dataset, metric),
+                        }))}
+                        horizontal
+                        wholeNumbers
+                        height={Math.max(
+                          180,
+                          Math.min(BUILDER_CHART_LIMIT, result.rows.length) *
+                            (24 + definition.run.metrics.length * 12) +
+                            50,
+                        )}
+                      />
+                    </figure>
+                    <div className="overflow-x-auto" role="region" aria-label={c.results} tabIndex={0}>
+                      <table className="w-full min-w-max text-sm">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th scope="col" className="px-3 py-2 text-start">
+                              {c.group}
+                            </th>
+                            {definition.run.metrics.map((metric) => (
+                              <th key={metric} scope="col" className="px-3 py-2 text-end">
+                                {builderMetricCaption(c, dataset, metric)}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {result.rows.map((row, index) => (
+                            <tr key={row.label + index}>
+                              <th scope="row" className="px-3 py-2 text-start font-medium" dir="auto">
+                                {label(row.label)}
+                              </th>
+                              {definition.run?.metrics.map((metric) => (
+                                <td key={metric} className="px-3 py-2 text-end tabular-nums">
+                                  {formatNumber(row.values[metric]!, locale)}
+                                </td>
+                              ))}
+                            </tr>
                           ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      ) : null}
-      {availableSaved ? (
-        <WorkspaceBuilderRunHistory organization={ctx.organization.id} definition={availableSaved.id} locale={locale} />
-      ) : null}
-      {availableSaved?.dataset === "deals" ? (
-        <WorkspaceBuilderSchedulePanel
-          organization={ctx.organization.id}
-          definition={availableSaved.id}
-          locale={locale}
-        />
-      ) : null}
-      <BuilderDefinitionsControls
-        definitions={definitions}
-        selected={availableSaved?.id}
-        locale={locale}
-        current={result && definition.run ? { dataset, ...definition.run } : undefined}
-      />
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          ) : null}
+          {availableSaved ? (
+            <WorkspaceBuilderRunHistory
+              organization={ctx.organization.id}
+              definition={availableSaved.id}
+              locale={locale}
+            />
+          ) : null}
+          {availableSaved?.dataset === "deals" ? (
+            <WorkspaceBuilderSchedulePanel
+              organization={ctx.organization.id}
+              definition={availableSaved.id}
+              locale={locale}
+            />
+          ) : null}
+          <BuilderDefinitionsControls
+            definitions={definitions}
+            selected={availableSaved?.id}
+            locale={locale}
+            current={result && definition.run ? { dataset, ...definition.run } : undefined}
+          />
+        </div>
+      </div>
     </>
   );
 }

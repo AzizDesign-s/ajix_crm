@@ -2,7 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
+import { Figures, Meter } from "@/components/ui/figures";
 import { createClient } from "@/lib/supabase/server";
 import { formatMonthlyForecastAmount } from "./monthly-target-forecast-model";
 import { MonthlySalesTargetForm } from "./monthly-sales-target-form";
@@ -15,7 +15,7 @@ export async function FiscalSalesTargetPanel({ orgId, locale }: { orgId: string;
   const result = fiscalSalesTargetsModel.safeParse(reply.data);
   if (reply.error || !result.success)
     return (
-      <Card className="mb-4">
+      <Card>
         <CardHeader title={t("title")} />
         <ErrorState title={t("unavailable")} />
       </Card>
@@ -23,9 +23,9 @@ export async function FiscalSalesTargetPanel({ orgId, locale }: { orgId: string;
   const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-AE", { dateStyle: "medium", timeZone: "UTC" });
   const asDate = (s: string) => new Date(s + "T00:00:00Z");
   return (
-    <Card className="mb-4 min-w-0">
+    <Card className="min-w-0">
       <CardHeader title={t("title")} description={t("description")} />
-      <CardBody className="space-y-4">
+      <CardBody className="grid gap-3 xl:grid-cols-2">
         {result.data.periods.map((p) => {
           const money = (v: string | null) => (
             <bdi>{v === null ? t("notSet") : formatMonthlyForecastAmount(v, p.currency, locale)}</bdi>
@@ -39,13 +39,12 @@ export async function FiscalSalesTargetPanel({ orgId, locale }: { orgId: string;
             currency: p.currency,
           });
           return (
-            <section key={p.kind} className="rounded-lg border border-border p-3">
+            <section key={p.kind} className="min-w-0 rounded-xl border border-border p-4">
               <h3 className="font-medium">
                 {p.kind === "quarter" ? t("quarter", { number: p.quarter_no! }) : t("year")}
               </h3>
               <p className="mb-3 text-xs text-muted">{periodText}</p>
-              <DescriptionList
-                columns={2}
+              <Figures
                 items={[
                   { label: t("target"), value: money(p.target) },
                   { label: t("achieved"), value: money(p.achieved) },
@@ -56,6 +55,9 @@ export async function FiscalSalesTargetPanel({ orgId, locale }: { orgId: string;
                   },
                 ]}
               />
+              {p.percentage !== null ? (
+                <Meter className="mt-3" label={t("percentage")} percent={Number(p.percentage)} />
+              ) : null}
               {result.data.can_set ? (
                 <MonthlySalesTargetForm
                   key={[

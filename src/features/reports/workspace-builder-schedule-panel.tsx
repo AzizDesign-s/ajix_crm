@@ -55,8 +55,8 @@ export async function WorkspaceBuilderSchedulePanel({
                   {!state.history.length ? (
                     <p className="mt-2 text-sm text-muted">{copy.empty}</p>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-max text-sm" aria-label={copy.history}>
+                    <div className="overflow-x-auto" role="region" aria-label={copy.history} tabIndex={0}>
+                      <table className="w-full min-w-max text-sm">
                         <thead>
                           <tr className="border-b border-border">
                             {[copy.due, copy.ran, copy.open, copy.won, copy.lost].map((label) => (

@@ -1,7 +1,8 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { DescriptionList } from "@/components/ui/page-header";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Figures, Meter } from "@/components/ui/figures";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,6 +44,10 @@ export async function MonthlyTargetForecast({
       </Card>
     );
   const v = parsed.data;
+  const reached = v.target !== null && Number(v.target) > 0 ? (Number(v.booked) / Number(v.target)) * 100 : null;
+  const reachedText = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(
+    (reached ?? 0) / 100,
+  );
   const month = new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-AE", {
     month: "long",
     year: "numeric",
@@ -60,6 +65,8 @@ export async function MonthlyTargetForecast({
       />
       <CardBody className="space-y-3">
         <MonthlyForecastMetrics v={v} locale={locale} />
+        {reached !== null ? <Meter label={t("reached", { percent: reachedText })} percent={reached} /> : null}
+        {reached !== null ? <p className="text-sm text-muted">{t("reached", { percent: reachedText })}</p> : null}
         <MonthlyForecastExplanation />
       </CardBody>
     </Card>
@@ -78,7 +85,7 @@ export async function MonthlyForecastMetrics({
   const t = await getTranslations("monthlyTargetForecast");
   const money = (value: string) => <bdi>{formatMonthlyForecastAmount(value, v.currency, locale)}</bdi>;
   return (
-    <DescriptionList
+    <Figures
       items={[
         ...(showBase
           ? [
@@ -103,9 +110,11 @@ export async function MonthlyForecastMetrics({
 export async function MonthlyForecastExplanation() {
   const t = await getTranslations("monthlyTargetForecast");
   return (
-    <>
-      <p className="text-xs text-muted">{t("formula")}</p>
-      <p className="text-xs text-muted">{t("disclaimer")}</p>
-    </>
+    <Disclosure label={t("how")} className="-mx-2">
+      <div className="space-y-1 px-2 text-xs text-muted">
+        <p>{t("formula")}</p>
+        <p>{t("disclaimer")}</p>
+      </div>
+    </Disclosure>
   );
 }

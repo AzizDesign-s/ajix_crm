@@ -63,3 +63,14 @@
 - **Communication**: submission status beside the message. Pressing a variable puts it at the cursor.
 - **Notifications**: grouped by day, with a category icon and an unread dot.
 - **Timeline filter**: the panel stays open after Reset. Before, it closed while in use.
+
+## Page rollout, group 4: reports, performance and team (28 December)
+
+- **Reports**: the report comes first. A grouped list of reports on the left (folded below desktop width), then dates and filters, totals, chart and table. Saving, sharing and reminders open in a side panel; the three download formats share one Export menu.
+- **Totals** (`report-figures-model.ts`): only amounts that can honestly be added are added. Rates, averages and counts that overlap are left in the table.
+- **Small figures and progress** (`components/ui/figures.tsx`): `Figures` for labelled numbers inside a card, `Meter` for progress. The amount is always written too. The headline numbers of a page stay `StatCard`.
+- **Performance**: four gradient cards, comparison bars, a six-month chart with its table one press away. With no records it shows the table, not an empty chart.
+- **Team insights** compares teams and departments and never adds them together, because the same person can be in both.
+- **Employee page**: work on the left, contact details, manager and account help on the right.
+- **Crowded charts**: names under the bars are set at an angle when they would run into each other.
+- Explanations of how a number is calculated are under "How this is calculated".

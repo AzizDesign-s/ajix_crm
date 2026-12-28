@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/controls";
 import { Alert } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
@@ -152,7 +153,7 @@ export function WorkspaceBulkInvitationForm({
               {review.rows.map(({ email, status }) => (
                 <li key={email} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
                   <bdi className="break-all">{email}</bdi>
-                  <span>{t(status)}</span>
+                  <Badge tone={status === "ready" ? "green" : "amber"}>{t(status)}</Badge>
                 </li>
               ))}
             </ul>

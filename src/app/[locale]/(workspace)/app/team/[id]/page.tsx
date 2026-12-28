@@ -1,4 +1,6 @@
-import { PageHeader } from "@/components/ui/page-header";
+import { History, TrendingUp, UserRound } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { DescriptionList, PageHeader } from "@/components/ui/page-header";
 import { WorkspaceEmployeeRecordSummary } from "@/features/team/workspace-employee-record-summary";
 import { WorkspaceEmployeeRolePreview } from "@/features/team/workspace-employee-role-preview";
 import { EmployeeAccountSupport } from "@/features/team/account-support";
@@ -6,7 +8,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { WorkspaceReportingManager } from "@/features/team/workspace-reporting-manager";
 import { WorkspaceRestrictedMemberRevoke } from "@/features/team/workspace-restricted-member-revoke";
@@ -145,98 +147,113 @@ export default async function EmployeeDirectoryDetail({ params }: { params: Prom
           p_expected_license: restricted,
         })
       : null;
+  const manager = employee?.scope === "manager" && employee.status === "active" && id.success;
   return (
     <>
       <PageHeader
         title={employee?.display_name ?? t("title")}
         description={t("description")}
         actions={
-          <Link href="/app/team" className={buttonClass("outline", "sm")}>
-            {t("back")}
-          </Link>
+          employee ? (
+            <>
+              {auditTarget ? (
+                <Link
+                  href={"/app/settings/audit?actor_type=user&actor_id=" + encodeURIComponent(auditTarget)}
+                  className={buttonClass("outline", "sm")}
+                >
+                  <History aria-hidden />
+                  {(await getTranslations("workspaceEmployeeRecordSummary"))("activityHistory")}
+                </Link>
+              ) : null}
+              {performance?.data === true && !performance.error ? (
+                <Link href="/app/performance" className={buttonClass("outline", "sm")}>
+                  <TrendingUp aria-hidden />
+                  {(await getTranslations("workspacePersonalPerformance"))("title")}
+                </Link>
+              ) : null}
+              {employee.scope === "own" ? (
+                <Link href="/app/profile" className={buttonClass("outline", "sm")}>
+                  <UserRound aria-hidden />
+                  {t("profile")}
+                </Link>
+              ) : null}
+            </>
+          ) : undefined
         }
       />
       {!employee ? (
         <ErrorState title={t("unavailable")} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Card>
-            <CardHeader title={t("workspaceAccess")} />
-            <CardBody className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                <Badge>{t(employee.scope)}</Badge>
-                <StatusBadge status={employee.status} label={t("statuses." + employee.status)} />
-              </div>
-              <dl className="grid gap-4 sm:grid-cols-2">
-                {(["role", "job_title", "team", "department", "branch"] as const).map((key) => (
-                  <div key={key}>
-                    <dt className="text-xs text-muted">{t(key)}</dt>
-                    <dd className="mt-1 text-sm break-words">
-                      <bdi>{employee[key] || t("notSet")}</bdi>
-                    </dd>
+        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">
+            <Card>
+              <CardBody className="space-y-5">
+                <div className="flex min-w-0 items-center gap-4">
+                  <span aria-hidden>
+                    <Avatar name={employee.display_name} size="lg" />
+                  </span>
+                  <div className="min-w-0 space-y-1.5">
+                    <h2 className="text-base font-semibold">{t("workspaceAccess")}</h2>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge>{t(employee.scope)}</Badge>
+                      <StatusBadge status={employee.status} label={t("statuses." + employee.status)} />
+                    </div>
                   </div>
-                ))}
-                <div>
-                  <dt className="text-xs text-muted">{t("license")}</dt>
-                  <dd className="mt-1 text-sm">{t("licenses." + employee.license)}</dd>
+                  {reviewRole?.success ? (
+                    <Link
+                      href={`/app/roles/${reviewRole.data}`}
+                      className={buttonClass("ghost", "sm", "ms-auto max-sm:hidden")}
+                    >
+                      {rolePreviewLabel("title")}
+                    </Link>
+                  ) : null}
                 </div>
-              </dl>
-              {reviewRole?.success ? (
-                <Link href={`/app/roles/${reviewRole.data}`} className={buttonClass("outline", "sm")}>
-                  {rolePreviewLabel("title")}
-                </Link>
-              ) : null}
-            </CardBody>
-          </Card>
-          {reviewRole?.success ? (
-            <WorkspaceEmployeeRolePreview ctx={ctx} employee={employee} roleId={reviewRole.data} locale={locale} />
-          ) : null}
-          {id.success && directoryDetails && !directoryDetails.error ? (
-            <WorkspaceEmployeeDirectoryDetails employee={id.data} raw={directoryDetails.data} />
-          ) : null}
-          {employee.scope === "manager" && employee.status === "active" && id.success ? (
-            <>
-              <WorkspaceEmployeeMfaReview ctx={ctx} member={id.data} />
-              <EmployeeAccountSupport ctx={ctx} member={id.data} locale={locale} />
-            </>
-          ) : null}
-          {id.success ? (
-            <WorkspaceReportingManager employee={id.data} raw={reporting?.error ? null : reporting?.data} />
-          ) : null}
-          {restricted && id.success ? (
-            <WorkspaceRestrictedMemberRevoke
-              member={id.data}
-              license={restricted}
-              raw={restrictedPreview?.error ? null : restrictedPreview?.data}
-            />
-          ) : null}
-          <WorkspaceEmployeeWorkload raw={workloadData} locale={locale} pendingTasksHref={pendingTasksHref} />
-          {employee.status === "active" && employee.license === "full" ? (
-            <WorkspaceEmployeeRecordSummary
-              raw={recordSummary?.error ? null : recordSummary?.data}
-              locale={locale}
-              ctx={ctx}
-              employee={workloadMember?.error ? null : (workloadMember?.data ?? null)}
-            />
-          ) : null}
-          {auditTarget ? (
-            <Link
-              href={"/app/settings/audit?actor_type=user&actor_id=" + encodeURIComponent(auditTarget)}
-              className={buttonClass("outline", "sm")}
-            >
-              {(await getTranslations("workspaceEmployeeRecordSummary"))("activityHistory")}
-            </Link>
-          ) : null}
-          {performance?.data === true && !performance.error ? (
-            <Link href="/app/performance" className={buttonClass("outline", "sm")}>
-              {(await getTranslations("workspacePersonalPerformance"))("title")}
-            </Link>
-          ) : null}
-          {employee.scope === "own" && (
-            <Link href="/app/profile" className={buttonClass("outline", "sm")}>
-              {t("profile")}
-            </Link>
-          )}
+                <DescriptionList
+                  columns={3}
+                  items={[
+                    ...(["role", "job_title", "team", "department", "branch"] as const).map((key) => ({
+                      label: t(key),
+                      value: <bdi>{employee[key] || t("notSet")}</bdi>,
+                    })),
+                    { label: t("license"), value: t("licenses." + employee.license) },
+                  ]}
+                />
+              </CardBody>
+            </Card>
+            <WorkspaceEmployeeWorkload raw={workloadData} locale={locale} pendingTasksHref={pendingTasksHref} />
+            {employee.status === "active" && employee.license === "full" ? (
+              <WorkspaceEmployeeRecordSummary
+                raw={recordSummary?.error ? null : recordSummary?.data}
+                locale={locale}
+                ctx={ctx}
+                employee={workloadMember?.error ? null : (workloadMember?.data ?? null)}
+              />
+            ) : null}
+            {reviewRole?.success ? (
+              <WorkspaceEmployeeRolePreview ctx={ctx} employee={employee} roleId={reviewRole.data} locale={locale} />
+            ) : null}
+          </div>
+          <div className="min-w-0 space-y-4">
+            {id.success && directoryDetails && !directoryDetails.error ? (
+              <WorkspaceEmployeeDirectoryDetails employee={id.data} raw={directoryDetails.data} />
+            ) : null}
+            {id.success ? (
+              <WorkspaceReportingManager employee={id.data} raw={reporting?.error ? null : reporting?.data} />
+            ) : null}
+            {manager ? (
+              <>
+                <WorkspaceEmployeeMfaReview ctx={ctx} member={id.data} />
+                <EmployeeAccountSupport ctx={ctx} member={id.data} locale={locale} />
+              </>
+            ) : null}
+            {restricted && id.success ? (
+              <WorkspaceRestrictedMemberRevoke
+                member={id.data}
+                license={restricted}
+                raw={restrictedPreview?.error ? null : restrictedPreview?.data}
+              />
+            ) : null}
+          </div>
         </div>
       )}
     </>

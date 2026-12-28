@@ -1,17 +1,17 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { buttonClass } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { reportingForest, type ReportingBranch } from "@/features/team/workspace-reporting-hierarchy";
 import { WorkspaceHierarchyChart } from "@/features/team/workspace-hierarchy-chart";
 import { first, type SearchParams } from "@/lib/list-params";
-import { Link } from "@/i18n/navigation";
 import { go } from "@/lib/auth/redirect";
 import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { can } from "@/lib/permissions";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import { createClient } from "@/lib/supabase/server";
 
 const payload = z.object({
@@ -22,20 +22,32 @@ const payload = z.object({
 function HierarchyNodes({
   nodes,
   unnamed,
+  reportsLabel,
   nested = false,
 }: {
   nodes: ReportingBranch[];
   unnamed: string;
+  reportsLabel: (count: number) => string;
   nested?: boolean;
 }) {
   return (
-    <ul className={nested ? "mt-2 space-y-2 border-s border-border ps-2 sm:ps-3" : "space-y-4"}>
+    <ul className={nested ? "ms-4 mt-2 space-y-2 border-s-2 border-border ps-3 sm:ps-4" : "space-y-3"}>
       {nodes.map((node) => (
         <li key={node.id} className="min-w-0">
-          <div className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm font-medium break-words">
-            <bdi>{node.name ?? unnamed}</bdi>
+          <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium shadow-xs">
+            <span aria-hidden>
+              <Avatar name={node.name ?? unnamed} />
+            </span>
+            <bdi className="min-w-0 break-words">{node.name ?? unnamed}</bdi>
+            {node.reports.length ? (
+              <span className="ms-auto shrink-0 text-xs font-normal text-muted">
+                {reportsLabel(node.reports.length)}
+              </span>
+            ) : null}
           </div>
-          {node.reports.length ? <HierarchyNodes nodes={node.reports} unnamed={unnamed} nested /> : null}
+          {node.reports.length ? (
+            <HierarchyNodes nodes={node.reports} unnamed={unnamed} reportsLabel={reportsLabel} nested />
+          ) : null}
         </li>
       ))}
     </ul>
@@ -52,15 +64,7 @@ export default async function ReportingHierarchyPage({ searchParams }: { searchP
   const graph = payload.safeParse(result.error ? null : result.data);
   return (
     <>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Link href="/app/team" className={buttonClass("outline", "sm")}>
-            {t("back")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <Card>
         <CardHeader
           title={t("visibleMembers")}
@@ -72,22 +76,14 @@ export default async function ReportingHierarchyPage({ searchParams }: { searchP
           ) : (
             <>
               <p className="text-sm text-muted">{t("scope")}</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={tv("label")}>
-                <Link
-                  href="/app/team/hierarchy"
-                  aria-current={!chart ? "page" : undefined}
-                  className={buttonClass(chart ? "outline" : "secondary", "sm")}
-                >
+              <SegmentedGroup label={tv("label")}>
+                <SegmentLink href="/app/team/hierarchy" active={!chart}>
                   {tv("list")}
-                </Link>
-                <Link
-                  href="/app/team/hierarchy?view=chart"
-                  aria-current={chart ? "page" : undefined}
-                  className={buttonClass(chart ? "secondary" : "outline", "sm")}
-                >
+                </SegmentLink>
+                <SegmentLink href="/app/team/hierarchy?view=chart" active={chart}>
                   {tv("chart")}
-                </Link>
-              </div>
+                </SegmentLink>
+              </SegmentedGroup>
               {graph.data.limited ? <Alert>{t("limited")}</Alert> : null}
               {graph.data.nodes.length ? (
                 chart ? (
@@ -97,7 +93,11 @@ export default async function ReportingHierarchyPage({ searchParams }: { searchP
                     label={tv("chart")}
                   />
                 ) : (
-                  <HierarchyNodes nodes={reportingForest(graph.data.nodes)} unnamed={t("unnamed")} />
+                  <HierarchyNodes
+                    nodes={reportingForest(graph.data.nodes)}
+                    unnamed={t("unnamed")}
+                    reportsLabel={(count) => t("directReports", { count })}
+                  />
                 )
               ) : (
                 <EmptyState title={t("empty")} />

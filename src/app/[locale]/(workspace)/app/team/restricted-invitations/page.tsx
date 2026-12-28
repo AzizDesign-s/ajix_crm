@@ -1,13 +1,11 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
-import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
 import { RestrictedLinkManagementEditor } from "@/features/platform/restricted-link-management-editor";
 import {
   restrictedLinkCopy,
   workspaceRestrictedLinkManagement,
 } from "@/features/platform/restricted-link-management-model";
-import { Link } from "@/i18n/navigation";
 import { go } from "@/lib/auth/redirect";
 import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -31,18 +29,10 @@ export default async function WorkspaceRestrictedInvitationPage({ params }: { pa
   const data = reply && !reply.error && parsed.success ? parsed.data : null;
   return (
     <>
-      <PageHeader
-        title={t.title}
-        description={t.intro}
-        actions={
-          <Link href="/app/team" className={buttonClass("outline", "sm")}>
-            {locale === "ar" ? "العودة إلى الموظفين" : "Back to employees"}
-          </Link>
-        }
-      />
+      <PageHeader title={t.title} description={t.intro} />
       <Card>
         <CardHeader
-          title={t.title}
+          title={locale === "ar" ? "الروابط والسعة" : "Links and capacity"}
           description={
             locale === "ar"
               ? "يجب أن توافق AJIX أولاً على السعة ونوع الترخيص؛ لا تغير هذه الصفحة اتفاقية الاشتراك. الروابط الجديدة لحسابات موجودة فقط. تتم إدارة روابط المنصة وتغييرات العضويات المحدودة المقبولة بواسطة AJIX."

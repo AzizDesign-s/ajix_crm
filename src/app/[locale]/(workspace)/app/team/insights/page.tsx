@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { FormField } from "@/components/ui/form-field";
+import { Card, CardBody } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Link } from "@/i18n/navigation";
@@ -59,76 +60,77 @@ export default async function WorkspaceTeamInsights({
         title={t("title")}
         description={t("description")}
         actions={
-          <>
-            <Link href="/app/team" className={buttonClass("outline", "sm")}>
-              {t("back")}
+          reports ? (
+            <Link href="/app/reports" className={buttonClass("outline", "sm")}>
+              {t("reports")}
             </Link>
-            {reports ? (
-              <Link href="/app/reports" className={buttonClass("outline", "sm")}>
-                {t("reports")}
-              </Link>
-            ) : null}
-          </>
+          ) : undefined
         }
       />
-      <Card>
-        <CardHeader title={t("filter")} />
-        <CardBody className="space-y-2">
-          <form method="get" className="flex flex-wrap items-end gap-3">
-            <label className="min-w-48 flex-1 text-sm">
-              {t("unit")}
-              <Select
-                name="unit"
-                defaultValue={selectedValue}
-                placeholder={t("all")}
-                options={options.map((o) => ({
-                  value: o.kind + ":" + o.id,
-                  label: unitCopy(o.kind === "team" ? "teamGroup" : "department") + ": " + o.name,
-                }))}
+      <div className="space-y-4">
+        <Card>
+          <CardBody className="space-y-2">
+            <form method="get" aria-label={t("filter")} className="flex flex-wrap items-end gap-3">
+              <FormField label={t("unit")} className="min-w-48 flex-1 sm:max-w-md">
+                <Select
+                  name="unit"
+                  defaultValue={selectedValue}
+                  placeholder={t("all")}
+                  options={options.map((o) => ({
+                    value: o.kind + ":" + o.id,
+                    label: unitCopy(o.kind === "team" ? "teamGroup" : "department") + ": " + o.name,
+                  }))}
+                />
+              </FormField>
+              <Button type="submit">{t("apply")}</Button>
+            </form>
+            {selected.status === "invalid" ? (
+              <p role="status" className="text-sm text-danger">
+                {t("unavailable")}
+              </p>
+            ) : null}
+          </CardBody>
+        </Card>
+        {selected.status !== "invalid" ? (
+          <>
+            <WorkspaceUnitWorkload
+              ctx={ctx}
+              locale={locale}
+              preloaded={workload}
+              selection={selection}
+              compact={false}
+            />
+            {team && (!selection || selection.kind === "team") ? (
+              <TeamSalesTargetPanel
+                org={ctx.organization.id}
+                locale={locale}
+                preloaded={team}
+                filterId={selection?.id}
+                readOnly
               />
-            </label>
-            <Button type="submit">{t("apply")}</Button>
-          </form>
-          {selected.status === "invalid" ? (
-            <p role="status" className="text-sm text-danger">
-              {t("unavailable")}
-            </p>
-          ) : null}
-        </CardBody>
-      </Card>
-      {selected.status !== "invalid" ? (
-        <>
-          <WorkspaceUnitWorkload ctx={ctx} locale={locale} preloaded={workload} selection={selection} compact={false} />
-          {team && (!selection || selection.kind === "team") ? (
-            <TeamSalesTargetPanel
-              org={ctx.organization.id}
-              locale={locale}
-              preloaded={team}
-              filterId={selection?.id}
-              readOnly
-            />
-          ) : null}
-          {department && (!selection || selection.kind === "department") ? (
-            <TeamSalesTargetPanel
-              org={ctx.organization.id}
-              locale={locale}
-              kind="department"
-              preloaded={department}
-              filterId={selection?.id}
-              readOnly
-            />
-          ) : null}
-          {options.length === 0 ? (
-            <Card>
-              <CardBody>
-                <p role="status" className="text-sm text-muted">
-                  {t("empty")}
-                </p>
-              </CardBody>
-            </Card>
-          ) : null}
-        </>
-      ) : null}
+            ) : null}
+            {department && (!selection || selection.kind === "department") ? (
+              <TeamSalesTargetPanel
+                org={ctx.organization.id}
+                locale={locale}
+                kind="department"
+                preloaded={department}
+                filterId={selection?.id}
+                readOnly
+              />
+            ) : null}
+            {options.length === 0 ? (
+              <Card>
+                <CardBody>
+                  <p role="status" className="text-sm text-muted">
+                    {t("empty")}
+                  </p>
+                </CardBody>
+              </Card>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </>
   );
 }

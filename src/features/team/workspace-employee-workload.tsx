@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { buttonClass } from "@/components/ui/button";
+import { Figures } from "@/components/ui/figures";
 import { formatNumber } from "@/lib/utils";
 import { employeeWorkload } from "./workspace-employee-workload-model";
 export async function WorkspaceEmployeeWorkload({
@@ -31,16 +32,13 @@ export async function WorkspaceEmployeeWorkload({
         {result.success ? (
           <>
             <p className="text-xs text-muted">{t("description")}</p>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {(["pending", "overdue", "completed"] as const).map((key) => (
-                <div key={key} className="rounded-md border border-border p-3">
-                  <dt className="text-xs text-muted">{t(key)}</dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">
-                    {result.data[key] === null ? t("notAvailable") : formatNumber(result.data[key], locale)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <Figures
+              items={(["pending", "overdue", "completed"] as const).map((key) => ({
+                label: t(key),
+                value: result.data[key] === null ? t("notAvailable") : formatNumber(result.data[key], locale),
+                tone: key === "overdue" && result.data[key] ? "danger" : undefined,
+              }))}
+            />
           </>
         ) : (
           <p className="text-sm text-muted">{t("notAvailable")}</p>

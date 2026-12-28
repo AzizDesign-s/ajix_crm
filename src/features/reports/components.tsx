@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog, Popover } from "@/components/ui/overlay";
+import { FilterSelect } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
 import { deleteView, saveView } from "./actions";
@@ -120,11 +121,11 @@ export function ReportFilters({
     router.push(`${pathname}?${next.toString()}`);
   };
   const sel = (key: string, label: string, options: { value: string; label: string }[]) => (
-    <select
+    <FilterSelect
       aria-label={label}
       value={params.get(key) ?? ""}
+      data-active={Boolean(params.get(key))}
       onChange={(e) => set(key, e.target.value)}
-      className="h-9 max-w-44 rounded-md border border-control bg-surface px-2.5 text-13"
     >
       <option value="">{label}</option>
       {options.map((o) => (
@@ -132,7 +133,7 @@ export function ReportFilters({
           {o.label}
         </option>
       ))}
-    </select>
+    </FilterSelect>
   );
   return (
     <div className="flex flex-wrap gap-2">

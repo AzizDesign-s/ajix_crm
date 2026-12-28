@@ -387,7 +387,8 @@
     "limited": "This view shows at most 150 employees. Some reporting links may not be shown.",
     "empty": "No employees are available in this view.",
     "unnamed": "Name not set",
-    "loadError": "Could not load the reporting hierarchy."
+    "loadError": "Could not load the reporting hierarchy.",
+    "directReports": "{count, plural, one {# direct report} other {# direct reports}}"
   },
   "commandShortcuts": {
     "title": "Keyboard shortcuts",
@@ -1593,7 +1594,11 @@
     "notRecorded": "Not recorded",
     "hours": "{number} h",
     "missing": "Missing timing: {count}",
-    "limited": "Showing the first 100 pipeline stages with activity."
+    "limited": "Showing the first 100 pipeline stages with activity.",
+    "days": "{number} days",
+    "allStages": "All stages listed below",
+    "slowest": "Slowest stage now",
+    "inDays": "Average days waiting"
   },
   "departmentSalesTargets": {
     "title": "Monthly department sales targets",
@@ -4598,7 +4603,9 @@
     "formula": "Projection = won deal value recorded this month + open deal value × probability for deals expected to close from today through month-end. Stage probability is used when a deal has none.",
     "disclaimer": "Deals and targets store up to two decimal places. Weighted forecasts use three decimals for BHD, KWD and OMR, otherwise two. Undated, overdue open deals and other currencies are excluded. This is not invoiced revenue, cash collected or a guarantee.",
     "branchUnavailable": "The branch forecast is unavailable.",
-    "branchCoverageUnavailable": "Complete branch performance is unavailable for your current access."
+    "branchCoverageUnavailable": "Complete branch performance is unavailable for your current access.",
+    "reached": "{percent} of the target is already won",
+    "how": "How this is calculated"
   },
   "leadBranch": {
     "title": "Branch association",
@@ -5115,7 +5122,8 @@
       "leads": "New leads",
       "won": "Won deals",
       "completed": "Completed tasks"
-    }
+    },
+    "monthsTable": "Show the monthly figures"
   },
   "stageColors": {
     "slate": "Grey",
@@ -5455,6 +5463,18 @@
       "unassigned": "Unassigned",
       "noDate": "No date",
       "unnamed": "Unnamed member"
+    },
+    "tools": "Save, share and remind",
+    "export": "Export",
+    "choose": "Choose a report · {report}",
+    "saved": "My saved views",
+    "totalOf": "Total: {measure}",
+    "totalHint": "All rows in this report",
+    "group": {
+      "leads": "Leads",
+      "sales": "Sales",
+      "customers": "Customers and products",
+      "people": "Team and work"
     }
   },
   "workspaceGoals": {

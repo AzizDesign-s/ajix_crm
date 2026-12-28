@@ -17,3 +17,7 @@
 
 - English titles that are too long now lose their end in Arabic pages, not their beginning.
 - Notification text starts on the right in Arabic, whatever language it was written in.
+
+## Charts (28 December)
+
+- Numbers on the vertical axis were drawn over the bars in Arabic. They now sit beside the chart. This is in the shared chart, so the dashboard has it too.

@@ -258,3 +258,11 @@ export function builderMetricCaption(copy: ReturnType<typeof builderCopy>, datas
             ? copy.companiesCount
             : copy.metrics[metric];
 }
+
+/** The last 30 UTC days, filled in to save typing. Nothing runs until the person presses Run. */
+export function suggestedBuilderDates(now = new Date()) {
+  return {
+    start: new Date(now.getTime() - 29 * 86_400_000).toISOString().slice(0, 10),
+    end: now.toISOString().slice(0, 10),
+  };
+}

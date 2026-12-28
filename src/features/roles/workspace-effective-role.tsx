@@ -32,16 +32,16 @@ export async function WorkspaceEffectiveRole({
             {t("unavailable")}
           </p>
         ) : (
-          <div className="divide-y divide-border border-y border-border">
+          <div className="grid items-start gap-2 md:grid-cols-2">
             {[...groups].map(([module, entries]) => (
-              <details key={module}>
-                <summary className="cursor-pointer py-2.5 text-sm font-semibold">
+              <details key={module} className="min-w-0 rounded-lg border border-border open:md:col-span-2">
+                <summary className="cursor-pointer rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface-muted">
                   {moduleNames[module] ?? module}
                   <span className="ms-2 font-normal text-muted">
                     {t("eligibleCount", { count: entries.filter((row) => row.status === "eligible").length })}
                   </span>
                 </summary>
-                <ul className="divide-y divide-border border-t border-border ps-4">
+                <ul className="divide-y divide-border border-t border-border">
                   {entries.map((row) => (
                     <li key={row.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
                       <span className="min-w-0">

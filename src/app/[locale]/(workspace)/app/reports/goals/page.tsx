@@ -1,8 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
-import { buttonClass } from "@/components/ui/button";
 import { WorkspaceGoals, WorkspaceTargetAllocation } from "@/features/reports/workspace-goals";
-import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 
 export async function generateMetadata() {
@@ -15,15 +13,7 @@ export default async function GoalsPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const t = await getTranslations("workspaceGoals");
   return (
-    <OptimusCreateFrame
-      title={t("title")}
-      description={t("description")}
-      actions={
-        <Link href="/app/reports" className={buttonClass("outline", "sm")}>
-          {t("back")}
-        </Link>
-      }
-    >
+    <OptimusCreateFrame title={t("title")} description={t("description")}>
       <div className="space-y-4">
         <WorkspaceGoals ctx={ctx} locale={locale} />
         <WorkspaceTargetAllocation org={ctx.organization.id} locale={locale} />

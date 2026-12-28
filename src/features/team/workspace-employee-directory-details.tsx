@@ -44,7 +44,7 @@ export function WorkspaceEmployeeDirectoryDetails({ employee, raw }: { employee:
         >
           <input type="hidden" name="employee" value={employee} />
           <input type="hidden" name="revision" value={data.revision} />
-          <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-2">
+          <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
             {visible.map((field) =>
               editable.has(field) ? (
                 <FormField key={field} label={t(field)}>

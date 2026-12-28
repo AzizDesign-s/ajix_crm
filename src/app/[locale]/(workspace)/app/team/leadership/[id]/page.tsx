@@ -1,12 +1,10 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { WorkspaceTeamLeadershipForm } from "@/features/team/workspace-team-leadership-form";
 import { leadershipSchema } from "@/features/team/workspace-team-leadership";
-import { Link } from "@/i18n/navigation";
 import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
 import { go } from "@/lib/auth/redirect";
@@ -24,17 +22,9 @@ export default async function TeamLeadership({ params }: { params: Promise<{ id:
   const t = await getTranslations("workspaceTeamLeadership");
   return (
     <>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Link href="/app/team" className={buttonClass("outline", "sm")}>
-            {t("back")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       {value.success && id.success ? (
-        <Card>
+        <Card className="max-w-3xl">
           <CardHeader title={value.data.team} />
           <CardBody>
             <WorkspaceTeamLeadershipForm data={value.data} id={id.data} />

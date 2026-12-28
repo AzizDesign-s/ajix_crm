@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
+import { Figures, Meter } from "@/components/ui/figures";
 import type { SalesTargetUnit } from "./sales-target-unit";
 import { TeamSalesTargetForm } from "./team-sales-target-form";
 import { MonthlyForecastMetrics, MonthlyForecastExplanation } from "./monthly-target-forecast";
@@ -67,28 +68,29 @@ export async function TeamSalesTargetPanel({
   const forecast = await getTranslations("monthlyTargetForecast");
   const money = (value: string) => <bdi>{formatMonthlyForecastAmount(value, currency, locale)}</bdi>;
   return (
-    <Card className="mb-4">
+    <Card>
       <CardHeader title={t("title")} description={t("description", { month: month.slice(0, 7), currency, timezone })} />
-      <CardBody>
+      <CardBody className="@container">
         <p className="mb-3 text-sm text-muted">{t("calculation")}</p>
-        <ul className="divide-y divide-border">
+        <ul className="grid gap-3 @3xl:grid-cols-2">
           {rows.map((row) => (
-            <li key={row.id} className="space-y-2 py-3">
-              <p className="font-medium">{row.name}</p>
-              <dl className="grid gap-2 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-muted">{t("target")}</dt>
-                  <dd>{row.target ? money(row.target) : t("unset")}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t("won")}</dt>
-                  <dd>{row.won === null ? "—" : money(row.won)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t("achievement")}</dt>
-                  <dd>{row.percentage === null ? "–" : formatNumber(Number(row.percentage), locale) + "%"}</dd>
-                </div>
-              </dl>
+            <li key={row.id} className="min-w-0 space-y-2 rounded-xl border border-border p-4">
+              <h3 className="font-semibold break-words">
+                <bdi>{row.name}</bdi>
+              </h3>
+              <Figures
+                items={[
+                  { label: t("target"), value: row.target ? money(row.target) : t("unset") },
+                  { label: t("won"), value: row.won === null ? "—" : money(row.won) },
+                  {
+                    label: t("achievement"),
+                    value: row.percentage === null ? "–" : formatNumber(Number(row.percentage), locale) + "%",
+                  },
+                ]}
+              />
+              {row.percentage !== null ? (
+                <Meter label={`${row.name} · ${t("achievement")}`} percent={Number(row.percentage)} />
+              ) : null}
               {row.won === null ? (
                 <p role="status" className="text-xs text-muted">
                   {forecast(`${kind}CoverageUnavailable`)}

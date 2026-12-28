@@ -136,10 +136,20 @@ function useSeries(series: readonly { key: string }[]) {
 
 const tick = { fontSize: 11, fill: "var(--muted)" };
 
-function ChartBox({ height, children, legend }: { height: number; children: ReactNode; legend?: ReactNode }) {
+function ChartBox({
+  height,
+  children,
+  legend,
+  onWidth,
+}: {
+  height: number;
+  children: ReactNode;
+  legend?: ReactNode;
+  onWidth?: (width: number) => void;
+}) {
   return (
     <>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} onResize={onWidth}>
         {children as never}
       </ResponsiveContainer>
       {legend}
@@ -182,13 +192,20 @@ export function BarChartView({
   const id = useId();
   const { hidden, toggle, setPointed, faded } = useSeries(bars);
   const [current, setCurrent] = useState<number | null>(null);
+  const [width, setWidth] = useState(0);
+  /** Side by side the names would run into each other, so on a narrow chart they are set at an angle. */
+  const slanted =
+    !horizontal &&
+    width > 0 &&
+    (width - 90) / Math.max(data.length, 1) < Math.max(0, ...data.map((row) => String(row[xKey] ?? "").length)) * 6.5;
   const fmt = (v: number) =>
     currency ? formatCompactCurrency(v, currency, formatLocale) : formatNumber(v, formatLocale);
   const full = (v: number) => (currency ? formatCurrency(v, currency, formatLocale) : formatNumber(v, formatLocale));
   const rtl = locale === "ar";
   return (
     <ChartBox
-      height={height}
+      height={slanted ? height + 40 : height}
+      onWidth={setWidth}
       legend={
         (legend ?? bars.length > 1) ? (
           <SeriesKey
@@ -247,11 +264,30 @@ export function BarChartView({
               axisLine={false}
               tickLine={false}
               orientation={rtl ? "right" : "left"}
+              textAnchor={rtl ? "end" : undefined}
             />
           </>
         ) : (
           <>
-            <XAxis dataKey={xKey} tick={tick} axisLine={false} tickLine={false} interval={0} reversed={rtl} />
+            <XAxis
+              dataKey={xKey}
+              tick={tick}
+              axisLine={false}
+              tickLine={false}
+              interval={0}
+              reversed={rtl}
+              {...(slanted
+                ? {
+                    angle: rtl ? 35 : -35,
+                    textAnchor: "end",
+                    height: 70,
+                    tickFormatter: (name: unknown) => {
+                      const text = String(name ?? "");
+                      return text.length > 16 ? text.slice(0, 15) + "…" : text;
+                    },
+                  }
+                : {})}
+            />
             <YAxis
               tickFormatter={fmt}
               allowDecimals={!wholeNumbers}
@@ -260,6 +296,7 @@ export function BarChartView({
               tickLine={false}
               width={currency ? 84 : 56}
               orientation={rtl ? "right" : "left"}
+              textAnchor={rtl ? "end" : undefined}
             />
           </>
         )}
@@ -363,6 +400,7 @@ export function AreaChartView({
           tickLine={false}
           width={currency ? 84 : 56}
           orientation={locale === "ar" ? "right" : "left"}
+          textAnchor={locale === "ar" ? "end" : undefined}
         />
         <Tooltip
           cursor={subtleHover ? false : { stroke: "var(--border-strong)", strokeDasharray: "4 4" }}

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
-import { DescriptionList } from "@/components/ui/page-header";
+import { Figures, Meter } from "@/components/ui/figures";
 import { formatCurrency } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { MonthlySalesTargetForm } from "./monthly-sales-target-form";
@@ -19,7 +19,7 @@ export async function MonthlySalesTargetPanel({ orgId, locale }: { orgId: string
     parsed = model.safeParse(r.data);
   const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   return (
-    <Card className="mb-4 min-w-0">
+    <Card className="min-w-0">
       <CardHeader
         title={t("Monthly organization sales target", "هدف مبيعات المؤسسة الشهري")}
         description={t(
@@ -40,8 +40,7 @@ export async function MonthlySalesTargetPanel({ orgId, locale }: { orgId: string
         />
       ) : (
         <CardBody>
-          <DescriptionList
-            columns={2}
+          <Figures
             items={[
               {
                 label: t("Month / time zone", "الشهر / المنطقة الزمنية"),
@@ -73,6 +72,13 @@ export async function MonthlySalesTargetPanel({ orgId, locale }: { orgId: string
               },
             ]}
           />
+          {parsed.data.target !== null ? (
+            <Meter
+              className="mt-3"
+              label={t("Achievement", "نسبة الإنجاز")}
+              percent={(parsed.data.achieved / parsed.data.target) * 100}
+            />
+          ) : null}
           {parsed.data.can_set ? (
             <MonthlySalesTargetForm
               key={String(parsed.data.target)}
