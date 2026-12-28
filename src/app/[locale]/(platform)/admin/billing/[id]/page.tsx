@@ -1,7 +1,8 @@
+import { InvoiceDesignPicker } from "@/features/billing/invoice-design-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { BillingContactCard } from "@/features/billing/billing-contact-card";
 import { InvoiceTransferReferencePanel } from "@/features/billing/invoice-transfer-reference-panel";
-import { Download, Pencil, ReceiptText } from "lucide-react";
+import { Pencil, ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/ui/badge";
@@ -139,10 +140,11 @@ export default async function InvoiceDetail({
                 {c.editDraft}
               </Link>
             ) : null}
-            <a href={"/api/invoices/" + inv.id + "/pdf?locale=" + locale} className={buttonClass("outline", "md")}>
-              <Download aria-hidden="true" />
-              {inv.status === "draft" ? c.pdfPreview : c.pdf}
-            </a>
+            <InvoiceDesignPicker
+              href={"/api/invoices/" + inv.id + "/pdf?locale=" + locale}
+              label={inv.status === "draft" ? c.pdfPreview : c.pdf}
+              number={inv.invoice_number}
+            />
           </div>
         }
       />

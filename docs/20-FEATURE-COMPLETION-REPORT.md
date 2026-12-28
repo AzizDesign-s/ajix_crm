@@ -457,3 +457,7 @@ One shared design system and ten redesigned reference screens are ready for the 
 ### Interface redesign, second round (28 December, branch `ui-update`)
 
 Floating layout, gradients and motion are in the shared parts. No feature status and no ledger entry changed. Which sales problems are solved, partly solved or waiting is in `docs/ui-v3/25-CRM-PROBLEM-MAP.md`.
+
+### Interface redesign, third round (28 December, branch `ui-update`)
+
+Added: a guide that passes on each person's own notices and waiting work, a choice of four invoice designs, and figures that open their chart. No ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.

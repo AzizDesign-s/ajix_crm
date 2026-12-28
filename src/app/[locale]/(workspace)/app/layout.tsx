@@ -103,7 +103,6 @@ export default async function WorkspaceLayout({
   const sub = ctx.subscription;
   const banners: ReactNode[] = [];
   if (process.env.NODE_ENV === "development") {
-    const copy = await getTranslations("developmentSchema");
     const fingerprint = await developmentSchemaFingerprint();
     const status = fingerprint
       ? await supabase.rpc("workspace_development_schema_matches", {
@@ -112,34 +111,25 @@ export default async function WorkspaceLayout({
         })
       : null;
     const readiness = developmentSchemaReadiness(status?.data, status?.error?.code);
-    if (readiness !== "ready") {
-      banners.push(
-        <Alert
-          key="development-schema"
-          tone="warning"
-          title={copy(readiness)}
-          className="rounded-none border-x-0 border-t-0"
-        >
-          {copy(readiness === "pending" ? "pendingBody" : readiness === "mismatch" ? "mismatchBody" : "unknownBody")}
-        </Alert>,
-      );
-    }
+    // For the developer, so it goes to the server log and never onto a customer's screen.
+    if (readiness !== "ready")
+      console.warn("[database] " + readiness + ": the connected database does not match supabase/migrations.");
   }
   if (ctx.accessLevel === "read")
     banners.push(
-      <Alert key="ro" tone="warning" className="rounded-none border-x-0 border-t-0">
+      <Alert key="ro" tone="warning">
         {tc("readOnlyMode")}
       </Alert>,
     );
   else if (sub?.status === "grace")
     banners.push(
-      <Alert key="grace" tone="warning" className="rounded-none border-x-0 border-t-0">
+      <Alert key="grace" tone="warning">
         {ta("grace")} · {formatDate(sub.grace_ends_at, locale, ctx.organization.timezone)}
       </Alert>,
     );
   else if (sub?.status === "trialing" && sub.trial_ends_at)
     banners.push(
-      <Alert key="trial" tone="info" className="rounded-none border-x-0 border-t-0">
+      <Alert key="trial" tone="info">
         {ts("trialEnds")}: {formatDate(sub.trial_ends_at, locale, ctx.organization.timezone)}
       </Alert>,
     );
@@ -192,7 +182,7 @@ export default async function WorkspaceLayout({
             sections={workspaceSections(ctx, summary.aal === "aal2", (key) => copy(key as "nav.leads"))}
           />
         }
-        banner={banners.length ? <div>{banners}</div> : undefined}
+        banner={banners.length ? <div className="notice-stack">{banners}</div> : undefined}
       >
         {children}
       </AppShell>

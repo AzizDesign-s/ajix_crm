@@ -451,3 +451,7 @@ Local test copy only. Passed: 1,025 unit tests, translations (5,973 keys), types
 ### Interface redesign, second round (28 December, branch `ui-update`)
 
 Local test copy only. Passed: 1,025 unit tests, types, lint, 47 signed-in desktop journeys and 3 Arabic phone journeys. Automated accessibility rules found nothing on the reference screens; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.
+
+### Interface redesign, third round (28 December, branch `ui-update`)
+
+Local test copy only. Passed: 1,037 unit tests, translations (6,060 keys), types, lint, all signed-in desktop journeys (some only when repeated with fewer running together) and 2 Arabic phone journeys. Automated accessibility rules found nothing on the checked screens; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.

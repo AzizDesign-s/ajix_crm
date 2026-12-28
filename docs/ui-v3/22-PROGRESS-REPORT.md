@@ -36,3 +36,9 @@ The owner approved the direction and asked for a floating layout, gradients and 
 - An animated falcon on the dashboards, My Day, empty lists, errors and a clean import.
 
 The other 123 pages still need their own redesign. The problem map for the CRM is in 25. New images: `screens/floating-*.png`; the before and after images show the first round.
+
+## 28 December: third round, from the owner's feedback
+
+Sidebar foot and collapse control, interactive figures and charts, colour choices, reusable gradient buttons, floating messages, a rebuilt analytics page, one summary on an organization, half-page create screens, the falcon guide on every page and four invoice designs. Images: `screens/round3-*.png`.
+
+The development-database notice is no longer shown to people; it goes to the developer log. The hosted development database still lacks the reviewed migrations. Applying them needs the owner's approval.

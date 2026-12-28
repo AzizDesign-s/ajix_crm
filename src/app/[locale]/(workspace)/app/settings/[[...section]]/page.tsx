@@ -1,3 +1,4 @@
+import { InvoiceDesignPicker } from "@/features/billing/invoice-design-picker";
 import { WorkspaceHolidays } from "@/features/settings/workspace-holidays";
 import { holidayRows } from "@/features/settings/workspace-holidays-model";
 import { WorkspaceRestrictedSeatSummary } from "@/features/platform/workspace-restricted-seat-summary";
@@ -511,12 +512,12 @@ export default async function SettingsPage({
                 <span className="text-xs text-muted">
                   {ta("dueDate")} {formatDate(i.due_date, locale)}
                 </span>
-                <a
-                  className="text-xs text-primary hover:underline"
+                <InvoiceDesignPicker
+                  size="sm"
                   href={`/api/invoices/${i.id}/pdf?workspace=1&locale=${locale}`}
-                >
-                  PDF
-                </a>
+                  label="PDF"
+                  number={i.invoice_number}
+                />
               </li>
             ))}
           </ul>

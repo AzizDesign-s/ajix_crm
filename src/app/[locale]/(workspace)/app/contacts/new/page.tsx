@@ -46,9 +46,10 @@ export default async function NewContactPage({
     return saveContact(values);
   }
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <WorkspaceDirectoryFrame
         mode="form"
+        buddy
         title={t("new")}
         breadcrumbs={[{ label: tn("contacts"), href: "/app/contacts" }, { label: t("new") }]}
       >

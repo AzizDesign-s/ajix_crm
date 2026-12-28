@@ -204,6 +204,8 @@ export function DesignSystemGallery({ locale }: { locale: string }) {
               <Button>{t("Save changes", "حفظ التغييرات")}</Button>
               <Button variant="outline">{t("Export", "تصدير")}</Button>
               <Button variant="secondary">{t("Preview", "معاينة")}</Button>
+              <Button variant="gradient-1">{t("Start tour", "بدء الجولة")}</Button>
+              <Button variant="gradient-2">{t("Upgrade", "ترقية")}</Button>
               <Button variant="ghost">{t("Cancel", "إلغاء")}</Button>
               <Button variant="danger">{t("Delete lead", "حذف العميل المحتمل")}</Button>
               <Button variant="danger-outline">{t("Remove", "إزالة")}</Button>
@@ -596,6 +598,7 @@ export function DesignSystemGallery({ locale }: { locale: string }) {
                   ["search", t("Nothing found", "لا نتائج")],
                   ["alert", t("Something failed", "حدث خطأ")],
                   ["done", t("Finished", "اكتمل")],
+                  ["dance", t("Dance: something new arrived", "رقصة: وصل شيء جديد")],
                 ] as const
               ).map(([mood, label]) => (
                 <li

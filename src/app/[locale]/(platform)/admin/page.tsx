@@ -54,6 +54,7 @@ export default async function AdminDashboard({
   const t = await getTranslations("admin");
   const tc = await getTranslations("common");
   const ts = await getTranslations("admin.subStatus");
+  const tk = await getTranslations("charts");
   const range = rangeFromParams(await searchParams, 30);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("platform_dashboard", {
@@ -111,6 +112,13 @@ export default async function AdminDashboard({
               label={t("totalOrgs")}
               value={formatNumber(d.organizations.total ?? 0, locale)}
               icon={<Building2 />}
+              detail={{
+                explanation: growthHelp,
+                points: d.growth.map((g) => ({ label: month(g.month), value: g.added })),
+                measure: c.newOrgs,
+                shape: "trend",
+                href: canPlatform(access, "organizations.read") ? `/${locale}/admin/organizations` : undefined,
+              }}
               note={
                 t("activeOrgs") +
                 " " +
@@ -126,14 +134,36 @@ export default async function AdminDashboard({
               value={formatNumber(d.users.active ?? 0, locale)}
               note={c.totalMemberships + " " + formatNumber(d.users.total ?? 0, locale)}
               icon={<Users />}
+              color="progress"
+              detail={{
+                points: [
+                  { label: tk("active"), value: d.users.active ?? 0 },
+                  { label: tk("notActive"), value: Math.max(0, (d.users.total ?? 0) - (d.users.active ?? 0)) },
+                ],
+                measure: c.totalMemberships,
+                shape: "parts",
+              }}
             />
             <OptimusMetricTile
               label={t("mrr")}
               value={money(d.revenue.mrr ?? 0)}
               note={t("mrrHint")}
               icon={<WalletCards />}
+              color="money"
+              detail={{
+                explanation: subscriptionsHelp,
+                points: mix.map((item) => ({ label: item.name, value: item.count })),
+                measure: c.currentSubscriptions,
+                shape: "parts",
+                href: canPlatform(access, "subscriptions.read") ? `/${locale}/admin/subscriptions` : undefined,
+              }}
             />
-            <OptimusMetricTile label={t("arr")} value={money(d.revenue.arr ?? 0)} icon={<ChartNoAxesCombined />} />
+            <OptimusMetricTile
+              label={t("arr")}
+              value={money(d.revenue.arr ?? 0)}
+              icon={<ChartNoAxesCombined />}
+              color="documents"
+            />
           </div>
         </section>
         <DashboardOptionalSection id="charts">
@@ -202,12 +232,14 @@ export default async function AdminDashboard({
                 value={money(d.revenue.collected_in_period ?? 0)}
                 note={t("collectedHint")}
                 icon={<Banknote />}
+                color="money"
               />
               <OptimusMetricTile
                 label={t("invoiced")}
                 value={money(d.revenue.invoiced_in_period ?? 0)}
                 note={t("invoicedHint")}
                 icon={<CalendarRange />}
+                color="documents"
               />
             </div>
             <dl aria-label={c.today} className="flex flex-wrap gap-x-8 gap-y-2 text-sm">

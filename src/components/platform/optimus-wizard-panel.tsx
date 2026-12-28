@@ -49,6 +49,7 @@ export function OptimusWizardPanel({
   );
   return (
     <OptimusCreateFrame
+      buddy
       title={title}
       description={description}
       breadcrumbs={breadcrumbs}

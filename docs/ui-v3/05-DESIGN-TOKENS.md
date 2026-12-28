@@ -34,3 +34,9 @@ Order of files: `primitives.css` (raw scales) → `semantic.css` (jobs, light an
 | `brand-*`, `accent-*`, `feature-panel*`, `auth-panel-gradient`, `ajix-toggle-*` | Logo mark, sign-in panel and preference toggle |
 
 Size and motion tokens are in 08 and 15. Live samples: `/design-system` in development.
+
+## Third round (28 December)
+
+- `gradient-1` (royal) and `gradient-2` (ember) are button variants for a feature or a celebration, never a second main action.
+- `data-ajix-palette` (gold, ocean, emerald) reorders the chart colours. Each order was checked for colour-blind separation in light and dark.
+- `data-ajix-cards` (gradient, soft, outline) changes the figure cards. Colour names the kind of figure: money, people, progress, documents, time.

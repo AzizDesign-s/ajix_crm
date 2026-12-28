@@ -4,13 +4,22 @@ import { useAnimate, useReducedMotionConfig } from "motion/react";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
 
-export type FalconMood = "greet" | "search" | "alert" | "done";
+export type FalconMood = "greet" | "search" | "alert" | "done" | "dance";
 
 /**
  * The AJIX falcon, drawn for this product. It plays one short scene and rests, and plays again when
  * someone points at it. It is decoration: the words beside it always carry the message.
  */
-export function Falcon({ mood = "greet", className }: { mood?: FalconMood; className?: string }) {
+export function Falcon({
+  mood = "greet",
+  cue,
+  className,
+}: {
+  mood?: FalconMood;
+  /** Change it to make the falcon act again without the pointer. */
+  cue?: number;
+  className?: string;
+}) {
   const [scope, animate] = useAnimate<SVGSVGElement>();
   const still = useReducedMotionConfig();
   const busy = useRef(false);
@@ -39,26 +48,36 @@ export function Falcon({ mood = "greet", className }: { mood?: FalconMood; class
               animate(part("head"), { rotate: [0, -6, 6, -4, 4, 0] }, { duration: 0.9 }),
               animate(part("wing"), { rotate: [0, -40, 0, -40, 0] }, { duration: 1.1 }),
             ]
-          : mood === "done"
+          : mood === "dance"
             ? [
-                animate(part("bird"), { y: [0, -9, 0, -5, 0] }, { duration: 1.3, ease: "easeInOut" }),
-                animate(part("wing"), { rotate: [0, -100, 0, -80, 0] }, { duration: 1.3, ease: "easeInOut" }),
-              ]
-            : [
-                animate(part("bird"), { y: [7, -3, 0] }, { duration: 0.8, ease: "easeOut" }),
                 animate(
-                  part("wing"),
-                  { rotate: [0, -118, -88, -118, -88, -118, 0] },
-                  { duration: 2.2, ease: "easeInOut" },
+                  part("bird"),
+                  { x: [0, -8, 8, -8, 8, 0], y: [0, -7, 0, -7, 0, 0], rotate: [0, -8, 8, -8, 8, 0] },
+                  { duration: 3.2, ease: "easeInOut" },
                 ),
-                animate(part("head"), { rotate: [0, 6, 0, 6, 0] }, { duration: 2.2, ease: "easeInOut" }),
-              ];
+                animate(part("wing"), { rotate: [0, -110, -30, -110, -30, 0] }, { duration: 3.2, ease: "easeInOut" }),
+                animate(part("head"), { rotate: [0, 9, -9, 9, -9, 0] }, { duration: 3.2, ease: "easeInOut" }),
+              ]
+            : mood === "done"
+              ? [
+                  animate(part("bird"), { y: [0, -9, 0, -5, 0] }, { duration: 1.3, ease: "easeInOut" }),
+                  animate(part("wing"), { rotate: [0, -100, 0, -80, 0] }, { duration: 1.3, ease: "easeInOut" }),
+                ]
+              : [
+                  animate(part("bird"), { y: [7, -3, 0] }, { duration: 0.8, ease: "easeOut" }),
+                  animate(
+                    part("wing"),
+                    { rotate: [0, -118, -88, -118, -88, -118, 0] },
+                    { duration: 2.2, ease: "easeInOut" },
+                  ),
+                  animate(part("head"), { rotate: [0, 6, 0, 6, 0] }, { duration: 2.2, ease: "easeInOut" }),
+                ];
     await Promise.all([blink, ...scene]);
     busy.current = false;
   }, [animate, mood, scope, still]);
   useEffect(() => {
     void play();
-  }, [play]);
+  }, [play, cue]);
   // The animation engine measures from each part's own box, so the joints are given as percentages of it.
   const pivot = (origin: string) => ({ transformBox: "fill-box", transformOrigin: origin }) as const;
   return (

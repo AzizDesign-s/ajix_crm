@@ -14,8 +14,6 @@ import {
   Minimize,
   Monitor,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Search,
   Shield,
@@ -48,6 +46,8 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
+import { FloatingGuide, GuideProvider, useGuide } from "@/features/guide/guide";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { CommandPalette, type QuickCreateItem } from "./command-palette";
 import { platformSearchCopy } from "@/features/platform/platform-record-search";
 import { WorkspaceFavoritePicker, useNavigationOrder, useWorkspaceFavorites } from "./workspace-favorites";
@@ -58,7 +58,6 @@ import { pageActionsFor, type PageAction } from "@/features/shell/page-actions-m
 import { PoweredByBrand } from "./powered-by-brand";
 import { PlatformStatus } from "./platform-status";
 import dashboardShell from "./dashboard-shell.module.css";
-import { SidebarWidthControl } from "./sidebar-width-control";
 import { normalizeSidebarWidth } from "./sidebar-width-model";
 import type { SettingsSearchEntry } from "@/features/settings/settings-sections";
 import { clearDrafts } from "@/components/forms/record-draft";
@@ -249,16 +248,6 @@ function NavList({
   );
 }
 
-const noopSubscribe = () => () => {};
-/** True after hydration; false during SSR and the hydration render. */
-function useHydrated() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
 function subscribeOnline(callback: () => void) {
   window.addEventListener("online", callback);
   window.addEventListener("offline", callback);
@@ -331,12 +320,17 @@ function NotificationCenter({
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const unread = unreadCount ?? notifications.filter((n) => !n.read_at).length;
+  const live = useGuide()?.unread;
+  const unread = live ?? unreadCount ?? notifications.filter((n) => !n.read_at).length;
   const markRead = viewAllHref === "/admin/notifications" ? markPlatformInboxRead : markNotificationsRead;
   return (
     <Popover
       align="end"
       label={t("title")}
+      onOpenChange={(open) => {
+        // Someone wrote while this page was open: fetch the message the badge already counts.
+        if (open && live !== undefined && live !== unreadCount) router.refresh();
+      }}
       className="w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden p-0"
       trigger={
         <Button
@@ -501,7 +495,6 @@ export function AppShell({
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggle = useUiStore((s) => s.toggleSidebar);
   const savedSidebarWidth = useUiStore((s) => s.sidebarWidth);
-  const setSidebarWidth = useUiStore((s) => s.setSidebarWidth);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const openShortcutHelp = useUiStore((s) => s.openShortcutHelp);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -644,6 +637,15 @@ export function AppShell({
           onNavigate={mobile ? () => setMobileOpen(false) : undefined}
         />
         <div className={cn(dashboardShell.profileFooter, rail && dashboardShell.profileFooterCompact)}>
+          <div className={dashboardShell.railTools}>
+            <PoweredByBrand compact={rail} />
+            {mobile ? (
+              <span className="flex sm:hidden">
+                <LanguageSwitcher />
+                <ThemeSwitcher />
+              </span>
+            ) : null}
+          </div>
           <div className={dashboardShell.sidebarProfile}>
             <Link
               href={profileHref}
@@ -668,35 +670,6 @@ export function AppShell({
               <LogOut className="rtl:rotate-180" aria-hidden="true" />
             </Button>
           </div>
-          <div className={dashboardShell.railTools}>
-            <PoweredByBrand compact={rail} />
-            {mobile ? (
-              <span className="flex sm:hidden">
-                <LanguageSwitcher />
-                <ThemeSwitcher />
-              </span>
-            ) : (
-              <>
-                {rail ? null : (
-                  <SidebarWidthControl width={sidebarWidth} defaultWidth={256} onChange={setSidebarWidth} />
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={toggle}
-                  aria-expanded={!isCollapsed}
-                  aria-label={isCollapsed ? t("expand") : t("collapse")}
-                  title={isCollapsed ? t("expand") : t("collapse")}
-                >
-                  {isCollapsed ? (
-                    <PanelLeftOpen className="rtl:rotate-180" aria-hidden="true" />
-                  ) : (
-                    <PanelLeftClose className="rtl:rotate-180" aria-hidden="true" />
-                  )}
-                </Button>
-              </>
-            )}
-          </div>
         </div>
       </>
     );
@@ -705,208 +678,226 @@ export function AppShell({
   const currentActions = portal === "workspace" ? pageActionsFor(pageActions, pathname) : [];
 
   return (
-    <div className={dashboardShell.chrome}>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
-      >
-        {tc("skipToContent")}
-      </a>
-      <m.aside
-        layoutRoot
-        data-collapsed={isCollapsed}
-        style={!isCollapsed && sidebarWidth !== null ? { width: sidebarWidth } : undefined}
-        className={dashboardShell.sidebar}
-      >
-        {sidebarContent(false)}
-      </m.aside>
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen} side="start" title={productName}>
-        <div className={dashboardShell.drawer}>{sidebarContent(true)}</div>
-      </Sheet>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <NavigationProgress />
-        <NetworkStatus />
-        {banner}
-        <header className={dashboardShell.topbar}>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-ms-2 lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label={t("openMenu")}
-          >
-            <Menu />
-          </Button>
-          <span className={dashboardShell.contextLabel} dir="auto">
-            {contextLabel}
-          </span>
-          {parentRoute ? (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="-ms-2 hidden shrink-0 xl:inline-flex"
-              onClick={goToParent}
-              aria-label={t("backToModule", { module: t(parentRoute.labelKey) })}
-              title={t("backToModule", { module: t(parentRoute.labelKey) })}
-            >
-              <ChevronLeft className="rtl:rotate-180" aria-hidden />
-            </Button>
-          ) : null}
+    <GuideProvider
+      key={currentOrg?.id ?? portal}
+      portal={workspace ? "workspace" : "platform"}
+      name={user.name}
+      unread={unreadCount ?? notifications.filter((n) => !n.read_at).length}
+    >
+      <div className={dashboardShell.chrome}>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
+        >
+          {tc("skipToContent")}
+        </a>
+        <m.aside
+          layoutRoot
+          data-collapsed={isCollapsed}
+          style={!isCollapsed && sidebarWidth !== null ? { width: sidebarWidth } : undefined}
+          className={dashboardShell.sidebar}
+        >
+          <div className={dashboardShell.railPanel}>{sidebarContent(false)}</div>
           <button
             type="button"
-            className={dashboardShell.platformSearch}
-            data-shell-search=""
-            aria-haspopup="dialog"
-            onClick={() => setCommandOpen(true)}
-            aria-label={`${searchLabel} Ctrl K`}
+            onClick={toggle}
+            className={dashboardShell.collapseHandle}
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? t("expand") : t("collapse")}
+            title={isCollapsed ? t("expand") : t("collapse")}
           >
-            <Search size={16} aria-hidden="true" />
-            <span>{searchLabel}</span> <kbd aria-hidden="true">Ctrl K</kbd>
+            <ChevronLeft aria-hidden="true" />
           </button>
-          <div className={dashboardShell.actions}>
-            {currentActions.length > 0 ? (
+        </m.aside>
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen} side="start" title={productName}>
+          <div className={dashboardShell.drawer}>{sidebarContent(true)}</div>
+        </Sheet>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <NavigationProgress />
+          <NetworkStatus />
+          {banner}
+          <header className={dashboardShell.topbar}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-ms-2 lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label={t("openMenu")}
+            >
+              <Menu />
+            </Button>
+            <span className={dashboardShell.contextLabel} dir="auto">
+              {contextLabel}
+            </span>
+            {parentRoute ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="-ms-2 hidden shrink-0 xl:inline-flex"
+                onClick={goToParent}
+                aria-label={t("backToModule", { module: t(parentRoute.labelKey) })}
+                title={t("backToModule", { module: t(parentRoute.labelKey) })}
+              >
+                <ChevronLeft className="rtl:rotate-180" aria-hidden />
+              </Button>
+            ) : null}
+            <button
+              type="button"
+              className={dashboardShell.platformSearch}
+              data-shell-search=""
+              aria-haspopup="dialog"
+              onClick={() => setCommandOpen(true)}
+              aria-label={`${searchLabel} Ctrl K`}
+            >
+              <Search size={16} aria-hidden="true" />
+              <span>{searchLabel}</span> <kbd aria-hidden="true">Ctrl K</kbd>
+            </button>
+            <div className={dashboardShell.actions}>
+              {currentActions.length > 0 ? (
+                <DropdownMenu
+                  trigger={
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="hidden sm:inline-flex"
+                      aria-label={pageActionText("menu")}
+                      title={pageActionText("menu")}
+                    >
+                      <Zap aria-hidden />
+                    </Button>
+                  }
+                  items={[
+                    { type: "label", label: pageActionText("menu") },
+                    ...currentActions.map((action) => ({ label: action.label, href: `/${locale}${action.href}` })),
+                  ]}
+                />
+              ) : null}
+              {workspace && quickCreate.length > 0 ? (
+                <DropdownMenu
+                  trigger={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={dashboardShell.workspaceCreate}
+                      aria-label={t("quickCreate")}
+                    >
+                      <Plus aria-hidden />
+                      <span>{t("quickCreate")}</span>
+                    </Button>
+                  }
+                  items={quickCreate.map((q) => ({ label: q.label, href: `/${locale}${q.href}` }))}
+                />
+              ) : null}
+              {platformChrome ? <PlatformStatus /> : null}
+              <NotificationCenter
+                notifications={notifications}
+                unreadCount={unreadCount}
+                viewAllHref={workspace ? "/app/notifications" : "/admin/notifications"}
+              />
+              <span className="hidden sm:flex">
+                <LanguageSwitcher />
+                <ThemeSwitcher />
+              </span>
               <DropdownMenu
                 trigger={
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="hidden sm:inline-flex"
-                    aria-label={pageActionText("menu")}
-                    title={pageActionText("menu")}
-                  >
-                    <Zap aria-hidden />
-                  </Button>
+                  <button type="button" className={dashboardShell.profile} aria-label={user.name}>
+                    {avatar}
+                  </button>
                 }
                 items={[
-                  { type: "label", label: pageActionText("menu") },
-                  ...currentActions.map((action) => ({ label: action.label, href: `/${locale}${action.href}` })),
+                  { type: "label", label: user.email },
+                  {
+                    label: t("profile"),
+                    icon: <UserRound />,
+                    href: `/${locale}${profileHref}`,
+                  },
+                  ...(parentRoute
+                    ? [
+                        {
+                          label: t("backToModule", { module: t(parentRoute.labelKey) }),
+                          icon: <ChevronLeft className="rtl:rotate-180" />,
+                          onSelect: goToParent,
+                        },
+                      ]
+                    : []),
+                  ...(workspace && fullscreen !== "unavailable"
+                    ? [
+                        {
+                          label: t(fullscreen === "on" ? "exitFullscreen" : "enterFullscreen"),
+                          icon: fullscreen === "on" ? <Minimize /> : <Maximize />,
+                          onSelect: toggleFullscreen,
+                        },
+                      ]
+                    : []),
+                  ...(workspace && nav.some((group) => group.items.some((item) => item.href === "/app/support"))
+                    ? [{ label: t("helpCenter"), icon: <CircleHelp />, href: `/${locale}/app/help` }]
+                    : []),
+                  ...(portal === "workspace" && user.platformHref
+                    ? [{ label: t("goToAdmin"), icon: <Shield />, href: `/${locale}${user.platformHref}` }]
+                    : []),
+                  ...(portal === "platform" && user.hasWorkspace
+                    ? [{ label: t("goToWorkspace"), icon: <Building2 />, href: `/${locale}/app` }]
+                    : []),
+                  ...(workspace
+                    ? [
+                        {
+                          label: t("preferences"),
+                          icon: <SlidersHorizontal />,
+                          href: `/${locale}/app/profile#preferences`,
+                        },
+                      ]
+                    : []),
+                  { label: t("keyboardShortcuts"), icon: <Keyboard />, onSelect: openShortcutHelp },
+                  {
+                    label: locale === "ar" ? "English" : "العربية",
+                    icon: <Languages />,
+                    phoneOnly: true,
+                    onSelect: () => navigateToDocumentLocale(locale === "ar" ? "en" : "ar"),
+                  },
+                  ...(
+                    [
+                      ["light", "themeLight", <Sun key="light" />],
+                      ["dark", "themeDark", <Moon key="dark" />],
+                      ["system", "themeSystem", <Monitor key="system" />],
+                    ] as const
+                  ).map(([value, label, icon]) => ({
+                    label: `${t("theme")}: ${t(label)}`,
+                    icon,
+                    phoneOnly: true,
+                    onSelect: () => setTheme(value),
+                  })),
+                  { type: "separator" as const },
+                  {
+                    label: t("signOut"),
+                    icon: <LogOut />,
+                    onSelect: leaveSession,
+                  },
                 ]}
               />
-            ) : null}
-            {workspace && quickCreate.length > 0 ? (
-              <DropdownMenu
-                trigger={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={dashboardShell.workspaceCreate}
-                    aria-label={t("quickCreate")}
-                  >
-                    <Plus aria-hidden />
-                    <span>{t("quickCreate")}</span>
-                  </Button>
-                }
-                items={quickCreate.map((q) => ({ label: q.label, href: `/${locale}${q.href}` }))}
-              />
-            ) : null}
-            {platformChrome ? <PlatformStatus /> : null}
-            <NotificationCenter
-              notifications={notifications}
-              unreadCount={unreadCount}
-              viewAllHref={workspace ? "/app/notifications" : "/admin/notifications"}
-            />
-            <span className="hidden sm:flex">
-              <LanguageSwitcher />
-              <ThemeSwitcher />
-            </span>
-            <DropdownMenu
-              trigger={
-                <button type="button" className={dashboardShell.profile} aria-label={user.name}>
-                  {avatar}
-                </button>
-              }
-              items={[
-                { type: "label", label: user.email },
-                {
-                  label: t("profile"),
-                  icon: <UserRound />,
-                  href: `/${locale}${profileHref}`,
-                },
-                ...(parentRoute
-                  ? [
-                      {
-                        label: t("backToModule", { module: t(parentRoute.labelKey) }),
-                        icon: <ChevronLeft className="rtl:rotate-180" />,
-                        onSelect: goToParent,
-                      },
-                    ]
-                  : []),
-                ...(workspace && fullscreen !== "unavailable"
-                  ? [
-                      {
-                        label: t(fullscreen === "on" ? "exitFullscreen" : "enterFullscreen"),
-                        icon: fullscreen === "on" ? <Minimize /> : <Maximize />,
-                        onSelect: toggleFullscreen,
-                      },
-                    ]
-                  : []),
-                ...(workspace && nav.some((group) => group.items.some((item) => item.href === "/app/support"))
-                  ? [{ label: t("helpCenter"), icon: <CircleHelp />, href: `/${locale}/app/help` }]
-                  : []),
-                ...(portal === "workspace" && user.platformHref
-                  ? [{ label: t("goToAdmin"), icon: <Shield />, href: `/${locale}${user.platformHref}` }]
-                  : []),
-                ...(portal === "platform" && user.hasWorkspace
-                  ? [{ label: t("goToWorkspace"), icon: <Building2 />, href: `/${locale}/app` }]
-                  : []),
-                ...(workspace
-                  ? [
-                      {
-                        label: t("preferences"),
-                        icon: <SlidersHorizontal />,
-                        href: `/${locale}/app/profile#preferences`,
-                      },
-                    ]
-                  : []),
-                { label: t("keyboardShortcuts"), icon: <Keyboard />, onSelect: openShortcutHelp },
-                {
-                  label: locale === "ar" ? "English" : "العربية",
-                  icon: <Languages />,
-                  phoneOnly: true,
-                  onSelect: () => navigateToDocumentLocale(locale === "ar" ? "en" : "ar"),
-                },
-                ...(
-                  [
-                    ["light", "themeLight", <Sun key="light" />],
-                    ["dark", "themeDark", <Moon key="dark" />],
-                    ["system", "themeSystem", <Monitor key="system" />],
-                  ] as const
-                ).map(([value, label, icon]) => ({
-                  label: `${t("theme")}: ${t(label)}`,
-                  icon,
-                  phoneOnly: true,
-                  onSelect: () => setTheme(value),
-                })),
-                { type: "separator" as const },
-                {
-                  label: t("signOut"),
-                  icon: <LogOut />,
-                  onSelect: leaveSession,
-                },
-              ]}
-            />
-          </div>
-        </header>
-        {sectionNav}
-        <main
-          id="main"
-          data-optimus-content={platformChrome && pathname === "/admin" ? "dashboard" : "module"}
-          className={dashboardShell.main}
-          tabIndex={-1}
-        >
-          {children}
-        </main>
+            </div>
+          </header>
+          {sectionNav}
+          <main
+            id="main"
+            data-optimus-content={platformChrome && pathname === "/admin" ? "dashboard" : "module"}
+            className={dashboardShell.main}
+            tabIndex={-1}
+          >
+            {children}
+          </main>
+        </div>
+        <CommandPalette
+          key={workspaceFavoriteScope ?? currentOrg?.id ?? portal}
+          nav={nav}
+          quickCreate={quickCreate}
+          navigationOnly={!workspace}
+          workspaceChoices={workspace ? organizations.filter((org) => org.id !== currentOrg?.id) : []}
+          switchWorkspace={switchOrg}
+          settingsEntries={settingsEntries}
+        />
+        <FloatingGuide />
       </div>
-      <CommandPalette
-        key={workspaceFavoriteScope ?? currentOrg?.id ?? portal}
-        nav={nav}
-        quickCreate={quickCreate}
-        navigationOnly={!workspace}
-        workspaceChoices={workspace ? organizations.filter((org) => org.id !== currentOrg?.id) : []}
-        switchWorkspace={switchOrg}
-        settingsEntries={settingsEntries}
-      />
-    </div>
+    </GuideProvider>
   );
 }

@@ -102,20 +102,17 @@ export function Alert({
   className?: string;
   action?: ReactNode;
 }) {
-  const styles = {
-    info: "border-info/30 bg-info-soft text-info",
-    warning: "border-warning/30 bg-warning-soft text-warning",
-    danger: "border-danger/30 bg-danger-soft text-danger",
-    success: "border-success/30 bg-success-soft text-success",
-  }[tone];
   const Icon = tone === "danger" || tone === "warning" ? AlertTriangle : tone === "success" ? CheckCircle2 : Info;
   return (
     <div
-      className={cn("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", styles, className)}
+      data-tone={tone}
+      className={cn("notice flex items-start gap-3 rounded-xl px-3.5 py-3 text-sm", className)}
       role={tone === "danger" ? "alert" : "status"}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1 text-foreground">
+      <span className="notice-icon grid size-8 shrink-0 place-items-center rounded-lg" aria-hidden>
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1 self-center text-foreground">
         {title ? <p className="font-medium">{title}</p> : null}
         {children ? <div className={cn("text-muted", title ? "mt-0.5" : "")}>{children}</div> : null}
       </div>

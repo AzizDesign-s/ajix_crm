@@ -308,16 +308,19 @@ export default async function OrganizationsPage({
             label: locale === "ar" ? "إجمالي المؤسسات" : "Total organizations",
             value: totalOrgs.error ? null : totalOrgs.count,
             icon: optimusMetricIcons.total,
+            href: path,
           },
           {
             label: locale === "ar" ? "المؤسسات النشطة" : "Active organizations",
             value: activeOrgs.error ? null : activeOrgs.count,
             icon: optimusMetricIcons.active,
+            href: path + "?status=active",
           },
           {
             label: locale === "ar" ? "المؤسسات الجديدة هذا الشهر" : "New this month",
             value: newOrgs.error ? null : newOrgs.count,
             icon: optimusMetricIcons.recent,
+            href: path + "?sort=created_at&dir=desc",
           },
         ]}
       />

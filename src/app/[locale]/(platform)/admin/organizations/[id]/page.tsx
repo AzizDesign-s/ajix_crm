@@ -1,3 +1,4 @@
+import { OverviewFact } from "@/features/platform/overview-fact";
 import { OrganizationWorkspaceSetupProgress } from "@/features/platform/organization-workspace-setup-progress";
 import { OrganizationEntitlementHistory } from "@/features/platform/organization-entitlement-history";
 import { CreditCard, Database, Pencil, UsersRound } from "lucide-react";
@@ -8,7 +9,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, DescriptionList, LinkTabs, SectionHeader } from "@/components/ui/page-header";
-import { commercialTableLabels, OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
+import { commercialTableLabels } from "@/features/platform/optimus-commercial-ui";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { OrgStatusControls, ResendOwnerInvite } from "@/features/platform/components";
 import { OrganizationTimeline } from "@/features/platform/organization-timeline";
@@ -192,35 +193,47 @@ export default async function OrganizationDetail({
             {t("purgeHint")} {formatDate(org.data_retention_until, locale)}
           </Alert>
         ) : null}
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {canReadSubscriptions ? (
-            <OptimusOverviewPanel
-              icon={CreditCard}
-              title={viewLabels.subscription}
-              description={subsError ? orgCopy.unavailable : (packageName ?? orgCopy.noSubscription)}
+        <Card className="overflow-hidden">
+          <dl className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
+            {canReadSubscriptions ? (
+              <OverviewFact
+                icon={<CreditCard />}
+                label={viewLabels.subscription}
+                value={subsError ? orgCopy.unavailable : (packageName ?? orgCopy.noSubscription)}
+              >
+                {currentSub && !subsError ? (
+                  <StatusBadge
+                    status={currentSub.status}
+                    label={t(("subStatus." + currentSub.status) as "subStatus.active")}
+                  />
+                ) : null}
+                <Link href={base + "?tab=subscription"} className="text-13 font-medium text-primary hover:underline">
+                  {viewLabels.viewPlan}
+                </Link>
+              </OverviewFact>
+            ) : null}
+            <OverviewFact
+              icon={<UsersRound />}
+              label={t("activeUsers")}
+              value={seats}
+              used={
+                activeMembers !== null && currentSub?.user_limit ? activeMembers / currentSub.user_limit : undefined
+              }
             >
-              {currentSub && !subsError ? (
-                <StatusBadge
-                  status={currentSub.status}
-                  label={t(("subStatus." + currentSub.status) as "subStatus.active")}
-                />
-              ) : null}
-              <Link href={base + "?tab=subscription"} className={buttonClass("secondary", "sm")}>
-                {viewLabels.viewPlan}
-              </Link>
-            </OptimusOverviewPanel>
-          ) : null}
-          <OptimusOverviewPanel
-            icon={UsersRound}
-            title={t("activeUsers")}
-            description={members.error ? orgCopy.seatsError : undefined}
-          >
-            <span className="text-2xl font-semibold tabular-nums">{seats}</span>
-          </OptimusOverviewPanel>
-          <OptimusOverviewPanel icon={Database} title={t("storage")}>
-            <span className="text-2xl font-semibold tabular-nums">{storage}</span>
-          </OptimusOverviewPanel>
-        </div>
+              {members.error ? <span className="text-13 text-muted">{orgCopy.seatsError}</span> : null}
+            </OverviewFact>
+            <OverviewFact
+              icon={<Database />}
+              label={t("storage")}
+              value={storage}
+              used={
+                currentSub?.storage_limit_mb
+                  ? org.storage_used_bytes / (currentSub.storage_limit_mb * 1048576)
+                  : undefined
+              }
+            />
+          </dl>
+        </Card>
         <div className="grid min-w-0 items-start gap-5 sm:gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader

@@ -1,7 +1,8 @@
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { StatCard } from "@/components/ui/card";
+import { StatCard, type KpiColor } from "@/components/ui/card";
+import type { KpiDetail } from "@/components/charts/kpi-explore";
 import { Tooltip } from "@/components/ui/overlay";
 
 export function OptimusMetricTile({
@@ -9,13 +10,26 @@ export function OptimusMetricTile({
   value,
   note,
   icon,
+  color,
+  detail,
 }: {
   label: string;
   value: string;
   note?: string;
   icon: ReactNode;
+  color?: KpiColor;
+  detail?: KpiDetail;
 }) {
-  return <StatCard label={<h3 className="font-medium">{label}</h3>} value={value} hint={note} icon={icon} />;
+  return (
+    <StatCard
+      label={<h3 className="font-medium">{label}</h3>}
+      value={value}
+      hint={note}
+      icon={icon}
+      color={color}
+      detail={detail ? { ...detail, name: label } : undefined}
+    />
+  );
 }
 
 export function OptimusChartHelp({ name, explanation }: { name: string; explanation: string }) {

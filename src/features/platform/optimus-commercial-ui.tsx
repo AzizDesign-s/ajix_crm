@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Activity, CalendarPlus, Layers3, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
+import { Link } from "@/i18n/navigation";
 import skin from "./optimus-commercial.module.css";
 import { sparklinePoints } from "./list-kpi-chart";
 
@@ -12,6 +13,8 @@ type ListMetric = {
   caption?: string;
   skipShare?: boolean;
   trend?: readonly number[];
+  /** Opens the list already narrowed to what this figure counts. */
+  href?: string;
 };
 
 const defaults = [Layers3, Activity, CalendarPlus];
@@ -32,7 +35,7 @@ export function OptimusListMetrics({
 
   return (
     <dl className={skin.metrics}>
-      {items.map(({ label, value, icon: MetricIcon = defaults[0], caption, skipShare, trend }, i) => {
+      {items.map(({ label, value, icon: MetricIcon = defaults[0], caption, skipShare, trend, href }, i) => {
         const Icon = items[i]?.icon ?? defaults[i % defaults.length] ?? MetricIcon ?? Activity;
         const share =
           !skipShare &&
@@ -50,10 +53,16 @@ export function OptimusListMetrics({
           ? "الاشتراكات الجديدة خلال 7 أيام، من الأقدم إلى الأحدث"
           : "New subscriptions over 7 days, oldest to newest";
         return (
-          <div className={skin.metric} key={label}>
+          <div className={skin.metric} key={label} data-kpi={[2, 3, 5, 1, 4][i % 5]}>
             <dt>
               <Icon aria-hidden />
-              {label}
+              {href ? (
+                <Link href={href} className={skin.metricLink}>
+                  {label}
+                </Link>
+              ) : (
+                label
+              )}
             </dt>
             <dd>{typeof value === "number" ? number.format(value) : (value ?? "—")}</dd>
             {caption ? <dd className={skin.metricCaption}>{caption}</dd> : null}
@@ -72,7 +81,12 @@ export function OptimusListMetrics({
                 {ar ? "جديد خلال 7 أيام" : "New in the last 7 days"}
               </dd>
             ) : share !== null && i > 0 ? (
-              <dd className={skin.metricCaption}>{shareLabel}</dd>
+              <dd className={skin.metricCaption}>
+                <span aria-hidden className={skin.metricShare}>
+                  <span style={{ inlineSize: share * 100 + "%" }} />
+                </span>
+                {shareLabel}
+              </dd>
             ) : null}
           </div>
         );

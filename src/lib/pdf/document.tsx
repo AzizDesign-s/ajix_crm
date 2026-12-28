@@ -3,6 +3,9 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { Document, Font, Image as PdfImage, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 
+import type { InvoiceDesign } from "@/features/billing/invoice-design-model";
+import { DesignedInvoice } from "./invoice-designs";
+
 let registered = false;
 export function registerFonts() {
   if (registered) return;
@@ -25,6 +28,7 @@ export function registerFonts() {
   registered = true;
 }
 
+export type { InvoiceDesign };
 export type PdfLine = {
   name: string;
   description?: string | null;
@@ -39,6 +43,8 @@ export type PdfLine = {
 export type PdfDocumentData = {
   locale: "en" | "ar";
   treatment?: "invoice" | "quotation";
+  /** Invoices only. Without it the document keeps the classic layout. */
+  design?: InvoiceDesign;
   /** Quotation design choices. Other documents keep the standard look. */
   accent?: string;
   hideDiscount?: boolean;
@@ -354,5 +360,11 @@ export async function renderPdf(data: PdfDocumentData, quotationLogo?: Buffer): 
       : data.treatment === "quotation"
         ? quotationLogo
         : undefined;
-  return renderToBuffer(<QuoteDoc data={data} logo={logo} />);
+  return renderToBuffer(
+    data.design && data.design !== "classic" ? (
+      <DesignedInvoice data={data} logo={logo} design={data.design} />
+    ) : (
+      <QuoteDoc data={data} logo={logo} />
+    ),
+  );
 }

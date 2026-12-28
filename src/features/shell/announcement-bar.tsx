@@ -55,7 +55,7 @@ export function AnnouncementBar({
       )}
     >
       <Icon className={cn("size-4 shrink-0", maintenance ? "text-warning" : "text-muted")} aria-hidden />
-      <p dir="auto" className="min-w-0 flex-1 truncate" title={body}>
+      <p dir="auto" className="my-2 min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate" title={body}>
         <strong className="font-semibold">{title}</strong> <span className="text-muted">{body}</span>
       </p>
       <Link

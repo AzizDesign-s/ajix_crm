@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildInvoicePdf } from "@/features/billing/invoice-pdf";
+import { invoiceDesign } from "@/features/billing/invoice-design-model";
 import { invoicePdfScope } from "@/features/billing/workspace-invoices-model";
 import { resolveWorkspace } from "@/lib/auth/workspace";
 import { can } from "@/lib/permissions";
@@ -28,16 +29,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     workspace?.ok && can(workspace.ctx, "settings.manage") ? workspace.ctx.organization.id : null,
   );
   if (!scope) return jsonError(404, "not_found", "Invoice not found", requestId);
-  const locale = new URL(request.url).searchParams.get("locale") === "ar" ? "ar" : "en";
+  const options = new URL(request.url).searchParams;
+  const locale = options.get("locale") === "ar" ? "ar" : "en";
   // Explicit workspace scope still applies to dual-role callers.
-  const pdf = await buildInvoicePdf(id, locale, scope).catch(() => undefined);
+  const pdf = await buildInvoicePdf(id, locale, scope, invoiceDesign(options.get("design"))).catch(() => undefined);
   if (pdf === undefined)
     return jsonError(503, "invoice_unavailable", "Could not load the complete invoice. Please try again.", requestId);
   if (!pdf) return jsonError(404, "not_found", "Invoice not found", requestId);
   return new NextResponse(new Uint8Array(pdf.buffer), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `attachment; filename="${pdf.fileName}"`,
+      "content-disposition": `${options.get("view") === "1" ? "inline" : "attachment"}; filename="${pdf.fileName}"`,
       "cache-control": "private, no-store",
       "x-request-id": requestId,
     },

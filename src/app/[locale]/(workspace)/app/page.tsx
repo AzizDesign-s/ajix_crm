@@ -311,11 +311,53 @@ export default async function DashboardPage({
       ? unqualifiedValue
       : null;
   const periodCounts = dashboardPeriodCounts(ctx, d);
+  // The closer look reuses the figures this page already loaded and is allowed to show.
+  const leadParts = (name: string) => ({
+    name,
+    measure: t("leadsByStatus"),
+    shape: "parts" as const,
+    points: d.leads_by_status.map((row) => ({ label: row.name, value: row.count })),
+    href: `/${locale}/app/leads`,
+  });
+  const sourceParts = (name: string) =>
+    leadSourceFieldsVisible(ctx)
+      ? {
+          name,
+          explanation: t("conversionHint"),
+          measure: t("leadSources"),
+          shape: "parts" as const,
+          points: d.lead_sources.map((row) => ({ label: row.name, value: row.count })),
+        }
+      : undefined;
+  const pipelineParts = (name: string) =>
+    visibility.dealPipeline
+      ? {
+          name,
+          measure: t("pipelineByStage"),
+          shape: "parts" as const,
+          currency: cur,
+          points: d.pipeline_by_stage.map((row) => ({ label: row.name, value: row.value })),
+          href: `/${locale}/app/deals/board`,
+        }
+      : undefined;
+  const wonSeries = (name: string) => ({
+    name,
+    measure: t("wonTrend"),
+    shape: "trend" as const,
+    currency: cur,
+    points: d.won_trend.map((row) => ({ label: row.month, value: row.value })),
+  });
+  const wonCount = (name: string) => ({
+    ...wonSeries(name),
+    currency: undefined,
+    points: d.won_trend.map((row) => ({ label: row.month, value: row.count })),
+  });
   const leadMetrics = numberCards(
     showLeads ? (
       <>
         <StatCard
           key="totalLeads"
+          color="people"
           label={t("totalLeads")}
           info={info("totalLeads", t("totalLeads"))}
           value={formatNumber(d.leads.total, locale)}
@@ -324,6 +366,8 @@ export default async function DashboardPage({
         />
         <StatCard
           key="newLeads"
+          color="people"
+          detail={leadParts(t("newLeads"))}
           label={t("newLeads")}
           info={info("newLeads", t("newLeads"))}
           value={formatNumber(d.leads.new, locale)}
@@ -331,6 +375,8 @@ export default async function DashboardPage({
         />
         <StatCard
           key="qualifiedLeads"
+          color="people"
+          detail={leadParts(t("qualifiedLeads"))}
           label={t("qualifiedLeads")}
           info={info("qualifiedLeads", t("qualifiedLeads"))}
           value={formatNumber(d.leads.qualified, locale)}
@@ -340,6 +386,7 @@ export default async function DashboardPage({
         {unqualifiedCount !== null ? (
           <StatCard
             key="unqualifiedLeads"
+            color="people"
             label={t("unqualifiedLeads")}
             info={info("unqualifiedLeads", t("unqualifiedLeads"))}
             value={formatNumber(unqualifiedCount, locale)}
@@ -351,6 +398,7 @@ export default async function DashboardPage({
         {periodCounts.converted !== null ? (
           <StatCard
             key="convertedLeads"
+            color="people"
             label={t("convertedLeads")}
             info={info("convertedLeads", t("convertedLeads"))}
             value={formatNumber(periodCounts.converted, locale)}
@@ -361,6 +409,8 @@ export default async function DashboardPage({
         ) : null}
         <StatCard
           key="conversionRate"
+          color="people"
+          detail={sourceParts(t("conversionRate"))}
           label={t("conversionRate")}
           info={info("conversionRate", t("conversionRate"))}
           value={`${formatNumber(conversion, locale)}%`}
@@ -375,6 +425,7 @@ export default async function DashboardPage({
       <>
         <StatCard
           key="activeDeals"
+          color="money"
           label={t("activeDeals")}
           info={info("activeDeals", t("activeDeals"))}
           value={formatNumber(d.deals.active, locale)}
@@ -384,6 +435,8 @@ export default async function DashboardPage({
         {visibility.dealValue ? (
           <StatCard
             key="pipelineValue"
+            color="money"
+            detail={pipelineParts(t("pipelineValue"))}
             label={t("pipelineValue")}
             info={info("pipelineValue", t("pipelineValue"))}
 
@@ -394,6 +447,8 @@ export default async function DashboardPage({
         {visibility.dealWeighted ? (
           <StatCard
             key="expectedRevenue"
+            color="money"
+            detail={pipelineParts(t("expectedRevenue"))}
             label={t("expectedRevenue")}
             info={info("expectedRevenue", t("expectedRevenue"))}
             value={formatCompactCurrency(d.deals.weighted_value, cur, locale)}
@@ -404,6 +459,8 @@ export default async function DashboardPage({
         {visibility.dealWon ? (
           <StatCard
             key="wonValue"
+            color="money"
+            detail={wonSeries(t("wonValue"))}
             label={t("wonValue")}
             info={info("wonValue", t("wonValue"))}
             value={formatCompactCurrency(d.deals.won_value, cur, locale)}
@@ -415,6 +472,8 @@ export default async function DashboardPage({
         {periodCounts.won !== null ? (
           <StatCard
             key="wonDeals"
+            color="money"
+            detail={wonCount(t("wonDeals"))}
             label={t("wonDeals")}
             info={info("wonDeals", t("wonDeals"))}
             value={formatNumber(periodCounts.won, locale)}
@@ -426,6 +485,7 @@ export default async function DashboardPage({
         {periodCounts.lost !== null ? (
           <StatCard
             key="lostDeals"
+            color="money"
             label={t("lostDeals")}
             info={info("lostDeals", t("lostDeals"))}
             value={formatNumber(periodCounts.lost, locale)}
@@ -437,6 +497,7 @@ export default async function DashboardPage({
         {sizeVisible ? (
           <StatCard
             key="size"
+            color="money"
             label={averageText("size")}
             info={info("averageDealSize", averageText("size"))}
             value={
@@ -451,6 +512,7 @@ export default async function DashboardPage({
         {cycleVisible ? (
           <StatCard
             key="cycle"
+            color="money"
             label={averageText("cycle")}
             info={info("averageCycle", averageText("cycle"))}
             value={
@@ -478,6 +540,7 @@ export default async function DashboardPage({
       <>
         <StatCard
           key="pendingApproval"
+          color="documents"
           label={t("pendingApproval")}
           info={info("pendingApproval", t("pendingApproval"))}
           value={formatNumber(d.quotations.pending_approval, locale)}
@@ -487,6 +550,7 @@ export default async function DashboardPage({
         />
         <StatCard
           key="awaitingCustomer"
+          color="documents"
           label={t("awaitingCustomer")}
           info={info("awaitingCustomer", t("awaitingCustomer"))}
           value={formatNumber(d.quotations.awaiting_customer, locale)}
@@ -496,6 +560,7 @@ export default async function DashboardPage({
         {approvalCounts.map(({ key, value }) => (
           <StatCard
             key={key}
+            color="documents"
             label={approvalText(key)}
             value={formatNumber(value, locale)}
             hint={t("currentInternalApprovalHint")}
@@ -509,6 +574,7 @@ export default async function DashboardPage({
         acceptedQuotes >= 0 ? (
           <StatCard
             key="acceptedQuotations"
+            color="documents"
             label={t("acceptedQuotations")}
             info={info("acceptedQuotations", t("acceptedQuotations"))}
             value={formatNumber(acceptedQuotes, locale)}
@@ -525,6 +591,7 @@ export default async function DashboardPage({
       <>
         <StatCard
           key="upcomingActivities"
+          color="time"
           label={t("upcomingActivities")}
           info={info("upcomingActivities", t("upcomingActivities"))}
           value={formatNumber(d.activities.upcoming, locale)}
@@ -532,6 +599,7 @@ export default async function DashboardPage({
         />
         <StatCard
           key="overdueTasks"
+          color="time"
           label={t("overdueTasks")}
           info={info("overdueTasks", t("overdueTasks"))}
           value={formatNumber(d.activities.overdue, locale)}

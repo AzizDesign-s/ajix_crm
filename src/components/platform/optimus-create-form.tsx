@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { CreateBuddy } from "@/features/guide/create-buddy";
 import { cn } from "@/lib/utils";
 import styles from "./optimus-create-form.module.css";
 
@@ -44,6 +45,7 @@ export function OptimusCreateFrame({
   titleLevel = 1,
   className,
   hero,
+  buddy,
 }: {
   title: string;
   description?: string;
@@ -55,9 +57,12 @@ export function OptimusCreateFrame({
   titleLevel?: 1 | 2;
   className?: string;
   hero?: boolean;
+  /** For adding something new: the form takes one half, the AJIX panel that follows it takes the other. */
+  buddy?: boolean;
 }) {
+  const companion = buddy ? <CreateBuddy title={title} compact={Boolean(aside)} /> : null;
   return (
-    <div className={cn(styles.frame, className)}>
+    <div className={cn(styles.frame, className, buddy && styles.withBuddy)} data-create-frame={buddy ? "" : undefined}>
       {breadcrumbs}
       <PageHeader
         title={title}
@@ -67,11 +72,20 @@ export function OptimusCreateFrame({
         hero={hero}
         className="mb-0"
       />
-      <div className={cn(styles.body, aside && styles.hasAside)}>
-        {aside ? <aside className={styles.aside}>{aside}</aside> : null}
+      <div className={cn(styles.body, aside && styles.hasAside, companion && !aside && styles.halves)}>
+        {aside || companion ? (
+          <aside className={styles.aside}>
+            {companion}
+            {aside}
+          </aside>
+        ) : null}
         <div className={styles.content}>{children}</div>
       </div>
-      {footer ? <footer className={styles.footer}>{footer}</footer> : null}
+      {footer ? (
+        <footer data-save-bar="" className={styles.footer}>
+          {footer}
+        </footer>
+      ) : null}
     </div>
   );
 }

@@ -45,6 +45,9 @@
     radial-gradient(70% 160% at 62% 118%, rgb(37 99 235 / 0.42), transparent 64%),
     linear-gradient(112deg, #06102a 0%, #0f2356 58%, #17357c 100%);
   --hero-muted: #c6d4ec;
+  /* White text keeps 4.5:1 at the lightest point of both. */
+  --gradient-1: linear-gradient(120deg, #17357c, #2459b8 62%, #1f6fb5);
+  --gradient-2: linear-gradient(120deg, #7a3f0c, #a8540f 58%, #a34a2a);
   --tip-gradient: linear-gradient(135deg, #162960, #071230);
   --tip-foreground: #f2f5fb;
   --canvas-glow:
@@ -203,4 +206,38 @@
   --falcon-light: #6b9bf0;
   --falcon-deep: #2c55a8;
   --falcon-shadow: rgb(0 0 0 / 0.35);
+}
+
+/* Other chart and card colours a person can pick. Same checked colours, starting somewhere else in the order. */
+html[data-ajix-palette="ocean"] {
+  --chart-1: #2f66b8;
+  --chart-2: #1f9372;
+  --chart-3: #a04ea3;
+  --chart-4: #d0603a;
+  --chart-5: #4d7fd6;
+  --chart-6: #b07d0a;
+}
+html.dark[data-ajix-palette="ocean"] {
+  --chart-1: #4b86dc;
+  --chart-2: #2ba182;
+  --chart-3: #b463b6;
+  --chart-4: #dd6f48;
+  --chart-5: #6f7fe0;
+  --chart-6: #c08f14;
+}
+html[data-ajix-palette="emerald"] {
+  --chart-1: #1f9372;
+  --chart-2: #a04ea3;
+  --chart-3: #d0603a;
+  --chart-4: #4d7fd6;
+  --chart-5: #b07d0a;
+  --chart-6: #2f66b8;
+}
+html.dark[data-ajix-palette="emerald"] {
+  --chart-1: #2ba182;
+  --chart-2: #b463b6;
+  --chart-3: #dd6f48;
+  --chart-4: #6f7fe0;
+  --chart-5: #c08f14;
+  --chart-6: #4b86dc;
 }

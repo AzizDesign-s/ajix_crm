@@ -1,11 +1,12 @@
+import { AnalyticsExplorer } from "@/features/platform/analytics-explorer";
 import { PageHeader } from "@/components/ui/page-header";
-import { Activity, Boxes, Building2, ChevronDown, DollarSign, Download } from "lucide-react";
+import { Activity, Building2, ChevronDown, DollarSign, Download, ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { AreaChartView, BarChartView } from "@/components/charts";
+import { BarChartView } from "@/components/charts";
 import { Card, CardHeader, ChartCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field-class";
-import { DropdownMenu } from "@/components/ui/overlay";
+import { DropdownMenu, Tabs } from "@/components/ui/overlay";
 import {
   analyticsCurrencyCopy,
   analyticsCurrencyResult,
@@ -18,7 +19,7 @@ import { AnalyticsDrilldownView } from "@/features/platform/analytics-drilldown"
 import { analyticsDrilldownCopy } from "@/features/platform/analytics-drilldown-copy";
 import { analyticsDrilldownResult } from "@/features/platform/analytics-drilldown-model";
 import { ReportData, ReportUnavailable } from "@/features/platform/reporting-components";
-import { OptimusChartHelp, OptimusMetricTile } from "@/features/platform/optimus-dashboard-ui";
+import { OptimusChartHelp } from "@/features/platform/optimus-dashboard-ui";
 import skin from "@/features/platform/optimus-dashboard.module.css";
 import { reportingCopy } from "@/features/platform/reporting-copy";
 import { reportMonthLabel, reportMonths, REPORT_MONTHS } from "@/features/platform/reporting";
@@ -62,6 +63,7 @@ export default async function AnalyticsPage({
   const t = await getTranslations("admin");
   const tn = await getTranslations("nav");
   const tc = await getTranslations("common");
+  const tx = await getTranslations("analyticsExplorer");
   const c = reportingCopy(locale);
   const query = await searchParams;
   const pMonths = reportMonths(first(query.months));
@@ -103,15 +105,6 @@ export default async function AnalyticsPage({
     (a, b) => b.active_organizations - a.active_organizations || a.name.localeCompare(b.name, locale),
   );
   const adoptionMax = adoption[0]?.active_organizations ?? 0;
-  const sums = monthly.reduce(
-    (sum, m) => ({
-      collected: sum.collected + m.collected,
-      invoiced: sum.invoiced + m.invoiced,
-      newOrgs: sum.newOrgs + m.new_organizations,
-      joined: sum.joined + m.users_joined,
-    }),
-    { collected: 0, invoiced: 0, newOrgs: 0, joined: 0 },
-  );
   const ar = locale === "ar";
   const periodLabel = (n: number) => {
     const number = formatNumber(n, locale);
@@ -205,80 +198,73 @@ export default async function AnalyticsPage({
           <p className="mt-2 text-sm text-muted">{currencyCopy.fallback(currency)}</p>
         ) : null}
       </Card>
-      <section className={skin.group} aria-label={ar ? "إجماليات الفترة" : "Period totals"}>
-        <div className={skin.sectionLabel}>
-          <h2>{ar ? "إجماليات الفترة" : "Period totals"}</h2>
-          <span>{periodCaption}</span>
-        </div>
-        <div className={skin.metrics}>
-          <OptimusMetricTile label={t("collected")} value={money(sums.collected)} icon={<DollarSign />} />
-          <OptimusMetricTile label={t("invoiced")} value={money(sums.invoiced)} icon={<DollarSign />} />
-          <OptimusMetricTile label={c.newOrgs} value={formatNumber(sums.newOrgs, locale)} icon={<Building2 />} />
-          <OptimusMetricTile label={c.joined} value={formatNumber(sums.joined, locale)} icon={<Activity />} />
-        </div>
-      </section>
-      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <ChartCard title={t("revenueTrend")} description={currencyCopy.scope(currency)}>
-          <AreaChartView
-            data={monthly}
-            xKey="month"
-            areas={[
-              { key: "collected", label: t("collected") },
-              { key: "invoiced", label: t("invoiced") },
-            ]}
-            currency={currency}
-          />
-          <ReportData
-            label={c.chartData}
-            title={t("revenueTrend")}
-            locale={locale}
-            columns={[tc("date"), t("collected"), t("invoiced")]}
-            rows={monthly.map((m) => [m.month, money(m.collected), money(m.invoiced)])}
-            empty={tc("noData")}
-          />
-        </ChartCard>
-        <ChartCard title={t("growth")} description={periodCaption}>
-          <BarChartView
-            data={monthly}
-            xKey="month"
-            bars={[
-              { key: "new_organizations", label: c.newOrgs },
-              { key: "users_joined", label: c.joined },
-            ]}
-          />
-          <ReportData
-            label={c.chartData}
-            title={t("growth")}
-            locale={locale}
-            columns={[tc("date"), c.newOrgs, c.joined]}
-            rows={monthly.map((m) => [m.month, m.new_organizations, m.users_joined])}
-            empty={tc("noData")}
-          />
-        </ChartCard>
+      <AnalyticsExplorer
+        metrics={[
+          {
+            key: "collected",
+            label: t("collected"),
+            explanation: tx("collectedHelp", { currency }),
+            color: 0,
+            money: true,
+            icon: <DollarSign />,
+          },
+          {
+            key: "invoiced",
+            label: t("invoiced"),
+            explanation: tx("invoicedHelp", { currency }),
+            color: 3,
+            money: true,
+            icon: <ReceiptText />,
+          },
+          {
+            key: "new_organizations",
+            label: c.newOrgs,
+            explanation: tx("newOrgsHelp"),
+            color: 1,
+            icon: <Building2 />,
+          },
+          { key: "users_joined", label: c.joined, explanation: tx("joinedHelp"), color: 2, icon: <Activity /> },
+        ]}
+        rows={monthly.map((m, i) => ({ ...m, key: scopedMonthly[i]!.month.slice(0, 7) }))}
+        currency={currency}
+        currentMonth={new Date().toISOString().slice(0, 7)}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-13 text-muted">{periodCaption}</p>
+        <ReportData
+          label={c.chartData}
+          title={tn("analytics")}
+          locale={locale}
+          columns={[tc("date"), t("collected"), t("invoiced"), c.newOrgs, c.joined]}
+          rows={monthly.map((m) => [
+            m.month,
+            money(m.collected),
+            money(m.invoiced),
+            m.new_organizations,
+            m.users_joined,
+          ])}
+          empty={tc("noData")}
+        />
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
         <ChartCard
           title={t("moduleAdoption")}
           description={c.adoption}
           actions={<OptimusChartHelp name={t("moduleAdoption")} explanation={c.adoption} />}
         >
           {adoption.length ? (
-            <ol className="grid gap-2.5 sm:grid-cols-2">
+            <ol className="grid gap-3">
               {adoption.slice(0, 8).map((item) => (
-                <li key={item.key} className="rounded-xl border border-border bg-surface-muted/45 px-3 py-2.5">
-                  <div className="mb-2 flex items-start justify-between gap-2.5 text-sm">
-                    <span className="flex min-w-0 items-start gap-2 font-medium">
-                      <Boxes size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                      {item.name}
-                    </span>
-                    <span
-                      className="shrink-0 tabular-nums"
-                      aria-label={t("totalOrgs") + ": " + formatNumber(item.active_organizations, locale)}
-                    >
-                      {formatNumber(item.active_organizations, locale)}
+                <li key={item.key} className="grid gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="min-w-0 font-medium">{item.name}</span>
+                    <span className="shrink-0 text-muted tabular-nums">
+                      {tx("usedBy", { count: item.active_organizations })}
                     </span>
                   </div>
-                  <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                  <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-muted">
                     <div
-                      className="h-full rounded-full bg-chart-1 rtl:bg-linear-to-l"
+                      className="h-full rounded-full bg-chart-3"
                       style={{ width: (adoptionMax > 0 ? (item.active_organizations / adoptionMax) * 100 : 0) + "%" }}
                     />
                   </div>
@@ -295,10 +281,12 @@ export default async function AnalyticsPage({
             empty={tc("noData")}
           />
         </ChartCard>
-        <ChartCard title={`${t("renew")} / ${t("cancelSubscription")}`} description={periodCaption}>
+        <ChartCard title={tx("stayOrLeave")} description={tx("stayOrLeaveHelp")}>
           <BarChartView
             data={monthly}
             xKey="month"
+            wholeNumbers
+            color={2}
             bars={[
               { key: "renewals", label: t("renew") },
               { key: "churn_events", label: t("cancelSubscription") },
@@ -313,57 +301,82 @@ export default async function AnalyticsPage({
           />
         </ChartCard>
       </div>
-      <AnalyticsMonthComparison rows={scopedMonthly} currency={currency} locale={locale} />
-      <AnalyticsDrilldownView
-        data={breakdown.success ? breakdown.data : null}
-        locale={locale}
-        currency={currency}
-        canSeeWorkspace={canSeeDrilldownWorkspaces}
-      />
-      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-        <Card>
-          <CardHeader title={t("engagement")} description={c.engagement} />
-          <ul className="divide-y divide-border text-sm">
-            {!a.engagement.length ? <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li> : null}
-            {a.engagement.slice(0, 15).map((e) => (
-              <li key={e.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
-                {canReadOrganizations ? (
-                  <Link href={`/admin/organizations/${e.id}`} className="hover:underline">
-                    {e.name}
-                  </Link>
-                ) : (
-                  <span>{e.name}</span>
-                )}
-                <span className="text-xs text-muted">
-                  {c.activeMemberships}: {formatNumber(e.active_users, locale)} · {c.records}:{" "}
-                  {formatNumber(e.records_30d, locale)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card>
-          <CardHeader title={t("churnRisk")} description={c.risks} />
-          <ul className="divide-y divide-border text-sm">
-            {a.churn_risk.length === 0 ? <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li> : null}
-            {a.churn_risk.map((c) => (
-              <li key={c.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
-                {canReadOrganizations ? (
-                  <Link href={`/admin/organizations/${c.id}`} className="hover:underline">
-                    {c.name}
-                  </Link>
-                ) : (
-                  <span>{c.name}</span>
-                )}
-                <span className="text-xs text-muted">
-                  {signals[c.indicator] ?? analyticsDrilldownCopy(locale).unclassifiedRisk} ·{" "}
-                  {formatDate(c.current_period_end, locale)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+      <section aria-label={tx("more")}>
+        <h2 className="mb-2 text-base font-semibold">{tx("more")}</h2>
+        <Tabs
+          tabs={[
+            {
+              value: "customers",
+              label: tx("customers"),
+              content: (
+                <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
+                  <Card>
+                    <CardHeader title={t("engagement")} description={c.engagement} />
+                    <ul className="divide-y divide-border text-sm">
+                      {!a.engagement.length ? (
+                        <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li>
+                      ) : null}
+                      {a.engagement.slice(0, 15).map((e) => (
+                        <li key={e.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
+                          {canReadOrganizations ? (
+                            <Link href={`/admin/organizations/${e.id}`} className="hover:underline">
+                              {e.name}
+                            </Link>
+                          ) : (
+                            <span>{e.name}</span>
+                          )}
+                          <span className="text-xs text-muted">
+                            {c.activeMemberships}: {formatNumber(e.active_users, locale)} · {c.records}:{" "}
+                            {formatNumber(e.records_30d, locale)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                  <Card>
+                    <CardHeader title={t("churnRisk")} description={c.risks} />
+                    <ul className="divide-y divide-border text-sm">
+                      {a.churn_risk.length === 0 ? (
+                        <li className="px-5 py-6 text-center text-muted">{tc("noData")}</li>
+                      ) : null}
+                      {a.churn_risk.map((c) => (
+                        <li key={c.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
+                          {canReadOrganizations ? (
+                            <Link href={`/admin/organizations/${c.id}`} className="hover:underline">
+                              {c.name}
+                            </Link>
+                          ) : (
+                            <span>{c.name}</span>
+                          )}
+                          <span className="text-xs text-muted">
+                            {signals[c.indicator] ?? analyticsDrilldownCopy(locale).unclassifiedRisk} ·{" "}
+                            {formatDate(c.current_period_end, locale)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                </div>
+              ),
+            },
+            {
+              value: "money",
+              label: tx("moneyDetails"),
+              content: (
+                <div className="grid min-w-0 gap-5">
+                  <AnalyticsMonthComparison rows={scopedMonthly} currency={currency} locale={locale} />
+                  <AnalyticsDrilldownView
+                    data={breakdown.success ? breakdown.data : null}
+                    locale={locale}
+                    currency={currency}
+                    canSeeWorkspace={canSeeDrilldownWorkspaces}
+                  />
+                </div>
+              ),
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 }

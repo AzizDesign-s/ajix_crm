@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Falcon } from "@/components/motion/falcon";
+import { HeroFalcon, HeroGuideNote } from "@/features/guide/guide";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,7 @@ export function PageHeader({
         className,
       )}
     >
-      {hero ? <Falcon className="-ms-1 size-16 sm:size-24" /> : null}
+      {hero ? <HeroFalcon className="-ms-1 size-16 sm:size-28" /> : null}
       {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
       <div
         className={cn(
@@ -75,7 +75,7 @@ export function PageHeader({
           hero ? "contents" : "md:items-start",
         )}
       >
-        <div className={cn("min-w-0 md:min-w-64 md:flex-1", hero && "flex-1")}>
+        <div className={cn("min-w-0 md:min-w-64 md:flex-1", hero && "flex-1 md:min-w-80")}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Heading className="min-w-0 text-[1.5rem] leading-8 font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-page rtl:tracking-normal">
               {title}
@@ -84,12 +84,13 @@ export function PageHeader({
             {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
           </div>
           {description ? <p className="mt-1 max-w-[70ch] text-sm text-muted">{description}</p> : null}
+          {hero ? <HeroGuideNote /> : null}
         </div>
         {actions ? (
           <div
             className={cn(
               "flex flex-wrap items-center gap-2 md:max-w-[68%] md:justify-end",
-              hero && "max-w-full min-w-0 max-md:basis-full",
+              hero && "max-w-full min-w-0 max-md:basis-full md:shrink",
             )}
           >
             {actions}

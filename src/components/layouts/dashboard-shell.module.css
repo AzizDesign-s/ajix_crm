@@ -33,11 +33,58 @@
   block-size: calc(100dvh - 2 * var(--float-gap));
   margin-block: var(--float-gap);
   margin-inline-start: var(--float-gap);
-  overflow: hidden;
   border: 1px solid var(--rail-border);
   border-radius: var(--float-radius);
   box-shadow: var(--shadow-float);
   transition: inline-size var(--motion-panel) var(--ease-standard);
+}
+.railPanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+/* Sits on the middle of the rail's edge, where the hand already is when the rail is in the way. */
+.collapseHandle {
+  position: absolute;
+  z-index: 31;
+  inset-block-start: calc(50% - 1.5rem);
+  inset-inline-end: -0.75rem;
+  display: grid;
+  inline-size: 1.5rem;
+  block-size: 3rem;
+  place-items: center;
+  border: 1px solid var(--rail-control);
+  border-radius: 999px;
+  background: var(--rail-raised);
+  color: var(--rail-foreground);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) ease,
+    color var(--motion-hover) ease;
+}
+.collapseHandle:hover {
+  background: var(--action-gradient);
+  color: var(--action-fill-foreground);
+}
+.collapseHandle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.collapseHandle svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  transition: rotate var(--motion-panel) var(--ease-standard);
+}
+.collapseHandle[aria-expanded="false"] svg,
+[dir="rtl"] .collapseHandle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+[dir="rtl"] .collapseHandle[aria-expanded="false"] svg {
+  rotate: 0deg;
 }
 .sidebar[data-collapsed="true"] {
   inline-size: var(--sidebar-width-collapsed);
@@ -129,8 +176,40 @@
   min-block-size: 0;
   overflow-y: auto;
   padding: 0.5rem 0.75rem 1rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rail-control) transparent;
+  /* No bar: the list fades at whichever end still has more. */
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .navigation {
+    animation: railFade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes railFade {
+  from {
+    --fade-start: 0px;
+    --fade-end: 2.25rem;
+  }
+  12%,
+  88% {
+    --fade-start: 2.25rem;
+    --fade-end: 2.25rem;
+  }
+  to {
+    --fade-start: 2.25rem;
+    --fade-end: 0px;
+  }
 }
 /* A scrolling column squeezes its children unless they refuse. */
 .navigation > * {
@@ -227,9 +306,8 @@ button.navigationGroupHeading:hover {
 .profileFooter {
   display: grid;
   flex-shrink: 0;
-  gap: 0.25rem;
-  padding: 0.625rem 0.75rem;
-  border-block-start: 1px solid var(--rail-border);
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
 }
 .sidebarProfile,
 .railTools {
@@ -238,14 +316,17 @@ button.navigationGroupHeading:hover {
   gap: 0.25rem;
   min-inline-size: 0;
 }
-.railTools > :first-child {
-  margin-inline-end: auto;
+.railTools {
+  justify-content: center;
+}
+.sidebarProfile {
+  padding: 0.25rem;
+  border: 1px solid var(--rail-border);
+  border-radius: var(--radius-lg);
+  background: var(--rail-raised);
 }
 .profileFooterCompact :is(.sidebarProfile, .railTools) {
   flex-direction: column;
-}
-.profileFooterCompact .railTools > :first-child {
-  margin-inline: auto;
 }
 .sidebarProfileLink {
   display: flex;
@@ -514,7 +595,7 @@ button.navigationGroupHeading:hover {
   min-inline-size: 0;
   flex: 1;
   margin-inline: auto;
-  padding: 1.25rem var(--page-gutter) 3rem;
+  padding: 1.25rem var(--page-gutter) 6rem;
 }
 .main:focus {
   outline: none;

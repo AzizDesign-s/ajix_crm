@@ -232,14 +232,6 @@
     "unavailable": "Activity is unavailable or you do not have access.",
     "attachmentsUnavailable": "Task attachments could not be loaded."
   },
-  "developmentSchema": {
-    "pending": "Development database update pending",
-    "pendingBody": "The local application has newer workspace features than the connected database. Some screens may not load until the reviewed development migrations are applied.",
-    "unknown": "Development database readiness could not be checked",
-    "unknownBody": "The app cannot verify the connected schema right now. No data or permissions have been changed.",
-    "mismatch": "Development database differs from local code",
-    "mismatchBody": "The recorded database migration set does not match the local project. Apply or reconcile the reviewed development migrations before relying on these screens."
-  },
   "profileOtherSessions": {
     "title": "Sign out other sessions",
     "hint": "Request sign-out for your other AJIX sessions while keeping this one.",
@@ -6987,5 +6979,118 @@
     "use110UppercaseLettersDigitsOr": "Use 1–10 uppercase letters, digits or -",
     "enterTheNumericFacebookPageId": "Enter the numeric Facebook Page ID",
     "lowercaseLettersDigitsAndHyphens263": "Lowercase letters, digits and hyphens (2–63)"
+  },
+  "charts": {
+    "series": "Show or hide series",
+    "show": "Show {name}",
+    "hide": "Hide {name}",
+    "explore": "Look closer: {name}",
+    "highest": "Highest",
+    "average": "Average",
+    "perPeriod": "per period",
+    "latest": "Latest",
+    "largest": "Largest",
+    "shareOfAll": "Its share",
+    "total": "Total",
+    "openRecords": "Open the records",
+    "active": "Active",
+    "notActive": "Not active"
+  },
+  "analyticsExplorer": {
+    "title": "Key figures",
+    "choose": "Choose a figure to see how it changed.",
+    "nothing": "Nothing was recorded in this period.",
+    "best": "The best month was {month}, with {value}.",
+    "up": "{last} was {value} higher than {before}.",
+    "down": "{last} was {value} lower than {before}.",
+    "same": "{last} was the same as {before}.",
+    "chartType": "Chart type",
+    "line": "Line",
+    "bars": "Bars",
+    "collectedHelp": "Money received from customers, in {currency}.",
+    "invoicedHelp": "Money you asked customers to pay, in {currency}. It may not have been received yet.",
+    "newOrgsHelp": "Customers who opened a workspace, counted in the month they joined.",
+    "joinedHelp": "People who joined a workspace, counted in the month they joined.",
+    "usedBy": "{count, plural, one {# organization} other {# organizations}}",
+    "stayOrLeave": "Who stays and who leaves",
+    "stayOrLeaveHelp": "Subscriptions renewed compared with subscriptions cancelled, by month.",
+    "more": "Look deeper",
+    "customers": "Customers to watch",
+    "moneyDetails": "Payments and packages"
+  },
+  "displayOptions": {
+    "title": "Dashboard and sidebar",
+    "description": "How figures, charts, the sidebar and the falcon look on this browser.",
+    "cards": "Figure cards",
+    "cardsHint": "The style of the cards that show one number.",
+    "cardsGradient": "Gradient",
+    "cardsSoft": "Soft",
+    "cardsOutline": "Outline",
+    "palette": "Chart and card colours",
+    "paletteHint": "Every set is checked for colour-blind readers.",
+    "paletteGold": "AJIX gold first",
+    "paletteOcean": "Ocean blue first",
+    "paletteEmerald": "Emerald first",
+    "guide": "Falcon guide",
+    "guideHint": "The falcon tells you what is new and what is waiting for you.",
+    "guideShown": "Show the falcon",
+    "guideHidden": "Hide the falcon"
+  },
+  "guide": {
+    "label": "AJIX falcon guide",
+    "hello": "Hi {name}!",
+    "clear": "All clear. Nothing is waiting for you.",
+    "checking": "Checking what is new.",
+    "facts": {
+      "notice": "{count, plural, one {You have 1 unread notification.} other {You have # unread notifications.}}",
+      "due": "{count, plural, one {1 activity is due or overdue.} other {# activities are due or overdue.}}",
+      "leads": "{count, plural, one {1 new lead came in today.} other {# new leads came in today.}}",
+      "approvals": "{count, plural, one {1{plus} quotation is waiting for your approval.} other {#{plus} quotations are waiting for your approval.}}",
+      "tickets": "{count, plural, one {1 support ticket is open.} other {# support tickets are open.}}",
+      "organizations": "{count, plural, one {1 organization joined in the last 7 days.} other {# organizations joined in the last 7 days.}}",
+      "overdueInvoices": "{count, plural, one {1 invoice is overdue.} other {# invoices are overdue.}}"
+    },
+    "open": {
+      "notice": "Read it",
+      "due": "Open My Day",
+      "leads": "See leads",
+      "approvals": "Review",
+      "tickets": "Open tickets",
+      "organizations": "See them",
+      "overdueInvoices": "Open billing"
+    },
+    "next": "{position}/{total}, next message",
+    "close": "Close message",
+    "hide": "Hide the falcon",
+    "openWaiting": "{count, plural, one {Falcon guide, 1 message} other {Falcon guide, # messages}}",
+    "openClear": "Falcon guide, nothing waiting"
+  },
+  "createBuddy": {
+    "start": "Let's add it",
+    "noRequired": "Fill in what you know. You can add the rest later.",
+    "progress": "{done} of {total} needed details filled in",
+    "ready": "Everything needed is here. You can save.",
+    "needed": "Needed details",
+    "filled": "filled in",
+    "missing": "still needed"
+  },
+  "invoiceDesign": {
+    "title": "Choose an invoice design",
+    "description": "Invoice {number}. The figures are the same in every design.",
+    "preview": "Preview",
+    "download": "Download PDF",
+    "remembered": "Your choice is remembered on this browser.",
+    "names": {
+      "midnight": "Midnight",
+      "executive": "Executive",
+      "minimal": "Minimal",
+      "classic": "Classic"
+    },
+    "notes": {
+      "midnight": "Navy header with gold",
+      "executive": "Side band and clear boxes",
+      "minimal": "White space, large amount",
+      "classic": "The earlier layout"
+    }
   }
 }

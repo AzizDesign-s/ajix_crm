@@ -27,3 +27,9 @@ Fixed in this phase: spoken names that did not contain the visible words (worksp
 
 - The bell's "9+" is now drawn, so its spoken name (the exact number) no longer conflicts with visible text.
 - Text on the banner gradient was measured on the bare banner at its lightest point: white 6.7:1 or more, secondary text 5.1:1 or more, a hovered button 4.7:1 or more.
+
+## Third round (28 December)
+
+- Automated rules found nothing on the reference screens, analytics, new lead, contacts and new invoice in light, dark and Arabic. One finding was fixed first: the falcon's "1/2" button now has that text in its spoken name.
+- The falcon's message can be opened, closed with Escape and hidden for good by keyboard. It is announced politely and does not take focus. It waits while pointed at or focused.
+- On phones it never opens by itself.

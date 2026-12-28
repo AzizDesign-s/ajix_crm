@@ -78,7 +78,7 @@ export default async function NewDealPage({
   }
   return (
     <OptimusCreateFrame
-      className="mx-auto max-w-5xl"
+      buddy
       title={t("new")}
       breadcrumbs={<Breadcrumb items={[{ label: tn("deals"), href: "/app/deals" }, { label: t("new") }]} />}
     >

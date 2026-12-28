@@ -173,6 +173,7 @@ export function InvoiceBuilder({
       }}
     >
       <OptimusCreateFrame
+        buddy={!initial}
         title={initial ? c.editDraft : t("invoiceNew")}
         titleLevel={initial ? 2 : 1}
         breadcrumbs={

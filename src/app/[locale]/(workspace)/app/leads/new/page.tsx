@@ -42,7 +42,7 @@ export default async function NewLeadPage({
 
   return (
     <OptimusCreateFrame
-      className="mx-auto max-w-5xl"
+      buddy
       title={t("new")}
       breadcrumbs={<Breadcrumb items={[{ label: tn("leads"), href: "/app/leads" }, { label: t("new") }]} />}
     >

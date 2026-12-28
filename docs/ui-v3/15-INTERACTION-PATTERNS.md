@@ -29,3 +29,11 @@
 - Device and personal "reduce motion" settings stop all of it.
 - The engine loads after the page is usable.
 - Lottie is not installed. The falcon is drawn in code, follows the theme, needs no player and carries no third-party licence. A Lottie file can be added later if the owner supplies one with its licence.
+
+## Third round (28 December)
+
+- **Figure cards** with data behind them open a chart, the highest, average and latest values, and a link to the records.
+- **Charts**: press a name in the legend to hide that series; the tooltip shows every value.
+- **Analytics**: four figures drive one chart, with the answer written as a sentence. Month comparison and payments are under tabs.
+- **Falcon guide** (`features/guide`, `/api/guide`): tells each person about unread notices, due activities, approvals waiting and new leads today, or for platform staff open tickets, overdue invoices and new organizations. Counts are read with the person's own session, so nobody hears about records they cannot see. It asks on arrival, when the unread count changes, and once a minute while the page is visible; it dances when something new arrives. It is not a chat.
+- **Invoices**: four designs with the same figures. The choice is remembered per browser; one design for a whole organization would need a database change.

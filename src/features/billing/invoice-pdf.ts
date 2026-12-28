@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
+import type { InvoiceDesign } from "./invoice-design-model";
 import type { InvoicePdfScope } from "./workspace-invoices-model";
 
 /**
@@ -14,7 +15,12 @@ import type { InvoicePdfScope } from "./workspace-invoices-model";
  * non-draft invoices); only the public issuer identity is read with the
  * service role, after access has been proven.
  */
-export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar", scope: InvoicePdfScope) {
+export async function buildInvoicePdf(
+  invoiceId: string,
+  locale: "en" | "ar",
+  scope: InvoicePdfScope,
+  design: InvoiceDesign,
+) {
   const supabase = await createClient();
   let invoice = supabase
     .from("billing_invoices")
@@ -65,6 +71,7 @@ export async function buildInvoicePdf(invoiceId: string, locale: "en" | "ar", sc
   const buffer = await renderPdf({
     locale,
     treatment: "invoice",
+    design,
     title: t("invoiceTitle"),
     number: inv.invoice_number,
     status:

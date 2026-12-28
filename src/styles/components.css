@@ -83,44 +83,23 @@
   }
 }
 
-/* Many figures on one divided surface: read across it like a ledger instead of hopping between cards.
-   Outside the layers so it wins over the utilities on the cards themselves. */
+/* Many figures: one colour per subject, so the eye finds leads, deals and quotations before reading. */
 .metric-strip {
   display: grid;
   min-width: 0;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  gap: 0.75rem;
 }
-.metric-strip > * {
-  margin: 0 -1px -1px 0;
-  border-inline-end: 1px solid var(--border);
-  border-block-end: 1px solid var(--border);
+.metric-strip .stat-card {
+  padding: 0.875rem;
 }
-.metric-strip :is(.stat-card, .stat-card:hover) {
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-/* The names need the width more than the pictures do, and every cell says what it is in words. */
-.metric-strip .stat-card [aria-hidden="true"] {
-  display: none;
-}
-.metric-strip a.stat-card:hover {
-  background: var(--surface-muted);
-}
-.metric-strip > .relative .stat-card {
-  border: 0;
-}
-.metric-strip > .stat-card {
-  border-block-start: 0;
-  border-inline-start: 0;
+.metric-strip > .relative {
+  height: 100%;
 }
 @media (max-width: 40rem) {
   .metric-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
   }
 }
 
@@ -195,25 +174,77 @@
     transform: translateY(8px);
   }
 }
+/* Figure cards. The colour says the subject; the words and the number always say the rest. */
 .stat-card {
-  background-image: linear-gradient(160deg, var(--stat-tint), transparent 58%);
+  --kpi: var(--chart-2);
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--kpi) 22%, var(--border));
+  background-image:
+    radial-gradient(9rem 6rem at 100% 0%, color-mix(in srgb, var(--kpi) 26%, transparent), transparent 74%),
+    linear-gradient(150deg, color-mix(in srgb, var(--kpi) 13%, transparent), transparent 62%);
   transition:
     transform var(--motion-panel) var(--ease-standard),
     box-shadow var(--motion-panel) ease,
     border-color var(--motion-hover) ease;
 }
-:root {
-  --stat-tint: rgb(235 184 17 / 0.09);
+.stat-card[data-kpi="1"] {
+  --kpi: var(--chart-1);
 }
-.dark {
-  --stat-tint: rgb(77 127 214 / 0.13);
+.stat-card[data-kpi="3"] {
+  --kpi: var(--chart-3);
 }
-a.stat-card:hover {
+.stat-card[data-kpi="4"] {
+  --kpi: var(--chart-4);
+}
+.stat-card[data-kpi="5"] {
+  --kpi: var(--chart-5);
+}
+.stat-card .kpi-chip {
+  background: color-mix(in srgb, var(--kpi) 17%, var(--surface));
+}
+.stat-card .kpi-chip.text-subtle {
+  color: color-mix(in srgb, var(--kpi) 78%, var(--foreground));
+}
+:is(a.stat-card, .stat-card[data-explorable]):hover {
+  border-color: color-mix(in srgb, var(--kpi) 55%, var(--border));
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
 }
-.metric-strip a.stat-card:hover {
-  transform: none;
+.stat-card.kpi-active {
+  border-color: var(--kpi);
+  box-shadow:
+    inset 0 0 0 1px var(--kpi),
+    var(--shadow-md);
+}
+.kpi-open:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+.kpi-spark {
+  display: block;
+  inline-size: 100%;
+  block-size: 1.75rem;
+  margin-block-start: 0.5rem;
+  overflow: visible;
+  color: var(--kpi);
+}
+.kpi-spark polygon {
+  fill: currentColor;
+  opacity: 0.14;
+}
+.kpi-spark polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+[data-ajix-cards="soft"] .stat-card {
+  background-image: linear-gradient(150deg, color-mix(in srgb, var(--kpi) 7%, transparent), transparent 60%);
+}
+[data-ajix-cards="outline"] .stat-card {
+  border-color: color-mix(in srgb, var(--kpi) 60%, var(--border));
+  background: transparent;
+  box-shadow: none;
 }
 
 @media print {
@@ -259,5 +290,169 @@ a.stat-card:hover {
   from {
     opacity: 0;
     transform: scale(0.72) rotate(-2deg);
+  }
+}
+
+/* Notices float on the page. The tone is in the icon chip and a wash of light, never in the text. */
+.notice {
+  --tone: var(--info);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--border));
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--tone) 11%, transparent), transparent 46%), var(--surface-elevated);
+  box-shadow: var(--shadow-md);
+}
+.notice[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.notice[data-tone="danger"] {
+  --tone: var(--danger);
+}
+.notice[data-tone="success"] {
+  --tone: var(--success);
+}
+.notice-icon {
+  background: color-mix(in srgb, var(--tone) 15%, var(--surface));
+  color: var(--tone);
+}
+.notice-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: var(--float-gap) var(--page-gutter) 0;
+}
+.notice-stack:empty {
+  display: none;
+}
+.notice-stack > * {
+  margin: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+}
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--success);
+}
+[data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--danger);
+}
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--warning);
+}
+[data-sonner-toast][data-type="info"] [data-icon] {
+  color: var(--info);
+}
+
+/* The falcon's corner, and the message it brings. */
+.floating-guide {
+  position: fixed;
+  z-index: 25;
+  inset-block-end: var(--float-gap);
+  inset-inline-end: var(--float-gap);
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.floating-guide > * {
+  pointer-events: auto;
+}
+.guide-perch {
+  position: relative;
+  flex: none;
+  inline-size: 4.25rem;
+  block-size: 4.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--topbar-border);
+  border-radius: 999px;
+  background: var(--topbar);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(14px) saturate(1.4);
+  cursor: pointer;
+  transition: transform var(--motion-panel) var(--ease-spring);
+}
+.guide-perch:hover {
+  transform: translateY(-3px);
+}
+.guide-perch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.guide-count {
+  position: absolute;
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.125rem;
+  min-inline-size: 1.25rem;
+  padding-inline: 0.3125rem;
+  border-radius: 999px;
+  background: var(--action-gradient);
+  color: var(--action-fill-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+.guide-count::before {
+  content: attr(data-count);
+}
+.guide-bubble {
+  inline-size: min(20rem, calc(100vw - 7rem));
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  border-end-end-radius: 0.25rem;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-float);
+  animation: tip-in 260ms var(--ease-spring);
+}
+/* A banner and a create page already have their own falcon; a save bar needs the corner. */
+body:has(.hero) .floating-guide {
+  display: none;
+}
+body:has(.action-dock, [data-save-bar]) .floating-guide {
+  inset-block-end: calc(var(--float-gap) * 2 + 3.75rem);
+}
+@media (max-width: 40rem) {
+  .guide-perch {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+  }
+}
+@media print {
+  .floating-guide {
+    display: none;
+  }
+}
+.hero-note {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0.25rem var(--radius-xl) var(--radius-xl);
+  background: rgb(4 12 36 / 0.44);
+}
+
+/* The branded half of a create page. */
+.create-buddy {
+  padding: 1.25rem;
+}
+.create-buddy::after {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: 6%;
+  inset-inline-end: -12%;
+  inline-size: min(26rem, 85%);
+  aspect-ratio: 2.2;
+  background: #fff;
+  content: "";
+  opacity: 0.12;
+  mask: url("/ajix-mark.svg") center / contain no-repeat;
+}
+@media (min-width: 64rem) {
+  .create-buddy:not([data-compact]) {
+    min-block-size: min(38rem, calc(100dvh - 12rem));
+    padding: 2rem;
   }
 }

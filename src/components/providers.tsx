@@ -20,7 +20,6 @@ export function Providers({ children, dir }: { children: ReactNode; dir: "ltr" |
             position="top-center"
             offset={{ top: 96 }}
             mobileOffset={{ top: 92, left: 16, right: 16 }}
-            richColors
             closeButton
             dir={dir}
             toastOptions={{ duration: 4000 }}

@@ -5,6 +5,9 @@
   flex-direction: column;
   gap: 1.5rem;
 }
+.dashboard > header {
+  margin-block-end: 0;
+}
 .group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

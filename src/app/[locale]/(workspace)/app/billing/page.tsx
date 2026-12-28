@@ -1,3 +1,4 @@
+import { InvoiceDesignPicker } from "@/features/billing/invoice-design-picker";
 import { WorkspaceBillingSummary } from "@/features/billing/workspace-billing-summary";
 import { billingBalanceLimit } from "@/features/billing/workspace-billing-summary-model";
 import { WorkspaceBillingReminders } from "@/features/billing/workspace-billing-reminders";
@@ -217,12 +218,12 @@ export default async function WorkspaceBilling({
                 <Link href={path + buildQueryString(sp, { invoice: null })} className={buttonClass("outline", "sm")}>
                   {c("close")}
                 </Link>
-                <a
+                <InvoiceDesignPicker
+                  size="sm"
                   href={`/api/invoices/${invoice.id}/pdf?workspace=1&locale=${locale}`}
-                  className={buttonClass("outline", "sm")}
-                >
-                  {c("pdf")}
-                </a>
+                  label={c("pdf")}
+                  number={invoice.invoice_number}
+                />
               </div>
             }
           />

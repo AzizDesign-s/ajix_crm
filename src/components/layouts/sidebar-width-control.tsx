@@ -1,53 +1,52 @@
 "use client";
-import { MoveHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Popover } from "@/components/ui/overlay";
+
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { minSidebarWidth, maxSidebarWidth } from "./sidebar-width-model";
-export function SidebarWidthControl({
-  width,
-  defaultWidth,
-  onChange,
-}: {
-  width: number | null;
-  defaultWidth: number;
-  onChange: (width: number | null) => void;
-}) {
+import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { useUiStore } from "@/stores/ui";
+import { maxSidebarWidth, minSidebarWidth, normalizeSidebarWidth } from "./sidebar-width-model";
+
+const DEFAULT_WIDTH = 256;
+
+/** Lives with the other display settings, so the sidebar itself stays for navigation. */
+export function SidebarWidthControl() {
   const t = useTranslations("sidebarWidth"),
     tc = useTranslations("common");
   const id = useId();
-  const effective = width ?? defaultWidth;
+  const saved = useUiStore((s) => s.sidebarWidth);
+  const save = useUiStore((s) => s.setSidebarWidth);
+  const width = useHydrated() ? normalizeSidebarWidth(saved) : null;
+  const effective = width ?? DEFAULT_WIDTH;
   return (
-    <Popover
-      label={t("title")}
-      className="w-60 max-w-[calc(100vw-1rem)]"
-      trigger={
-        <Button variant="ghost" size="icon-sm" aria-label={t("title")} title={t("title")}>
-          <MoveHorizontal aria-hidden />
-        </Button>
-      }
-    >
-      <div className="space-y-3">
-        <p className="text-xs text-muted">{t("browserOnly")}</p>
-        <label htmlFor={id} className="flex items-center justify-between text-sm">
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <label htmlFor={id} className="font-medium">
           {t("title")}
-          <output className="tabular-nums">{t("pixels", { width: effective })}</output>
         </label>
+        <output htmlFor={id} className="text-muted tabular-nums">
+          {t("pixels", { width: effective })}
+        </output>
+      </div>
+      <div className="flex items-center gap-3">
         <input
           id={id}
           type="range"
-          className="w-full accent-primary"
+          className="min-w-0 flex-1 accent-primary"
+          aria-describedby={id + "-hint"}
           min={minSidebarWidth}
           max={maxSidebarWidth}
           step={8}
           value={effective}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(event) => save(Number(event.target.value))}
         />
-        <Button variant="outline" size="sm" onClick={() => onChange(null)} disabled={width === null}>
+        <Button variant="outline" size="sm" onClick={() => save(null)} disabled={width === null}>
           {tc("reset")}
         </Button>
       </div>
-    </Popover>
+      <p id={id + "-hint"} className="text-xs text-muted">
+        {t("browserOnly")}
+      </p>
+    </div>
   );
 }

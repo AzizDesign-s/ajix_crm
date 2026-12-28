@@ -12,6 +12,7 @@ export function WorkspaceDirectoryFrame({
   meta,
   actions,
   children,
+  buddy,
 }: {
   mode: "list" | "record" | "import" | "form";
   title: string;
@@ -20,9 +21,11 @@ export function WorkspaceDirectoryFrame({
   meta?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  buddy?: boolean;
 }) {
   return (
     <OptimusCreateFrame
+      buddy={buddy}
       title={title}
       description={description}
       breadcrumbs={breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : undefined}

@@ -31,9 +31,10 @@ export default async function NewCompanyPage({
     return saveCompany(values);
   }
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <WorkspaceDirectoryFrame
         mode="form"
+        buddy
         title={t("new")}
         breadcrumbs={[{ label: tn("companies"), href: "/app/companies" }, { label: t("new") }]}
       >

@@ -4,6 +4,9 @@ export const appearanceOptions = {
   contrast: ["system", "more"],
   textsize: ["system", "large", "larger"],
   accent: ["system", "blue", "green"],
+  cards: ["system", "soft", "outline"],
+  palette: ["system", "ocean", "emerald"],
+  guide: ["system", "hidden"],
 } as const;
 
 export type AppearancePreference = keyof typeof appearanceOptions;

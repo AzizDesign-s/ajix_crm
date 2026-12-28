@@ -49,3 +49,18 @@ These tests live in the local test copy, not in the repository. Role access uses
 - Thirteen journeys failed on their first run and passed when repeated. Most shared accounts or settings with another journey running beside them. One sets a reminder for 23:30 and was run after that time.
 - One failure was real: a closing search box stayed for a moment, so reopening it at once lost what was typed. Search now closes immediately.
 - The page sweep and the database tests were not repeated in this round.
+
+## Third round: guide, figures, create pages and invoices (28 December)
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 1,037 of 1,037 passed, 12 of them new |
+| Signed-in journeys, desktop | All passed, with a new one for the falcon, create page, invoice designs and analytics |
+| Arabic phone journeys | Shell and the new journey passed; others not repeated |
+| Automated accessibility rules | No findings |
+| Sideways overflow, 320 to 3840 px | None on the checked screens |
+
+- Real faults found and fixed: the announcement bar pushed phone pages sideways; the bell kept an old count for up to a minute after "mark all read"; the falcon asked the server on every page change.
+- Several journeys failed when four or five ran together and passed when repeated with fewer beside them. They share accounts, and some lock or sign out an account another is using.
+- Test lookups were updated where the page changed on purpose: figure labels, eight appearance choices, sidebar width in the profile.
+- Not repeated: database tests (no database change), the page sweep, most phone journeys.

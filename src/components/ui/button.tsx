@@ -3,7 +3,10 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./spinner";
 
-/** One filled action per view (primary); everything beside it is outline or ghost. */
+/**
+ * One filled action per view (primary); everything beside it is outline or ghost.
+ * gradient-1 (royal) and gradient-2 (ember) mark a feature or a celebration, never a second primary.
+ */
 const variants = {
   primary:
     "border border-transparent bg-action bg-(image:--action-gradient) text-action-foreground shadow-xs hover:bg-action-hover hover:bg-(image:--action-gradient-hover) hover:shadow-md aria-disabled:opacity-50",
@@ -12,6 +15,10 @@ const variants = {
     "border border-control bg-surface text-foreground shadow-xs hover:border-border-strong hover:bg-surface-muted data-[state=open]:bg-surface-muted",
   ghost:
     "border border-transparent text-muted hover:bg-surface-muted hover:text-foreground data-[state=open]:bg-surface-muted data-[state=open]:text-foreground",
+  "gradient-1":
+    "border border-transparent bg-(image:--gradient-1) text-white shadow-xs hover:shadow-md hover:brightness-110",
+  "gradient-2":
+    "border border-transparent bg-(image:--gradient-2) text-white shadow-xs hover:shadow-md hover:brightness-110",
   danger: "border border-transparent bg-danger-fill text-white shadow-xs hover:brightness-110",
   "danger-outline": "border border-danger/45 bg-surface text-danger hover:bg-danger-soft",
   link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
