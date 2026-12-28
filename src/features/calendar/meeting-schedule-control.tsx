@@ -54,7 +54,7 @@ export function MeetingScheduleControl({
       }),
     );
   return (
-    <Card className="mt-4 min-w-0">
+    <Card className="min-w-0">
       <CardHeader title={t("title")} description={t("note", { timezone })} />
       <CardBody className="space-y-2">
         <div className="flex flex-wrap gap-2">

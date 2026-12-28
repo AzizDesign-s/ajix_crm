@@ -82,3 +82,14 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - The tables journey failed repeatedly on leaving focus mode with Escape. Cause: a closing panel stays on the page for about a fifth of a second and takes an Escape pressed in that time. This is not new and works at normal speed. The test now waits for the panel to close; the app was not changed.
 - One long run was cut off when the computer slept, and was repeated.
 - Not checked by eye: import steps 2 and 3. Not repeated: other journeys, most phone journeys, database tests (no database change), page sweep.
+
+## Page rollout, group 3: activities, calendar, communication, notifications, documents and exports (28 December)
+
+- Unit tests: 1,037 of 1,037. Desktop journeys tasks, calendar, communication, notifications, collab, workflow, events, personal, import and tables passed. Phone journeys tasks, calendar, communication and notifications passed. The last fix (timeline filter) came after most of these; collab, workflow, communication and events were repeated after it.
+- New check for pages that had none: checklist items, upload, document search, no match and clear, and the export history, in English and Arabic.
+- Accessibility rules: no findings on the nine pages in light, dark, Arabic and phone width. Links in the activity list were too small to press and were enlarged.
+- Fault found and fixed: the timeline filter panel closed itself when Reset was pressed or the search was emptied. It came from the group 1 redesign.
+- Tests changed, not the app: the timeline steps now open the filter panel first, and the pipeline value step reads the new figure cards. Expected values are the same.
+- One round of runs was thrown away because a typing error in a test file stopped the build.
+- The new check left a few synthetic files and checklist items in the local test copy.
+- Not repeated: other journeys, database tests (no database change), page sweep.

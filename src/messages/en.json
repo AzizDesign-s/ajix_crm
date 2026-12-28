@@ -2538,7 +2538,11 @@
     "newEvent": "New event",
     "noEvents": "No events in this period",
     "timezoneNote": "Times shown in {timezone}",
-    "invited": "Invited"
+    "invited": "Invited",
+    "viewLabel": "Calendar view",
+    "whoLabel": "Whose calendar",
+    "more": "+{count, number} more",
+    "eventCount": "{count, plural, =0 {No events} one {# event} other {# events}}"
   },
   "submissionStatus": {
     "title": "My email submission status",
@@ -2834,7 +2838,11 @@
       "quotation": "Quotation",
       "welcome": "Welcome",
       "other": "Other"
-    }
+    },
+    "recipient": "Recipient",
+    "insertVariable": "Insert {field}",
+    "noTemplates": "No email templates yet",
+    "noTemplatesBody": "Save wording you use often, then choose it when you write an email."
   },
   "reports": {
     "title": "Reports & Analytics",
@@ -5716,7 +5724,7 @@
     "historyEveryone": "Showing everyone’s exports, because you can read the audit log.",
     "historyEmpty": "No exports yet",
     "historyUnavailable": "Export history is unavailable right now",
-    "rows": "{count} rows",
+    "rows": "{count, plural, one {# row} other {# rows}}",
     "other": "Other",
     "filePrepared": "{count, plural, one {# record} other {# records}} · {at}",
     "fileFooter": "Prepared in AJIX CRM"

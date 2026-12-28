@@ -1,10 +1,11 @@
 "use client";
+import { CheckCircle2, Circle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { saveTaskChecklist } from "./task-checklist-action";
 
 export type TaskChecklistItem = { id: string; label: string; completed: boolean };
@@ -41,18 +42,34 @@ export function TaskChecklist({
   editable: boolean;
 }) {
   const t = useTranslations("taskChecklist");
+  const done = items.filter((i) => i.completed).length;
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        {t("progress", { done: items.filter((i) => i.completed).length, total: items.length })}
-      </p>
+    <div className="space-y-5">
+      {items.length ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t("progress", { done, total: items.length })}</p>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
+            <div
+              className="h-full rounded-full bg-success transition-[width] duration-300 motion-reduce:transition-none"
+              style={{ width: `${(done / items.length) * 100}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
       {items.length ? (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm break-words">{item.label}</p>
-                <Badge tone={item.completed ? "green" : "slate"}>{t(item.completed ? "done" : "open")}</Badge>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {item.completed ? (
+                  <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />
+                ) : (
+                  <Circle className="size-5 shrink-0 text-subtle" aria-hidden />
+                )}
+                <p className={cn("min-w-0 text-sm break-words", item.completed && "text-muted line-through")}>
+                  <bdi>{item.label}</bdi>
+                </p>
+                <span className="sr-only">{t(item.completed ? "done" : "open")}</span>
               </div>
               {editable && <Changes task={task} item={item} />}
             </li>

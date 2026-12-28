@@ -2538,7 +2538,11 @@
     "newEvent": "حدث جديد",
     "noEvents": "لا توجد أحداث في هذه الفترة",
     "timezoneNote": "الأوقات معروضة بتوقيت {timezone}",
-    "invited": "مدعو"
+    "invited": "مدعو",
+    "viewLabel": "عرض التقويم",
+    "whoLabel": "صاحب التقويم",
+    "more": "+{count, number} أخرى",
+    "eventCount": "{count, plural, =0 {لا أحداث} one {حدث واحد} two {حدثان} few {# أحداث} many {# حدثًا} other {# حدث}}"
   },
   "submissionStatus": {
     "title": "حالة طلبات إرسال البريد الخاصة بي",
@@ -2834,7 +2838,11 @@
       "quotation": "عرض سعر",
       "welcome": "ترحيب",
       "other": "أخرى"
-    }
+    },
+    "recipient": "المستلم",
+    "insertVariable": "إدراج {field}",
+    "noTemplates": "لا توجد قوالب بريد بعد",
+    "noTemplatesBody": "احفظ الصياغة التي تستخدمها كثيرًا، ثم اخترها عند كتابة رسالة."
   },
   "reports": {
     "title": "التقارير والتحليلات",
@@ -5716,7 +5724,7 @@
     "historyEveryone": "تظهر عمليات تصدير الجميع لأنه يحق لك قراءة سجل التدقيق.",
     "historyEmpty": "لا توجد عمليات تصدير بعد",
     "historyUnavailable": "سجل التصدير غير متاح حالياً",
-    "rows": "{count} صف",
+    "rows": "{count, plural, zero {لا صفوف} one {صف واحد} two {صفان} few {# صفوف} many {# صفًا} other {# صف}}",
     "other": "أخرى",
     "filePrepared": "{count, plural, one {سجل واحد} two {سجلان} few {# سجلات} many {# سجلاً} other {# سجل}} · {at}",
     "fileFooter": "أُعدّ في AJIX CRM"

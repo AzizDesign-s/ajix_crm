@@ -1,13 +1,14 @@
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { memberNameMap } from "@/features/crm/lookups";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, formatNumber } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 const history = z.object({
   everyone: z.boolean(),
@@ -55,18 +56,25 @@ export default async function ExportHistoryPage({ params }: { params: Promise<{ 
             </p>
             <ul className="divide-y divide-border">
               {parsed.data.rows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
-                  <div>
-                    <p className="font-medium">
-                      {entityName(row.entity === "report" ? "reports" : row.entity)} · {row.format.toUpperCase()}
+                <li key={row.id} className="flex items-center gap-3 px-4 py-3 text-sm sm:px-5">
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-sunken text-muted [&_svg]:size-4"
+                  >
+                    {row.format.toLowerCase() === "pdf" ? <FileText /> : <FileSpreadsheet />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      {entityName(row.entity === "report" ? "reports" : row.entity)}
+                      <Badge>{row.format.toUpperCase()}</Badge>
                     </p>
-                    <p className="text-xs text-muted">
-                      {(row.actorId && names.get(row.actorId)) || "-"} ·{" "}
+                    <p className="mt-0.5 text-xs text-muted">
+                      <bdi>{(row.actorId && names.get(row.actorId)) || "-"}</bdi> ·{" "}
                       <time dateTime={row.at}>{formatDateTime(row.at, locale, ctx.organization.timezone)}</time>
                     </p>
                   </div>
-                  <span className="text-muted">
-                    {row.rows === null ? "—" : t("rows", { count: formatNumber(row.rows, locale) })}
+                  <span className="tabular shrink-0 text-muted">
+                    {row.rows === null ? "—" : t("rows", { count: row.rows })}
                   </span>
                 </li>
               ))}

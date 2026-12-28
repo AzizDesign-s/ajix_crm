@@ -1,3 +1,4 @@
+import { File, FileImage, FileSpreadsheet, FileText, Search } from "lucide-react";
 import { WorkspaceDocumentPreview } from "@/features/records/workspace-document-preview";
 import { workspaceDocumentPreviewType } from "@/features/records/workspace-document-preview-model";
 import { Button } from "@/components/ui/button";
@@ -73,23 +74,23 @@ export default async function WorkspaceDocuments({
     <OptimusCreateFrame title={t("title")} description={t("description")}>
       <Card>
         <CardBody>
-          <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
-            <label className="min-w-48 flex-1 text-sm font-medium">
-              {tf("search")}
-              <Input
-                className="mt-1"
-                name="q"
-                defaultValue={term ?? ""}
-                maxLength={80}
-                placeholder={tf("placeholder")}
+          <form method="get" className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-4">
+            <label className="relative min-w-48 flex-1 sm:max-w-md">
+              <span className="sr-only">{tf("search")}</span>
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
               />
+              <Input className="ps-9" name="q" defaultValue={term ?? ""} maxLength={80} placeholder={tf("search")} />
             </label>
-            <Button type="submit" size="sm">
+            <Button type="submit" variant="outline">
               {tf("apply")}
             </Button>
-            <Link href="/app/documents" className={buttonClass("outline", "sm")}>
-              {tf("clear")}
-            </Link>
+            {paramsInput.q || paramsInput.document ? (
+              <Link href="/app/documents" className={buttonClass("ghost")}>
+                {tf("clear")}
+              </Link>
+            ) : null}
           </form>
           {!valid ? (
             <p role="alert" className="text-sm text-warning">
@@ -105,23 +106,39 @@ export default async function WorkspaceDocuments({
                 const kind = documentKind(row);
                 if (!kind || !kinds.includes(kind)) return null;
                 return (
-                  <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div className="min-w-0 flex-1 basis-52">
-                      <p className="font-medium break-words">
-                        <bdi>{row.file_name}</bdi>
-                      </p>
-                      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
-                        <li>{t(kind)}</li>
-                        <li>
-                          <bdi>{row.mime_type}</bdi>
-                        </li>
-                        <li>{formatBytes(row.size_bytes)}</li>
-                        <li>
-                          <time dateTime={row.created_at}>
-                            {formatDateTime(row.created_at, locale, ctx.organization.timezone)}
-                          </time>
-                        </li>
-                      </ul>
+                  <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                    <div className="flex min-w-0 flex-1 basis-52 items-start gap-3">
+                      <span
+                        aria-hidden
+                        className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-sunken text-muted [&_svg]:size-4"
+                      >
+                        {row.mime_type.startsWith("image/") ? (
+                          <FileImage />
+                        ) : /sheet|excel|csv/.test(row.mime_type) ? (
+                          <FileSpreadsheet />
+                        ) : /pdf|text|word/.test(row.mime_type) ? (
+                          <FileText />
+                        ) : (
+                          <File />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium break-words">
+                          <bdi>{row.file_name}</bdi>
+                        </p>
+                        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
+                          <li>{t(kind)}</li>
+                          <li>
+                            <bdi>{row.mime_type}</bdi>
+                          </li>
+                          <li>{formatBytes(row.size_bytes)}</li>
+                          <li>
+                            <time dateTime={row.created_at}>
+                              {formatDateTime(row.created_at, locale, ctx.organization.timezone)}
+                            </time>
+                          </li>
+                        </ul>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {workspaceDocumentPreviewType(row.mime_type, row.size_bytes) ? (

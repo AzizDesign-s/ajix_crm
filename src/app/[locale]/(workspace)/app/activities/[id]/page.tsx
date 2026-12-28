@@ -11,13 +11,14 @@ import { can, canWrite, fieldAccess } from "@/lib/permissions";
 import { taskSubtasks } from "@/features/activities/task-subtasks-action";
 import { WorkspaceRecordFavorite } from "@/components/shared/workspace-record-favorite";
 import { recordRecentlyViewed } from "@/features/shell/actions";
+import { ActivityTypeIcon } from "@/features/activities/activity-type";
 import { ActivityComments } from "@/features/activities/activity-comments";
 import { collaborationItems } from "@/features/records/collaboration-model";
 import { activityCommentsSchema } from "@/features/activities/activity-comment-model";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { ErrorState, EmptyState } from "@/components/ui/feedback";
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader, DescriptionList } from "@/components/ui/page-header";
@@ -100,6 +101,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
       })()
     : null;
   const date = (v: string | null | undefined) => (v ? formatDateTime(v, locale, ctx.organization.timezone) : "-");
+  const meeting = record.type === "meeting";
   const readReminder = async () => {
     const { data, error } = await (
       await createClient()
@@ -110,7 +112,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeader
-        title={record.subject ?? t("title")}
+        title={record.subject ? <bdi>{record.subject}</bdi> : t("title")}
         breadcrumbs={[{ label: tn("activities"), href: "/app/activities" }, { label: t("title") }]}
         meta={record.status ? <StatusBadge status={record.status} label={ts(record.status)} /> : null}
         actions={
@@ -125,111 +127,147 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
           </>
         }
       />
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title={t("summary")} />
-          <CardBody className="space-y-4">
-            <DescriptionList
-              items={[
-                ...(record.type ? [{ label: tc("type"), value: tt(record.type) }] : []),
-                ...(record.priority ? [{ label: tc("priority"), value: tp(record.priority) }] : []),
-                ...(record.owner_id !== undefined
-                  ? [{ label: tc("owner"), value: names.get(record.owner_id ?? "") ?? "-" }]
-                  : []),
-                ...(record.due_at !== undefined ? [{ label: t("due"), value: date(record.due_at) }] : []),
-                ...(record.start_at !== undefined ? [{ label: t("start"), value: date(record.start_at) }] : []),
-                ...(record.end_at !== undefined ? [{ label: t("end"), value: date(record.end_at) }] : []),
-                ...(record.completed_at !== undefined
-                  ? [{ label: t("completed"), value: date(record.completed_at) }]
-                  : []),
-                ...(record.location !== undefined ? [{ label: t("location"), value: record.location ?? "-" }] : []),
-                ...(record.outcome !== undefined ? [{ label: t("outcome"), value: record.outcome ?? "-" }] : []),
-              ]}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <CardHeader title={t("summary")} />
+            <CardBody className="space-y-4">
+              <DescriptionList
+                items={[
+                  ...(record.type
+                    ? [
+                        {
+                          label: tc("type"),
+                          value: (
+                            <span className="flex items-center gap-2">
+                              <ActivityTypeIcon type={record.type} />
+                              {tt(record.type)}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(record.priority
+                    ? [
+                        {
+                          label: tc("priority"),
+                          value: (
+                            <Badge tone={record.priority === "urgent" || record.priority === "high" ? "red" : "slate"}>
+                              {tp(record.priority)}
+                            </Badge>
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(record.owner_id !== undefined
+                    ? [{ label: tc("owner"), value: names.get(record.owner_id ?? "") ?? "-" }]
+                    : []),
+                  ...(record.due_at !== undefined ? [{ label: t("due"), value: date(record.due_at) }] : []),
+                  // Details nobody filled in are left out, but a meeting always shows its times.
+                  ...(record.start_at || (record.start_at !== undefined && meeting)
+                    ? [{ label: t("start"), value: date(record.start_at) }]
+                    : []),
+                  ...(record.end_at || (record.end_at !== undefined && meeting)
+                    ? [{ label: t("end"), value: date(record.end_at) }]
+                    : []),
+                  ...(record.completed_at ? [{ label: t("completed"), value: date(record.completed_at) }] : []),
+                  ...(record.location ? [{ label: t("location"), value: <bdi>{record.location}</bdi> }] : []),
+                  ...(record.outcome ? [{ label: t("outcome"), value: <bdi>{record.outcome}</bdi> }] : []),
+                ]}
+              />
+              {record.description ? (
+                <div className="space-y-1 border-t border-border pt-4">
+                  <p className="text-xs font-medium text-muted">{t("description")}</p>
+                  <p className="text-sm break-words whitespace-pre-wrap" dir="auto">
+                    {record.description}
+                  </p>
+                </div>
+              ) : null}
+            </CardBody>
+          </Card>
+          {record.type === "task" ? (
+            <TaskSubtasks
+              task={id}
+              initial={await taskSubtasks(id, "list")}
+              canCreate={canWrite(ctx, "activities.create")}
             />
-            {record.description !== undefined ? (
-              <div className="space-y-1 border-t border-border pt-4">
-                <p className="text-xs font-medium text-muted">{t("description")}</p>
-                <p className="text-sm break-words whitespace-pre-wrap">{record.description ?? "-"}</p>
-              </div>
-            ) : null}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={t("related")} />
-          <CardBody>
-            {related.length ? (
-              <ul className="space-y-2">
-                {related.map((item) => (
-                  <li key={item.kind + item.id}>
-                    <Link
-                      className="text-sm font-medium break-words text-primary hover:underline"
-                      href={"/app/" + activityRelatedPath[item.kind] + "/" + item.id}
-                    >
-                      {item.label}
-                    </Link>
-                    <p className="text-xs text-muted">{tn(activityRelatedPath[item.kind])}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title={t("noRelated")} />
-            )}
-          </CardBody>
-        </Card>
-      </div>
-      {record.type === "task" ? <WorkspaceTaskHistory ctx={ctx} id={id} locale={locale} /> : null}
-      {record.type === "task" ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <TaskSubtasks
-            task={id}
-            initial={await taskSubtasks(id, "list")}
-            canCreate={canWrite(ctx, "activities.create")}
-          />
-          <TaskReminderCard task={id} initial={await readReminder()} timezone={ctx.organization.timezone} />
-        </div>
-      ) : null}
-      {record.type === "meeting" && can(ctx, "calendar.read") ? (
-        <MeetingScheduleControl
-          meeting={id}
-          timezone={ctx.organization.timezone}
-          initial={await meetingSchedule({ operation: "read", meeting: id })}
-        />
-      ) : null}
-      {record.type === "meeting" &&
-      can(ctx, "calendar.read") &&
-      fieldAccess(ctx, "activity", "participants") !== "hidden" ? (
-        <div className="mt-4 min-w-0">
-          <MeetingParticipants meeting={id} initial={await meetingParticipants(id, "list")} />
-        </div>
-      ) : null}
-      {taskAttachmentsVisible ? (
-        <div className="mt-4 min-w-0">
-          {taskAttachments ? (
-            <AttachmentsPanel
+          ) : null}
+          {record.type === "meeting" &&
+          can(ctx, "calendar.read") &&
+          fieldAccess(ctx, "activity", "participants") !== "hidden" ? (
+            <div className="min-w-0">
+              <MeetingParticipants meeting={id} initial={await meetingParticipants(id, "list")} />
+            </div>
+          ) : null}
+          {taskAttachmentsVisible ? (
+            <div className="min-w-0">
+              {taskAttachments ? (
+                <AttachmentsPanel
+                  workspaceId={ctx.organization.id}
+                  entity="activity"
+                  entityId={id}
+                  attachments={taskAttachments.rows}
+                  canUpload={taskAttachments.canUpload}
+                />
+              ) : (
+                <ErrorState title={t("attachmentsUnavailable")} />
+              )}
+            </div>
+          ) : null}
+          <div>
+            <ActivityComments
+              activity={id}
               workspaceId={ctx.organization.id}
-              entity="activity"
-              entityId={id}
-              attachments={taskAttachments.rows}
-              canUpload={taskAttachments.canUpload}
+              collaboration={collaboration.success ? collaboration.data : null}
+              timezone={ctx.organization.timezone}
+              editable={comments.success && comments.data.editable}
+              rows={
+                comments.success
+                  ? comments.data.rows.map((row) => ({ ...row, author: names.get(row.author_id ?? "") ?? null }))
+                  : null
+              }
             />
-          ) : (
-            <ErrorState title={t("attachmentsUnavailable")} />
-          )}
+          </div>
+          {record.type === "task" ? <WorkspaceTaskHistory ctx={ctx} id={id} locale={locale} /> : null}
         </div>
-      ) : null}
-      <div className="mt-4">
-        <ActivityComments
-          activity={id}
-          workspaceId={ctx.organization.id}
-          collaboration={collaboration.success ? collaboration.data : null}
-          timezone={ctx.organization.timezone}
-          editable={comments.success && comments.data.editable}
-          rows={
-            comments.success
-              ? comments.data.rows.map((row) => ({ ...row, author: names.get(row.author_id ?? "") ?? null }))
-              : null
-          }
-        />
+        <aside aria-label={t("related")} className="min-w-0 space-y-4">
+          <Card>
+            <CardHeader title={t("related")} />
+            <CardBody>
+              {related.length ? (
+                <ul className="-mx-2 space-y-1">
+                  {related.map((item) => (
+                    <li key={item.kind + item.id}>
+                      <Link
+                        className="block rounded-lg px-2 py-1.5 text-sm font-medium break-words hover:bg-surface-muted"
+                        href={"/app/" + activityRelatedPath[item.kind] + "/" + item.id}
+                      >
+                        <bdi>{item.label}</bdi>
+                        <span className="block text-xs font-normal text-muted">
+                          {tn(activityRelatedPath[item.kind])}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState compact title={t("noRelated")} />
+              )}
+            </CardBody>
+          </Card>
+
+          {record.type === "meeting" && can(ctx, "calendar.read") ? (
+            <MeetingScheduleControl
+              meeting={id}
+              timezone={ctx.organization.timezone}
+              initial={await meetingSchedule({ operation: "read", meeting: id })}
+            />
+          ) : null}
+
+          {record.type === "task" ? (
+            <TaskReminderCard task={id} initial={await readReminder()} timezone={ctx.organization.timezone} />
+          ) : null}
+        </aside>
       </div>
     </>
   );

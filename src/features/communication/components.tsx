@@ -30,7 +30,18 @@ export function ComposeEmail({
 }) {
   const t = useTranslations("communication");
   const tc = useTranslations("common");
+  const message = useRef<HTMLTextAreaElement>(null);
   const { run, pending } = useAction();
+  const insert = (field: string) => {
+    const box = message.current;
+    const from = box?.selectionStart ?? body.length;
+    const to = box?.selectionEnd ?? from;
+    setBody(body.slice(0, from) + field + body.slice(to));
+    requestAnimationFrame(() => {
+      box?.focus();
+      box?.setSelectionRange(from + field.length, from + field.length);
+    });
+  };
   const [manualAddress, setManualAddress] = useState("");
   const [recipient, setRecipient] = useState(
     recipients.some((r) => r.value === initialRecipient) ? initialRecipient : "",
@@ -48,7 +59,7 @@ export function ComposeEmail({
       <CardBody className="space-y-4">
         {!emailConfigured ? <Alert tone="warning">{t("emailNotConfigured")}</Alert> : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={tc("name")}>
+          <FormField label={t("recipient")}>
             <Select
               value={recipient}
               onChange={(e) => {
@@ -86,16 +97,28 @@ export function ComposeEmail({
           <FormField label={t("subject")} required>
             <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
           </FormField>
-          <FormField
-            label={t("body")}
-            required
-            className="sm:col-span-2"
-            hint={`${t("variablesHint")} ${VARIABLES.map((v) => `{{${v}}}`).join(" ")}`}
-          >
-            <Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
-          </FormField>
+          <div className="space-y-2 sm:col-span-2">
+            <FormField label={t("body")} required>
+              <Textarea ref={message} rows={10} value={body} onChange={(e) => setBody(e.target.value)} />
+            </FormField>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted">{t("variablesHint")}</span>
+              {VARIABLES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  dir="ltr"
+                  aria-label={t("insertVariable", { field: `{{${v}}}` })}
+                  onClick={() => insert(`{{${v}}}`)}
+                  className="min-h-7 cursor-pointer rounded-md border border-border bg-surface-muted px-2 text-xs text-muted transition-colors hover:border-border-strong hover:text-foreground"
+                >
+                  {`{{${v}}}`}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <ComposeEmailPreview to={to} subject={subject} body={body} />
           <Button
             disabled={!canSend || !to || !subject || !body}

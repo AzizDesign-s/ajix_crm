@@ -23,7 +23,7 @@ export async function WorkspaceTaskHistory({ ctx, id, locale }: { ctx: Workspace
     </time>
   );
   return (
-    <Card className="mt-4 min-w-0">
+    <Card className="min-w-0">
       <CardHeader title={t("title")} description={t("description")} />
       <CardBody>
         {!history ? (
@@ -59,7 +59,7 @@ export async function WorkspaceTaskHistory({ ctx, id, locale }: { ctx: Workspace
                 ) : null}
               </ul>
             ) : (
-              <EmptyState title={t("empty")} />
+              <EmptyState compact title={t("empty")} />
             )}
           </>
         )}

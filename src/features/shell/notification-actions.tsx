@@ -41,7 +41,7 @@ export function MarkOneReadButton({
       onClick={() => void run(() => markNotificationsRead([id], organizationId))}
     >
       <Check aria-hidden />
-      {t("markOne")}
+      <span className="max-sm:hidden">{t("markOne")}</span>
     </Button>
   );
 }

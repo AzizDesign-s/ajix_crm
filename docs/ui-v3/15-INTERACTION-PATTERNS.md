@@ -52,3 +52,14 @@
 - **Duplicate review**: both records side by side, with confidence, matched fields and age above them.
 - **Price lists**: lists first, the create form beside them, rename and archive under one disclosure.
 - **Pipeline**: open and weighted value are figure cards, and stages have bars.
+
+## Page rollout, group 3: activities, calendar, communication, notifications, documents and exports (28 December)
+
+- **One icon and colour per activity type**, shared by the list, the calendar and the detail page. The type is also written, so colour is never the only sign.
+- **Activities**: overdue and priority badges, the related record on its own line, cards on phones, task figures as gradient cards.
+- **Activity detail**: work on the left, related records, schedule and reminder beside it. Empty details are left out.
+- **Checklist**: progress bar and a check icon for each item.
+- **Calendar**: on phones the month shows dots, with the days listed below. Availability opens from a button in the header.
+- **Communication**: submission status beside the message. Pressing a variable puts it at the cursor.
+- **Notifications**: grouped by day, with a category icon and an unread dot.
+- **Timeline filter**: the panel stays open after Reset. Before, it closed while in use.

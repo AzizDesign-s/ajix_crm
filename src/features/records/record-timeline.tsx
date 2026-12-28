@@ -92,11 +92,13 @@ export function TimelineView({
   });
   const result = filterTimelineRows(rows, filter, timezone, locale);
   const active = filter.kind !== "all" || Boolean(filter.keyword || filter.from || filter.to);
+  // Decided once: following `active` would shut the panel while someone is still using it.
+  const [startOpen] = useState(active);
   const update = <K extends keyof TimelineFilter>(key: K, value: TimelineFilter[K]) =>
     onFilterChange({ ...filter, [key]: value });
   return (
     <section className="space-y-4" aria-label={t("timeline")}>
-      <Disclosure label={tf("open")} defaultOpen={active}>
+      <Disclosure label={tf("open")} defaultOpen={startOpen}>
         <div className="space-y-3 rounded-lg border border-border p-3">
           <p className="text-xs text-muted">{tf("loadedOnly", { limit: TIMELINE_LOADED_LIMIT, timezone })}</p>
           <div className="grid gap-3 sm:grid-cols-2">

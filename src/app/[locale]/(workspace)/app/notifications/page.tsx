@@ -10,6 +10,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
+import { Disclosure } from "@/components/ui/disclosure";
+import { NotificationIcon } from "@/features/shell/notification-icon";
 import { MarkAllReadButton, MarkOneReadButton } from "@/features/shell/notification-actions";
 import {
   workspaceNotificationCategory,
@@ -22,7 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { buildQueryString, first, parseListParams, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatDate, formatDateTime } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("notifications");
@@ -39,6 +41,7 @@ export default async function NotificationsPage({
   const ctx = await getWorkspace();
   const t = await getTranslations("notifications");
   const c = await getTranslations("workspaceNotifications");
+  const tc = await getTranslations("common");
   const errors = await getTranslations("errors");
   const sp = await searchParams;
   const rawRead = first(sp.read);
@@ -77,6 +80,14 @@ export default async function NotificationsPage({
   ]);
   const muted = mutedCategories.safeParse(choices.error ? null : choices.data);
   const rows = await authorizeWorkspaceNotificationLinks(ctx, visible.data ?? []);
+  const zone = ctx.organization.timezone;
+  const today = formatDate(new Date(), locale, zone);
+  const days = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const day = formatDate(row.created_at, locale, zone);
+    days.set(day, [...(days.get(day) ?? []), row]);
+  }
+
   return (
     <>
       <PageHeader
@@ -86,9 +97,8 @@ export default async function NotificationsPage({
           <MarkAllReadButton organizationId={ctx.organization.id} disabled={Boolean(unread.error) || !unread.count} />
         }
       />
-      <details className="mb-4 rounded-xl border border-border bg-surface">
-        <summary className="cursor-pointer px-5 py-3 text-sm font-semibold">{c("settingsTitle")}</summary>
-        <div className="space-y-4 border-t border-border p-4">
+      <Disclosure label={c("settingsTitle")} className="mb-4">
+        <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
           {preference.unavailable ? (
             <p role="status" className="text-sm text-muted">
               {c("preferenceUnavailable")}
@@ -103,7 +113,7 @@ export default async function NotificationsPage({
             <NotificationChoices key={"choices:" + ctx.organization.id} org={ctx.organization.id} muted={muted.data} />
           ) : null}
         </div>
-      </details>
+      </Disclosure>
       <LinkTabs
         active={filter}
         tabs={["all", "unread", "read"].map((key) => ({
@@ -112,16 +122,16 @@ export default async function NotificationsPage({
           href: "/app/notifications" + buildQueryString(sp, { read: key === "all" ? null : key, page: null }),
         }))}
       />
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+      <form method="get" className="mb-4 flex flex-wrap items-center gap-2">
         {filter === "all" ? null : <input type="hidden" name="read" value={filter} />}
         <input type="hidden" name="size" value={paging.pageSize} />
-        <label className="text-sm">
-          <span className="mb-1 block">{c("inboxCategory")}</span>
+        <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium">{c("inboxCategory")}</span>
           <select
             name="category"
             defaultValue={category}
             key={category}
-            className="max-w-full rounded-md border border-field bg-surface p-2"
+            className="h-10 max-w-full cursor-pointer rounded-lg border border-field bg-surface px-3"
           >
             {workspaceInboxCategories.map((value) => (
               <option key={value} value={value}>
@@ -130,12 +140,12 @@ export default async function NotificationsPage({
             ))}
           </select>
         </label>
-        <Button type="submit" size="sm" variant="outline">
+        <Button type="submit" variant="outline">
           {c("applyCategory")}
         </Button>
         {category !== "all" ? (
           <Link
-            className={buttonClass("ghost", "sm")}
+            className={buttonClass("ghost")}
             href={"/app/notifications" + buildQueryString(sp, { category: null, page: null })}
           >
             {c("clearCategory")}
@@ -150,46 +160,57 @@ export default async function NotificationsPage({
           {rows.length === 0 ? (
             <EmptyState title={c(category === "all" ? "empty" : "categoryEmpty")} />
           ) : (
-            <ul className="divide-y divide-border">
-              {rows.map((n) => {
-                const presentation = (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className={cn("text-sm break-words", !n.read_at && "font-semibold")}>{n.title}</p>
-                      <Badge>{c(workspaceNotificationCategory(n.type))}</Badge>
-                    </div>
-                    {n.body ? (
-                      <p className="text-sm break-words text-muted" dir="auto">
-                        {n.body}
-                      </p>
-                    ) : null}
-                    <time className="mt-0.5 block text-2xs text-muted" dateTime={n.created_at}>
-                      {formatDateTime(n.created_at, locale, ctx.organization.timezone)}
-                    </time>
-                  </>
-                );
-                return (
-                  <li
-                    key={n.id}
-                    className={cn(
-                      "flex flex-wrap items-start justify-between gap-2 px-5 py-3 sm:flex-nowrap",
-                      !n.read_at && "bg-primary-soft/30",
-                    )}
-                  >
-                    {n.link ? (
-                      <Link href={n.link} className="block min-w-0 flex-1 rounded-md hover:underline">
-                        {presentation}
-                      </Link>
-                    ) : (
-                      <div className="min-w-0 flex-1">{presentation}</div>
-                    )}
-                    {!n.read_at ? (
-                      <MarkOneReadButton id={n.id} title={n.title} organizationId={ctx.organization.id} />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+            [...days].map(([day, list]) => (
+              <section key={day} className="border-b border-border last:border-b-0">
+                <h2 className="bg-surface-muted/60 px-5 py-2 text-xs font-semibold text-muted">
+                  {day === today ? tc("today") : day}
+                </h2>
+                <ul className="divide-y divide-border">
+                  {list.map((n) => {
+                    const presentation = (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className={cn("min-w-0 text-sm break-words", !n.read_at ? "font-semibold" : "text-muted")}>
+                            <bdi>{n.title}</bdi>
+                          </p>
+                          {!n.read_at ? <span className="sr-only">{c("unread")}</span> : null}
+                          <Badge>{c(workspaceNotificationCategory(n.type))}</Badge>
+                        </div>
+                        {n.body ? (
+                          <p className="text-sm break-words text-muted">
+                            <bdi>{n.body}</bdi>
+                          </p>
+                        ) : null}
+                        <time className="mt-1 block text-xs text-muted" dateTime={n.created_at}>
+                          {formatDateTime(n.created_at, locale, ctx.organization.timezone)}
+                        </time>
+                      </>
+                    );
+                    return (
+                      <li
+                        key={n.id}
+                        className={cn(
+                          "flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:flex-nowrap sm:px-5",
+                          n.link && "transition-colors hover:bg-surface-muted/50",
+                        )}
+                      >
+                        <NotificationIcon category={workspaceNotificationCategory(n.type)} unread={!n.read_at} />
+                        {n.link ? (
+                          <Link href={n.link} className="block min-w-0 flex-1 rounded-md">
+                            {presentation}
+                          </Link>
+                        ) : (
+                          <div className="min-w-0 flex-1">{presentation}</div>
+                        )}
+                        {!n.read_at ? (
+                          <MarkOneReadButton id={n.id} title={n.title} organizationId={ctx.organization.id} />
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))
           )}
           {(visible.count ?? 0) > 0 ? (
             <AdminListPagination page={paging.page} pageSize={paging.pageSize} total={visible.count ?? 0} />

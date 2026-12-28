@@ -58,7 +58,7 @@ export function MeetingParticipants({ meeting, initial }: { meeting: string; ini
                   {t("search")}
                   <Input name="query" type="search" minLength={2} maxLength={80} required />
                 </label>
-                <Button name="operation" value="search" type="submit" loading={pending}>
+                <Button name="operation" value="search" type="submit" variant="outline" loading={pending}>
                   {t("find")}
                 </Button>
               </form>

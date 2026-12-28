@@ -6,7 +6,8 @@ import { RepeatTaskButton } from "./repeat-task-button";
 import { CheckCircle2, Circle, ClipboardList, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { OptimusTable } from "@/components/platform/optimus-table";
@@ -16,6 +17,7 @@ import { DateInput, DateTimeInput, Input, Textarea } from "@/components/ui/input
 import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { ACTIVITY_TYPES, LEAD_PRIORITIES } from "@/config/site";
+import { ActivityTypeIcon } from "./activity-type";
 import { requestedActivityType } from "./quick-types";
 import { deleteActivity, saveActivity, setActivityStatus } from "@/features/records/actions";
 import { calendarWallTime } from "@/features/calendar/calendar-time";
@@ -187,145 +189,19 @@ export function ActivityForm({
   );
 }
 
-export function ActivityList({
-  rows,
-  owners,
-  timezone,
-  canCreate,
-  repeatOrganizationId,
-}: {
-  rows: ActivityRow[];
-  owners: Option[];
-  timezone: string;
-  canCreate: boolean;
-  repeatOrganizationId?: string;
-}) {
-  const checklist = useTranslations("taskChecklist");
+/** The page's main action. A quick-create link opens the same form through the address. */
+export function NewActivity({ owners, timezone }: { owners: Option[]; timezone: string }) {
   const t = useTranslations("activities");
-  const tt = useTranslations("activities.types");
-
-  const tp = useTranslations("priority");
-  const tc = useTranslations("common");
-  const confirmText = useTranslations("confirmActions");
-  const locale = useLocale();
-  const formatLocale = useFormatLocale();
   const params = useSearchParams();
   const router = useRouter();
-  const { run, pending } = useAction();
   const requested = requestedActivityType(params.get("type"));
   const [open, setOpen] = useState(params.get("new") === "1");
-  const [now] = useState(() => Date.now());
-
   return (
     <>
-      {canCreate ? (
-        <div className="flex justify-end border-b border-border px-4 py-3">
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Plus />
-            {t("new")}
-          </Button>
-        </div>
-      ) : null}
-      <OptimusTable
-        adjustable
-        id="workspace-activities"
-        labels={{
-          empty: t("emptyTitle"),
-          columns: locale === "ar" ? "الأعمدة" : "Columns",
-          reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
-        }}
-        emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
-        columns={[
-          { key: "subject", label: locale === "ar" ? "الموضوع" : "Subject", required: true },
-          { key: "type", label: tc("type") },
-          { key: "due", label: tc("date") },
-          { key: "priority", label: tc("priority") },
-          { key: "owner", label: tc("owner") },
-          { key: "actions", label: locale === "ar" ? "الإجراءات" : "Actions", required: true },
-        ]}
-        rows={rows.map((a) => {
-          const at = a.due_at ?? a.start_at;
-          const done = a.status === "completed" || a.status === "cancelled";
-          const overdue = !done && at && Date.parse(at) < now;
-          return {
-            key: a.id,
-            cells: {
-              subject: (
-                <div className="max-w-sm whitespace-normal">
-                  <Link
-                    href={"/app/activities/" + a.id}
-                    className={cn("text-sm font-medium break-words hover:underline", done && "text-muted line-through")}
-                  >
-                    {a.subject}
-                  </Link>
-                  {a.related ? (
-                    <Link href={a.related.href} className="text-xs text-primary hover:underline">
-                      {a.related.label}
-                    </Link>
-                  ) : null}
-                </div>
-              ),
-              type: tt(a.type as "task"),
-              due: at ? (
-                <time dateTime={at} className={cn(overdue && "font-medium text-danger")}>
-                  {formatDateTime(at, formatLocale, timezone)}
-                  {overdue ? " · " + t("overdue") : ""}
-                </time>
-              ) : (
-                "–"
-              ),
-              priority: tp(a.priority as "low"),
-              owner: a.owner_name ?? "–",
-              actions: (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={!a.can_edit || pending}
-                    onClick={() =>
-                      void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
-                    }
-                    className="grid size-10 place-items-center rounded-md text-muted hover:text-success disabled:opacity-40"
-                    aria-label={a.status === "completed" ? t("reopen") : t("complete")}
-                    aria-pressed={a.status === "completed"}
-                  >
-                    {a.status === "completed" ? (
-                      <CheckCircle2 className="size-5 text-success" aria-hidden />
-                    ) : (
-                      <Circle className="size-5" aria-hidden />
-                    )}
-                  </button>
-                  {a.type === "task" ? (
-                    <Link
-                      href={"/app/activities/" + a.id + "/checklist"}
-                      className={buttonClass("ghost", "icon-sm", "size-10 shrink-0")}
-                      aria-label={checklist("title")}
-                    >
-                      <ClipboardList aria-hidden />
-                    </Link>
-                  ) : null}
-                  {a.can_repeat && repeatOrganizationId ? (
-                    <RepeatTaskButton id={a.id} organizationId={repeatOrganizationId} timezone={timezone} />
-                  ) : null}
-                  {a.can_delete ? (
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      className="size-10"
-                      aria-label={tc("delete")}
-                      onClick={() =>
-                        window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
-                        void run(() => deleteActivity(a.id))
-                      }
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  ) : null}
-                </div>
-              ),
-            },
-          };
-        })}
-      />
+      <Button onClick={() => setOpen(true)}>
+        <Plus />
+        {t("new")}
+      </Button>
       <ActivityForm
         open={open}
         onOpenChange={(o) => {
@@ -337,5 +213,149 @@ export function ActivityList({
         defaults={params.get("new") && requested ? { type: requested } : undefined}
       />
     </>
+  );
+}
+
+export function ActivityList({
+  rows,
+  timezone,
+  toolbar,
+  footer,
+  repeatOrganizationId,
+}: {
+  rows: ActivityRow[];
+  timezone: string;
+  toolbar?: ReactNode;
+  footer?: ReactNode;
+  repeatOrganizationId?: string;
+}) {
+  const checklist = useTranslations("taskChecklist");
+  const t = useTranslations("activities");
+  const tt = useTranslations("activities.types");
+
+  const tp = useTranslations("priority");
+  const tc = useTranslations("common");
+  const confirmText = useTranslations("confirmActions");
+  const locale = useLocale();
+  const formatLocale = useFormatLocale();
+  const { run, pending } = useAction();
+  const [now] = useState(() => Date.now());
+
+  return (
+    <OptimusTable
+      adjustable
+      allowCards
+      toolbar={toolbar}
+      footer={footer}
+      id="workspace-activities"
+      labels={{
+        empty: t("emptyTitle"),
+        columns: locale === "ar" ? "الأعمدة" : "Columns",
+        reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+      }}
+      emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
+      columns={[
+        { key: "subject", label: locale === "ar" ? "الموضوع" : "Subject", required: true },
+        { key: "type", label: tc("type") },
+        { key: "due", label: tc("date") },
+        { key: "priority", label: tc("priority") },
+        { key: "owner", label: tc("owner") },
+        { key: "actions", label: locale === "ar" ? "الإجراءات" : "Actions", required: true },
+      ]}
+      rows={rows.map((a) => {
+        const at = a.due_at ?? a.start_at;
+        const done = a.status === "completed" || a.status === "cancelled";
+        const overdue = !done && at && Date.parse(at) < now;
+        return {
+          key: a.id,
+          cells: {
+            subject: (
+              <div className="flex max-w-sm min-w-44 items-start gap-2.5 whitespace-normal">
+                <ActivityTypeIcon type={a.type} />
+                <div className="min-w-0">
+                  <Link
+                    href={"/app/activities/" + a.id}
+                    className={cn(
+                      "block py-0.5 text-sm font-medium break-words hover:underline",
+                      done && "text-muted line-through",
+                    )}
+                  >
+                    <bdi>{a.subject}</bdi>
+                  </Link>
+                  {a.related ? (
+                    <Link href={a.related.href} className="block py-1 text-xs break-words text-primary hover:underline">
+                      <bdi>{a.related.label}</bdi>
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            ),
+            type: <span className="whitespace-nowrap">{tt(a.type as "task")}</span>,
+            due: at ? (
+              <div className="space-y-1">
+                <time dateTime={at} className="block sm:whitespace-nowrap">
+                  {formatDateTime(at, formatLocale, timezone)}
+                </time>
+                {overdue ? <Badge tone="red">{t("overdue")}</Badge> : null}
+              </div>
+            ) : (
+              "–"
+            ),
+            priority: (
+              <Badge tone={a.priority === "urgent" || a.priority === "high" ? "red" : "slate"}>
+                {tp(a.priority as "low")}
+              </Badge>
+            ),
+            owner: a.owner_name ? <bdi>{a.owner_name}</bdi> : "–",
+            actions: (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!a.can_edit || pending}
+                  onClick={() =>
+                    void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
+                  }
+                  className="grid size-10 place-items-center rounded-md text-muted hover:text-success disabled:opacity-40"
+                  aria-label={a.status === "completed" ? t("reopen") : t("complete")}
+                  aria-pressed={a.status === "completed"}
+                >
+                  {a.status === "completed" ? (
+                    <CheckCircle2 className="size-5 text-success" aria-hidden />
+                  ) : (
+                    <Circle className="size-5" aria-hidden />
+                  )}
+                </button>
+                {a.type === "task" ? (
+                  <Link
+                    href={"/app/activities/" + a.id + "/checklist"}
+                    className={buttonClass("ghost", "icon-sm", "size-10 shrink-0")}
+                    aria-label={checklist("title")}
+                  >
+                    <ClipboardList aria-hidden />
+                  </Link>
+                ) : null}
+                {a.can_repeat && repeatOrganizationId ? (
+                  <RepeatTaskButton id={a.id} organizationId={repeatOrganizationId} timezone={timezone} />
+                ) : null}
+                {a.can_delete ? (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    className="size-10"
+                    aria-label={tc("delete")}
+                    onClick={() =>
+                      window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
+                      void run(() => deleteActivity(a.id))
+                    }
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
+            ),
+          },
+        };
+      })}
+    />
   );
 }

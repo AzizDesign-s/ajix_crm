@@ -109,15 +109,19 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title={t("title")} />
-      {availabilityPeople.length ? (
-        <CalendarAvailability
-          org={ctx.organization.id}
-          people={availabilityPeople}
-          today={today}
-          timezone={ctx.organization.timezone}
-        />
-      ) : null}
+      <PageHeader
+        title={t("title")}
+        actions={
+          availabilityPeople.length ? (
+            <CalendarAvailability
+              org={ctx.organization.id}
+              people={availabilityPeople}
+              today={today}
+              timezone={ctx.organization.timezone}
+            />
+          ) : null
+        }
+      />
       <Card className="min-w-0 overflow-hidden rounded-2xl">
         {error ? (
           <ErrorState title={errors("errorTitle")} body={errors("errorBody")} />

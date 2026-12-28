@@ -58,9 +58,10 @@ export async function CallHistory({
   };
   return (
     <section aria-label={t("callHistory")}>
-      <p className="mb-3 text-sm text-muted">{t("callHistoryDescription")}</p>
+      <p className="mb-4 text-sm text-muted">{t("callHistoryDescription")}</p>
       <OptimusTable
         adjustable
+        allowCards
         id="workspace-communication-calls"
         labels={{
           columns: tc("tableColumns"),

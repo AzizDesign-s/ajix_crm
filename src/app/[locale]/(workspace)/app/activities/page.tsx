@@ -4,13 +4,14 @@ import type { ActivityRow as StoredActivity } from "@/features/activities/activi
 import { getLocale, getTranslations } from "next-intl/server";
 import { AdminListPagination, AdminListToolbar } from "@/components/platform/admin-list-controls";
 
-import { Columns3 } from "lucide-react";
+import { CheckCircle2, Clock, Columns3, ListChecks, TriangleAlert } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { StatCard } from "@/components/ui/card";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { ACTIVITY_STATUSES, ACTIVITY_TYPES, LEAD_PRIORITIES } from "@/config/site";
-import { ActivityList, type ActivityRow } from "@/features/activities/components";
+import { ActivityList, NewActivity, type ActivityRow } from "@/features/activities/components";
 import {
   activityAudience,
   activityCreatedByMe,
@@ -197,36 +198,103 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
     ...(completedAtVisible ? [{ key: "completed-today", label: copy("completedToday") }] : []),
   ];
 
+  const toolbar = (
+    <AdminListToolbar
+      resultCount={count ?? undefined}
+      sort={{
+        label: copy(list.direction === "asc" ? "dueSoonest" : "dueLatest"),
+        options: (["asc", "desc"] as const).map((dir) => ({
+          label: copy(dir === "asc" ? "dueSoonest" : "dueLatest"),
+          href: "/app/activities" + buildQueryString(sp, { sort: "due_at", dir, page: null }),
+        })),
+      }}
+      filters={[
+        {
+          key: "priority",
+          label: tc("priority"),
+          options: LEAD_PRIORITIES.map((value) => ({ value, label: tp(value) })),
+        },
+        {
+          key: "who",
+          label: t("mine"),
+          options: [
+            { value: "mine", label: t("mine") },
+            ...(teamId && (readScope === "team" || readScope === "all")
+              ? [{ value: "team", label: copy("team") }]
+              : []),
+            ...(readScope === "all" ? [{ value: "all", label: t("everyone") }] : []),
+          ],
+        },
+        ...(tasks && creatorVisible
+          ? [{ key: "creator", label: copy("creator"), options: [{ value: "me", label: copy("createdByMe") }] }]
+          : []),
+        ...(lens.active === "all"
+          ? [
+              {
+                key: "status",
+                label: tc("status"),
+                options: [
+                  { value: "all", label: tc("all") },
+                  ...ACTIVITY_STATUSES.map((s) => ({ value: s, label: ts(s) })),
+                ],
+              },
+            ]
+          : []),
+        ...(!tasks
+          ? [{ key: "type", label: tc("type"), options: ACTIVITY_TYPES.map((v) => ({ value: v, label: tt(v) })) }]
+          : []),
+        ...(who !== "mine"
+          ? [
+              {
+                key: "owner",
+                label: tc("owner"),
+                options: who === "team" ? owners.filter((o) => teamOwners.has(o.value)) : owners,
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+
   return (
     <>
       <PageHeader
         title={tasks ? copy("tasks") : t("title")}
         actions={
-          tasks ? (
-            <Link href="/app/activities/board" className={buttonClass("outline")}>
-              <Columns3 aria-hidden />
-              {board("title")}
-            </Link>
-          ) : (
-            <DeletedRecordsLink table="activities" />
-          )
+          <>
+            {tasks ? (
+              <Link href="/app/activities/board" className={buttonClass("outline")}>
+                <Columns3 aria-hidden />
+                {board("title")}
+              </Link>
+            ) : (
+              <DeletedRecordsLink table="activities" />
+            )}
+            {canWrite(ctx, "activities.create") ? (
+              <NewActivity
+                // A quick-create link opened from this same page must open the form again.
+                key={[first(sp.new), first(sp.new) && first(sp.type)].join(":")}
+                owners={assignable}
+                timezone={ctx.organization.timezone}
+              />
+            ) : null}
+          </>
         }
       />
-      <LinkTabs
-        active={tasks ? "tasks" : "activities"}
-        tabs={[
-          {
-            key: "activities",
-            label: t("title"),
-            href: "/app/activities" + buildQueryString(sp, { view: null, page: null, type: null }),
-          },
-          {
-            key: "tasks",
-            label: copy("tasks"),
-            href: "/app/activities" + buildQueryString(sp, { view: "tasks", page: null, type: null }),
-          },
-        ]}
-      />
+      <SegmentedGroup label={t("title")} className="mb-4">
+        <SegmentLink
+          active={!tasks}
+          href={"/app/activities" + buildQueryString(sp, { view: null, page: null, type: null })}
+        >
+          {t("title")}
+        </SegmentLink>
+        <SegmentLink
+          active={tasks}
+          href={"/app/activities" + buildQueryString(sp, { view: "tasks", page: null, type: null })}
+        >
+          {copy("tasks")}
+        </SegmentLink>
+      </SegmentedGroup>
       <LinkTabs
         active={lens.active}
         tabs={dueTabs.map((d) => ({
@@ -236,9 +304,8 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
         }))}
       />
       {canSummarize ? (
-        <section aria-label={ar ? "عبء المهام" : "Task workload"} className="space-y-2">
-          <p className="text-xs text-muted">{copy("workloadCountHint")}</p>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <section aria-label={ar ? "عبء المهام" : "Task workload"} className="mb-5 space-y-2">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {workloadKinds.map((kind, index) => {
               const result = workload[index];
               const value = result ? verifiedWorkloadCount(result) : null;
@@ -253,6 +320,15 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
               return (
                 <StatCard
                   key={kind}
+                  icon={
+                    {
+                      total: <ListChecks />,
+                      open: <Clock />,
+                      overdue: <TriangleAlert />,
+                      completed: <CheckCircle2 />,
+                    }[kind]
+                  }
+                  color={({ total: "people", open: "money", overdue: "time", completed: "progress" } as const)[kind]}
                   label={title}
                   value={value === null ? "—" : formatNumber(value, locale)}
                   hint={value === null ? (ar ? "غير متاح" : "Unavailable") : undefined}
@@ -261,79 +337,27 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
               );
             })}
           </div>
+          <p className="text-xs text-muted">{copy("workloadCountHint")}</p>
         </section>
       ) : null}
-      <div className="grid min-w-0 gap-3">
-        <AdminListToolbar
-          resultCount={count ?? undefined}
-          sort={{
-            label: copy(list.direction === "asc" ? "dueSoonest" : "dueLatest"),
-            options: (["asc", "desc"] as const).map((dir) => ({
-              label: copy(dir === "asc" ? "dueSoonest" : "dueLatest"),
-              href: "/app/activities" + buildQueryString(sp, { sort: "due_at", dir, page: null }),
-            })),
-          }}
-          filters={[
-            {
-              key: "priority",
-              label: tc("priority"),
-              options: LEAD_PRIORITIES.map((value) => ({ value, label: tp(value) })),
-            },
-            {
-              key: "who",
-              label: t("mine"),
-              options: [
-                { value: "mine", label: t("mine") },
-                ...(teamId && (readScope === "team" || readScope === "all")
-                  ? [{ value: "team", label: copy("team") }]
-                  : []),
-                ...(readScope === "all" ? [{ value: "all", label: t("everyone") }] : []),
-              ],
-            },
-            ...(tasks && creatorVisible
-              ? [{ key: "creator", label: copy("creator"), options: [{ value: "me", label: copy("createdByMe") }] }]
-              : []),
-            ...(lens.active === "all"
-              ? [
-                  {
-                    key: "status",
-                    label: tc("status"),
-                    options: [
-                      { value: "all", label: tc("all") },
-                      ...ACTIVITY_STATUSES.map((s) => ({ value: s, label: ts(s) })),
-                    ],
-                  },
-                ]
-              : []),
-            ...(!tasks
-              ? [{ key: "type", label: tc("type"), options: ACTIVITY_TYPES.map((v) => ({ value: v, label: tt(v) })) }]
-              : []),
-            ...(who !== "mine"
-              ? [
-                  {
-                    key: "owner",
-                    label: tc("owner"),
-                    options: who === "team" ? owners.filter((o) => teamOwners.has(o.value)) : owners,
-                  },
-                ]
-              : []),
-          ]}
-        />
-        {error || (who === "team" && members?.error) ? (
+      {error || (who === "team" && members?.error) ? (
+        <>
+          <div className="mb-3">{toolbar}</div>
           <ErrorState title={copy("unavailable")} />
-        ) : (
-          <ActivityList
-            // A quick-create link opened from this same page must open the form again.
-            key={[first(sp.new), first(sp.new) && first(sp.type)].join(":")}
-            repeatOrganizationId={orgId}
-            rows={rows}
-            owners={assignable}
-            timezone={ctx.organization.timezone}
-            canCreate={canWrite(ctx, "activities.create")}
-          />
-        )}
-        {(count ?? 0) > 0 ? <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} /> : null}
-      </div>
+        </>
+      ) : (
+        <ActivityList
+          repeatOrganizationId={orgId}
+          rows={rows}
+          timezone={ctx.organization.timezone}
+          toolbar={toolbar}
+          footer={
+            (count ?? 0) > 0 ? (
+              <AdminListPagination page={list.page} pageSize={list.pageSize} total={count ?? 0} />
+            ) : undefined
+          }
+        />
+      )}
     </>
   );
 }

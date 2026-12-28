@@ -12,3 +12,8 @@
 - Phone numbers in lists are isolated left to right. Before, "+971…" showed its plus sign at the wrong end.
 - Example dates in messages are isolated too. Before, "2026-03-31" read as "31-03-2026", the wrong format for an import file.
 - Long emails on phone cards now lose their end, not their beginning.
+
+## Activities, calendar and notifications (28 December)
+
+- English titles that are too long now lose their end in Arabic pages, not their beginning.
+- Notification text starts on the right in Arabic, whatever language it was written in.

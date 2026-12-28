@@ -1,10 +1,12 @@
 import { AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { emailHistoryFilters, filterEmailHistory } from "@/features/communication/email-history-filter-model";
 import { OptimusTable } from "@/components/platform/optimus-table";
-import { Alert, ErrorState } from "@/components/ui/feedback";
+import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { StatusBadge } from "@/components/ui/badge";
+import { Mail, Plus } from "lucide-react";
+import { buttonClass } from "@/components/ui/button";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
@@ -21,7 +23,7 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can, canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("communication");
@@ -81,17 +83,24 @@ export default async function CommunicationPage({
     content = (
       <div className="space-y-4">
         {linked.unavailable && <Alert tone="warning">{t("linkedRecipientUnavailable")}</Alert>}
-        <ComposeEmail
-          key={linked.selected || "manual"}
-          templates={templates ?? []}
-          emailConfigured={integrations.email && integrations.serviceRole}
-          canSend={canSend}
-          recipients={recipients}
-          initialRecipient={linked.selected}
-        />
-        {canSend ? (
-          <SubmissionStatusPanel key={orgId} scope="direct" workspaceId={orgId} timezone={ctx.organization.timezone} />
-        ) : null}
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <ComposeEmail
+            key={linked.selected || "manual"}
+            templates={templates ?? []}
+            emailConfigured={integrations.email && integrations.serviceRole}
+            canSend={canSend}
+            recipients={recipients}
+            initialRecipient={linked.selected}
+          />
+          {canSend ? (
+            <SubmissionStatusPanel
+              key={orgId}
+              scope="direct"
+              workspaceId={orgId}
+              timezone={ctx.organization.timezone}
+            />
+          ) : null}
+        </div>
       </div>
     );
   } else if (tab === "templates") {
@@ -101,40 +110,67 @@ export default async function CommunicationPage({
       .eq("organization_id", orgId)
       .order("name");
     const editing = editId === "new" ? {} : (templates ?? []).find((x) => x.id === editId);
+    const manage = can(ctx, "communication.manage");
     async function save(values: Record<string, unknown>) {
       "use server";
       return saveEmailTemplate(values, editId && editId !== "new" ? editId : undefined);
     }
     content = (
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <Card>
+      <div
+        className={cn(
+          "grid min-w-0 grid-cols-1 items-start gap-4",
+          editing && manage && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]",
+        )}
+      >
+        <Card className={cn(editing && manage && "max-lg:order-last")}>
           <CardHeader
             title={t("templates")}
             actions={
-              can(ctx, "communication.manage") ? (
-                <Link
-                  href="/app/communication?tab=templates&template=new"
-                  className="text-xs text-primary hover:underline"
-                >
-                  + {t("newTemplate")}
+              manage ? (
+                <Link href="/app/communication?tab=templates&template=new" className={buttonClass("primary", "sm")}>
+                  <Plus aria-hidden />
+                  {t("newTemplate")}
                 </Link>
               ) : undefined
             }
           />
+          {(templates ?? []).length === 0 ? <EmptyState title={t("noTemplates")} body={t("noTemplatesBody")} /> : null}
           <ul className="divide-y divide-border">
-            {(templates ?? []).length === 0 ? <li className="px-5 py-8 text-center text-sm text-muted">—</li> : null}
             {(templates ?? []).map((x) => (
-              <li key={x.id} className="flex items-center gap-2 px-5 py-3">
-                <Link href={`/app/communication?tab=templates&template=${x.id}`} className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{x.name}</p>
-                  <p className="truncate text-xs text-muted">{x.subject}</p>
+              <li
+                key={x.id}
+                className={cn(
+                  "flex items-center gap-2 pe-3 transition-colors hover:bg-surface-muted/50",
+                  x.id === editId && "bg-surface-muted",
+                )}
+              >
+                <Link
+                  href={`/app/communication?tab=templates&template=${x.id}`}
+                  aria-current={x.id === editId ? "true" : undefined}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 sm:px-5"
+                >
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-sunken text-muted [&_svg]:size-4"
+                  >
+                    <Mail />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      <bdi className="inline-block max-w-full truncate align-bottom">{x.name}</bdi>
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      <bdi className="inline-block max-w-full truncate align-bottom">{x.subject}</bdi>
+                    </span>
+                  </span>
+                  <Badge>{t(`templateTypes.${x.category}` as "templateTypes.general")}</Badge>
                 </Link>
-                {can(ctx, "communication.manage") ? <DeleteTemplateButton id={x.id} /> : null}
+                {manage ? <DeleteTemplateButton id={x.id} /> : null}
               </li>
             ))}
           </ul>
         </Card>
-        {editing && can(ctx, "communication.manage") ? (
+        {editing && manage ? (
           <RecordForm
             key={editId}
             schema="emailTemplate"
@@ -188,12 +224,14 @@ export default async function CommunicationPage({
       error || !logs.success ? (
         <ErrorState title={errors("errorTitle")} body={errors("errorBody")} />
       ) : (
-        <OptimusTable
-          adjustable
-          id="workspace-communication-log"
-          toolbar={
-            <div className="space-y-2 px-4 py-3">
-              <p className="text-xs text-muted">{historyCopy("scope")}</p>
+        <section aria-label={t("log")}>
+          <p className="mb-4 text-sm text-muted">{historyCopy("scope")}</p>
+          <OptimusTable
+            adjustable
+            allowCards
+            id="workspace-communication-log"
+            emptyState={<EmptyState title={tc("noData")} />}
+            toolbar={
               <AdminListToolbar
                 searchPlaceholder={historyCopy("search")}
                 resultCount={filtered.length}
@@ -205,58 +243,58 @@ export default async function CommunicationPage({
                   },
                 ]}
               />
-            </div>
-          }
-          labels={{
-            empty: tc("noData"),
-            columns: locale === "ar" ? "الأعمدة" : "Columns",
-            reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
-          }}
-          columns={[
-            { key: "subject", label: t("subject"), required: true },
-            { key: "date", label: tc("date") },
-            { key: "to", label: t("to") },
-            { key: "status", label: tc("status") },
-            { key: "owner", label: tc("owner") },
-          ]}
-          rows={filtered.map((l) => ({
-            key: l.id,
-            cells: {
-              subject: (
-                <span dir="auto" className="block max-w-sm font-medium break-words whitespace-normal">
-                  {l.subject}
-                </span>
-              ),
-              date: (
-                <time dateTime={l.created_at}>{formatDateTime(l.created_at, locale, ctx.organization.timezone)}</time>
-              ),
-              to: <bdi dir="ltr">{l.to_email}</bdi>,
-              status: (
-                <StatusBadge
-                  status={
-                    l.status === "sent"
-                      ? "succeeded"
-                      : l.status === "not_configured"
-                        ? "not_configured"
-                        : l.status === "unknown" || l.status === "queued"
-                          ? "pending"
-                          : "failed"
-                  }
-                  label={
-                    l.status === "sent"
-                      ? t("providerAcceptedStatus")
-                      : l.status === "not_configured"
-                        ? t("notConfiguredStatus")
-                        : l.status === "unknown" || l.status === "queued"
-                          ? t("submissionUnknownStatus")
-                          : t("failed")
-                  }
-                />
-              ),
-              owner: l.sent_by ? names.get(l.sent_by) : "-",
-            },
-          }))}
-        />
+            }
+            labels={{
+              empty: tc("noData"),
+              columns: locale === "ar" ? "الأعمدة" : "Columns",
+              reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+            }}
+            columns={[
+              { key: "subject", label: t("subject"), required: true },
+              { key: "date", label: tc("date") },
+              { key: "to", label: t("to") },
+              { key: "status", label: tc("status") },
+              { key: "owner", label: tc("owner") },
+            ]}
+            rows={filtered.map((l) => ({
+              key: l.id,
+              cells: {
+                subject: (
+                  <span dir="auto" className="block max-w-sm font-medium break-words whitespace-normal">
+                    {l.subject}
+                  </span>
+                ),
+                date: (
+                  <time dateTime={l.created_at}>{formatDateTime(l.created_at, locale, ctx.organization.timezone)}</time>
+                ),
+                to: <bdi dir="ltr">{l.to_email}</bdi>,
+                status: (
+                  <StatusBadge
+                    status={
+                      l.status === "sent"
+                        ? "succeeded"
+                        : l.status === "not_configured"
+                          ? "not_configured"
+                          : l.status === "unknown" || l.status === "queued"
+                            ? "pending"
+                            : "failed"
+                    }
+                    label={
+                      l.status === "sent"
+                        ? t("providerAcceptedStatus")
+                        : l.status === "not_configured"
+                          ? t("notConfiguredStatus")
+                          : l.status === "unknown" || l.status === "queued"
+                            ? t("submissionUnknownStatus")
+                            : t("failed")
+                    }
+                  />
+                ),
+                owner: (l.sent_by && names.get(l.sent_by)) || "-",
+              },
+            }))}
+          />
+        </section>
       );
   }
 
