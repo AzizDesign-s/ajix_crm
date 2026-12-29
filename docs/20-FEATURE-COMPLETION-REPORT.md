@@ -473,3 +473,7 @@ Layout, plus one fix to the timeline filter: 40 of 134 pages reviewed, 93 pendin
 ### Interface redesign, page rollout group 4 (28 December, branch `ui-update`)
 
 Layout, plus one correction to charts in Arabic: 53 of 134 pages reviewed, 80 pending. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.
+
+### Interface redesign, page rollout group 5 (29 December, branch `ui-update`)
+
+Layout only: 61 of 134 pages reviewed, 72 pending. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.

@@ -4,6 +4,7 @@ import { useFormatLocale } from "@/components/format-locale";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/utils";
 import { workspaceOverdueNoticeSchedule } from "./workspace-overdue-notice-schedule-action";
 
@@ -30,36 +31,37 @@ export function WorkspaceOverdueNoticeSchedule({
     return workspaceOverdueNoticeSchedule(org, id, revision, intent === "yes");
   }, initial);
   return (
-    <div className="mt-4 space-y-2 border-t border-border pt-4">
-      <h3 className="text-sm font-semibold">{t("title")}</h3>
-      <p className="text-sm text-muted">{t("note")}</p>
-      <p role="status" className="text-sm">
-        {state.status === "active"
-          ? t("active", {
-              date: formatDateTime(state.next_at, formatLocale, timezone),
-              expires: formatDateTime(state.expires_at, formatLocale, timezone),
-            })
-          : t(state.status)}
-      </p>
-      {state.status === "active" || state.status === "off" ? (
-        <form action={submit} className="flex flex-wrap items-center gap-2">
-          {state.status === "off" ? (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" required /> {t("confirm")}
-            </label>
-          ) : null}
-          <Button
-            size="sm"
-            variant="outline"
-            type="submit"
-            name="enable"
-            value={state.status === "active" ? "no" : "yes"}
-            loading={pending}
-          >
-            {t(state.status === "active" ? "disable" : "enable")}
-          </Button>
-        </form>
-      ) : null}
-    </div>
+    <Card>
+      <CardHeader title={t("title")} description={t("note")} />
+      <CardBody className="space-y-3">
+        <p role="status" className="text-sm">
+          {state.status === "active"
+            ? t("active", {
+                date: formatDateTime(state.next_at, formatLocale, timezone),
+                expires: formatDateTime(state.expires_at, formatLocale, timezone),
+              })
+            : t(state.status)}
+        </p>
+        {state.status === "active" || state.status === "off" ? (
+          <form action={submit} className="flex flex-wrap items-center gap-2">
+            {state.status === "off" ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" required /> {t("confirm")}
+              </label>
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              type="submit"
+              name="enable"
+              value={state.status === "active" ? "no" : "yes"}
+              loading={pending}
+            >
+              {t(state.status === "active" ? "disable" : "enable")}
+            </Button>
+          </form>
+        ) : null}
+      </CardBody>
+    </Card>
   );
 }

@@ -15,7 +15,7 @@ export async function BillingContactCard({ org, editable }: { org: string; edita
   return (
     <Card>
       <CardHeader title={t("title")} description={t("description")} />
-      <CardBody>
+      <CardBody className="@container">
         {!parsed.success ? (
           <p role="status" className="text-sm text-muted">
             {t("unavailable")}

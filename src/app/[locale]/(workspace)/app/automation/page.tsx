@@ -5,11 +5,14 @@ import { automationHistoryCopy, executionStatuses, executionTriggers } from "@/f
 import { z } from "zod";
 import { OptimusTable } from "@/components/platform/optimus-table";
 import { workspaceListCopy } from "../workspace-marketing-automation-copy";
-import { Plus } from "lucide-react";
+import { CircleSlash, Plus, TriangleAlert, Zap, CircleCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/feedback";
-import { StatusBadge } from "@/components/ui/badge";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { AutomationTemplateCards } from "@/features/automation/automation-template-cards";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { AutomationRowActions } from "@/features/automation/builder";
 import { Link } from "@/i18n/navigation";
@@ -76,7 +79,7 @@ export default async function AutomationPage({
   const header = (
     <PageHeader
       title={t("title")}
-      description={t("loopNote")}
+      description={t("intro")}
       actions={
         canManage ? (
           <Link href="/app/automation/new" className={buttonClass()}>
@@ -184,10 +187,58 @@ export default async function AutomationPage({
     .order("created_at");
   const usageRead = canManage ? await supabase.rpc("workspace_automation_usage", { p_org: orgId }) : null;
   const usage = automationUsage.safeParse(usageRead?.error ? null : usageRead?.data);
+  const rows = workflows ?? [];
+  const runs = (key: "succeeded" | "failed" | "skipped") => {
+    if (!usage.success) return null;
+    const points = rows
+      .map((row) => ({ label: row.name, value: usage.data[row.id]?.[key] ?? 0 }))
+      .filter((point) => point.value > 0)
+      .sort((a, b) => b.value - a.value);
+    return { points, total: points.reduce((sum, point) => sum + point.value, 0) };
+  };
+  const results = (
+    [
+      ["succeeded", "progress", <CircleCheck key="i" />],
+      ["skipped", "people", <CircleSlash key="i" />],
+      ["failed", "time", <TriangleAlert key="i" />],
+    ] as const
+  ).flatMap(([key, color, icon]) => {
+    const result = runs(key);
+    return result ? [{ key, color, icon, ...result }] : [];
+  });
   return (
     <>
       {header}
       {tabs}
+      {!error && rows.length ? (
+        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label={t("kpi.active")}
+            value={formatNumber(rows.filter((row) => row.is_active).length, locale)}
+            hint={t("kpi.activeOf", { total: rows.length })}
+            icon={<Zap />}
+            color="money"
+          />
+          {results.map(({ key, color, icon, points, total }) => (
+            <StatCard
+              key={key}
+              label={t(`kpi.${key}`)}
+              value={formatNumber(total, locale)}
+              hint={t(`kpi.${key}Hint`)}
+              icon={icon}
+              color={color}
+              tone={key === "failed" && total > 0 ? "danger" : "default"}
+              detail={{
+                name: t(`kpi.${key}`),
+                explanation: t("kpi.explain"),
+                measure: t("kpi.measure"),
+                shape: "parts",
+                points: points.slice(0, 10),
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
       {error ? (
         <ErrorState title={ui.error} />
       ) : (
@@ -204,22 +255,37 @@ export default async function AutomationPage({
             { key: "actions", label: ui.actions, required: true },
           ]}
           labels={{ ...ui, empty: t("noWorkflows") }}
-          rows={(workflows ?? []).map((w) => ({
+          emptyState={<EmptyState title={t("noWorkflows")} />}
+          rows={rows.map((w) => ({
             key: w.id,
             cells: {
               name: canManage ? (
-                <Link href={`/app/automation/${w.id}`} className="font-medium text-primary hover:underline">
+                <Link
+                  href={`/app/automation/${w.id}`}
+                  className="block min-w-32 font-medium text-primary hover:underline"
+                >
                   {w.name}
                 </Link>
               ) : (
                 w.name
               ),
-              trigger: t(`triggers.${w.trigger_event}` as "triggers.lead.created"),
-              steps: Array.isArray(w.actions)
-                ? (w.actions as { type: string }[])
-                    .map((a) => t(`actionTypes.${a.type}` as "actionTypes.notify"))
-                    .join(", ")
-                : "-",
+              trigger: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Zap aria-hidden className="size-3.5 shrink-0 text-primary" />
+                  {t(`triggers.${w.trigger_event}` as "triggers.lead.created")}
+                </span>
+              ),
+              steps: Array.isArray(w.actions) ? (
+                <span className="flex min-w-44 flex-wrap gap-1">
+                  {(w.actions as { type: string }[]).map((a, index) => (
+                    <Badge key={index} tone="blue">
+                      {t(`actionTypes.${a.type}` as "actionTypes.notify")}
+                    </Badge>
+                  ))}
+                </span>
+              ) : (
+                "-"
+              ),
               runs: formatNumber(w.run_count, locale),
               ...(usage.success
                 ? {
@@ -236,6 +302,14 @@ export default async function AutomationPage({
           }))}
         />
       )}
+      {canManage && !error ? (
+        <div className="mt-6">
+          <AutomationTemplateCards />
+        </div>
+      ) : null}
+      <Disclosure label={t("limits")} className="mt-4">
+        <p className="max-w-3xl px-2 text-sm text-muted">{t("loopNote")}</p>
+      </Disclosure>
     </>
   );
 }

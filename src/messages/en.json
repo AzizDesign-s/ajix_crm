@@ -1185,13 +1185,20 @@
     "overdue": "Overdue invoices",
     "upcoming": "Due today and upcoming",
     "unavailable": "Could not load the balance summary.",
-    "amountsUnavailable": "Invoice counts are available, but exact currency totals could not be verified. Review the issued invoice list."
+    "amountsUnavailable": "Invoice counts are available, but exact currency totals could not be verified. Review the issued invoice list.",
+    "invoices": "{count, plural, one {# invoice} other {# invoices}}",
+    "nothing": {
+      "outstanding": "Nothing left to pay",
+      "overdue": "Nothing is late",
+      "upcoming": "Nothing coming up",
+      "check": "See the list for amounts"
+    }
   },
   "workspaceInvoices": {
     "billingSupport": "Contact billing support",
     "title": "Billing and invoices",
     "description": "Review issued invoices and recorded payments for this workspace.",
-    "subscription": "Back to subscription",
+    "subscription": "View subscription",
     "search": "Search by invoice number",
     "from": "Issued from",
     "to": "Issued through",
@@ -1210,7 +1217,8 @@
     "noItems": "No line items recorded.",
     "noPayments": "No payments recorded.",
     "limited": "Showing the first 100 entries.",
-    "viewAll": "View all invoices"
+    "viewAll": "View all invoices",
+    "settled": "{percent} settled"
   },
   "workspaceNotifications": {
     "inboxCategory": "Category",
@@ -3239,7 +3247,15 @@
       "active": "Active",
       "paused": "Paused",
       "completed": "Completed"
-    }
+    },
+    "activeCampaigns": "Active campaigns",
+    "campaignTotal": "{total, plural, one {of # campaign} other {of # campaigns}}",
+    "byCampaign": "How the total divides between your campaigns.",
+    "chartTitle": "Which campaigns bring leads",
+    "chartHint": "The eight campaigns with the most leads. A lead can be both qualified and converted.",
+    "none": "No campaigns yet",
+    "noneBody": "Add a campaign to see how many leads it brings and what they cost.",
+    "how": "How these numbers are counted"
   },
   "marketingIntake": {
     "recentFilterScope": "Filter only the 25 most recent recorded events. Summary totals remain the last 30 days.",
@@ -3275,7 +3291,9 @@
     "guidance_ignored": "The system did not process this delivery.",
     "guidance_duplicate": "A delivery marked duplicate was not processed again.",
     "unavailable": "Lead intake is unavailable",
-    "unavailableDetails": "Activity could not be loaded. This does not mean there were no submissions."
+    "unavailableDetails": "Activity could not be loaded. This does not mean there were no submissions.",
+    "last30": "Last 30 days",
+    "how": "What this page covers"
   },
   "marketing": {
     "title": "Lead capture",
@@ -3301,7 +3319,19 @@
     "imports": "Import history",
     "webhookLogs": "Webhook log",
     "successMessage": "Message shown after sending",
-    "successDefault": "Thank you. We will contact you shortly."
+    "successDefault": "Thank you. We will contact you shortly.",
+    "intro": "Bring in leads from your website, Meta ads and campaigns, and see what they turn into.",
+    "noForms": "No website forms yet",
+    "noFormsBody": "Create a form and enquiries from your website arrive here as leads.",
+    "formTotal": "{total, plural, one {of # form} other {of # forms}}",
+    "allTime": "All time",
+    "anyOrigin": "Any website can send to this form.",
+    "noPages": "No pages connected yet",
+    "noPagesBody": "Leads from Meta Lead Ads arrive once a page is connected.",
+    "webhookAddress": "Webhook address",
+    "connectHint": "You need the page ID and a page access token from Meta.",
+    "noImports": "No imports yet",
+    "noImportsBody": "Files you import into leads, contacts, companies or products are listed here with their results."
   },
   "imports": {
     "template": "Download CSV template",
@@ -3588,7 +3618,37 @@
       "failed": "{count, number} failed",
       "skipped": "{count, number} skipped",
       "waiting": "{count, number} waiting"
-    }
+    },
+    "intro": "Let AJIX handle the routine work: create follow-up tasks, send in-app notices and tag leads the moment something happens.",
+    "limits": "What automations can and cannot do",
+    "kpi": {
+      "active": "Switched on",
+      "activeOf": "{total, plural, one {of # automation} other {of # automations}}",
+      "succeeded": "Completed runs",
+      "succeededHint": "Actions carried out, last 30 days",
+      "skipped": "Skipped runs",
+      "skippedHint": "Checked, but no action taken",
+      "failed": "Failed runs",
+      "failedHint": "See execution history for details",
+      "explain": "Runs of the last 30 days, by automation.",
+      "measure": "Runs"
+    },
+    "templateHints": {
+      "leadFollowUp": "Creates a task for each new lead, due within 24 hours.",
+      "highValueLead": "Sends an in-app notice when a new lead has high priority.",
+      "overdueTask": "Sends an in-app notice when a task passes its due time."
+    },
+    "summaryTitle": "Your automation",
+    "summaryNote": "Updates as you fill in the form.",
+    "alsoLabel": "Also",
+    "noConditions": "No conditions. It runs every time.",
+    "activeHint": "Leave it off to save a draft and switch it on later.",
+    "triggerHint": "What starts this automation?",
+    "conditionsHint": "Optional. Narrow down which records it applies to.",
+    "actionsHint": "What should AJIX do? Actions run from top to bottom.",
+    "chooseValue": "Choose…",
+    "personalTitle": "Timing and personal notices",
+    "personalNote": "Extra settings for the saved automation. They are separate from the switch above."
   },
   "notifications": {
     "title": "Notifications",
@@ -6577,7 +6637,10 @@
       "rate": "Conversion rate",
       "won": "Won deals",
       "won_value": "Won value"
-    }
+    },
+    "groupBy": "Group by",
+    "chartTitle": "Leads and conversions by {group}",
+    "tableTitle": "All results"
   },
   "confirmActions": {
     "file": {

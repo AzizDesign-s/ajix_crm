@@ -1,14 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
-import { buttonClass } from "@/components/ui/button";
-import {
-  automationFromTemplate,
-  automationTemplateKey,
-  automationTemplates,
-  type AutomationTemplate,
-} from "@/features/automation/automation-templates";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Breadcrumb } from "@/components/ui/page-header";
+import { AutomationTemplateCards } from "@/features/automation/automation-template-cards";
+import { CreateBuddy } from "@/features/guide/create-buddy";
+import { automationFromTemplate, automationTemplateKey } from "@/features/automation/automation-templates";
 import { first, type SearchParams } from "@/lib/list-params";
-import { Link } from "@/i18n/navigation";
 import { AutomationEditor } from "../editor";
 
 export async function generateMetadata() {
@@ -22,34 +19,22 @@ export default async function NewAutomationPage({ searchParams }: { searchParams
   return (
     <OptimusCreateFrame
       title={t("new")}
-      description={t("loopNote")}
-      breadcrumbs={
-        <Link href="/app/automation" className="text-sm text-primary hover:underline">
-          {t("title")}
-        </Link>
-      }
+      description={t("intro")}
+      breadcrumbs={<Breadcrumb items={[{ label: t("title"), href: "/app/automation" }, { label: t("new") }]} />}
     >
-      <nav aria-label={t("templates")} className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted">{t("templates")}</span>
-        {(Object.keys(automationTemplates) as AutomationTemplate[]).map((key) => (
-          <Link
-            key={key}
-            href={"/app/automation/new?template=" + key}
-            aria-current={key === template ? "page" : undefined}
-            className={buttonClass(key === template ? "primary" : "outline", "sm")}
-          >
-            {t(`templateNames.${key}`)}
-          </Link>
-        ))}
-      </nav>
+      <AutomationTemplateCards active={template} />
       <AutomationEditor
         key={template ?? "blank"}
+        companion={<CreateBuddy title={t("new")} compact />}
         initial={
           template
             ? automationFromTemplate(template, t(`templateNames.${template}`), t(`templateText.${template}`))
             : undefined
         }
       />
+      <Disclosure label={t("limits")}>
+        <p className="max-w-3xl px-2 text-sm text-muted">{t("loopNote")}</p>
+      </Disclosure>
     </OptimusCreateFrame>
   );
 }

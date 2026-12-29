@@ -74,3 +74,14 @@
 - **Employee page**: work on the left, contact details, manager and account help on the right.
 - **Crowded charts**: names under the bars are set at an angle when they would run into each other.
 - Explanations of how a number is calculated are under "How this is calculated".
+
+## Page rollout, group 5: automation, marketing and billing (29 December)
+
+- **Automation builder**: three numbered steps (When, If, Then) with the rule written in plain words beside them. Lead source, status, priority, owner, pipeline and stage are chosen by name instead of typed as a code. Only fields that suit the trigger are offered; a value saved earlier is always kept.
+- **Automation list**: figure cards for the last 30 days, then the list, then three ready-made templates.
+- **Adding a campaign or website form** opens the half-page form with the falcon panel (`?new=`), not a narrow form beside the list.
+- **Row menu and side panel** (`campaign-row-menu.tsx`, `components/ui/route-sheet.tsx`): the five campaign edits sit in one menu, each opening a side panel that has its own address.
+- **`menu` on a table column**: the cell is already one menu button, so phones show it directly instead of inside a second menu.
+- **Totals** on campaigns and the marketing report appear only when every row is loaded.
+- **Billing**: invoices first, reminders and billing contact beside them. One invoice opens as its own view with figures, a paid bar, items and payments.
+- Long notes sit under a fold ("What automations can and cannot do", "How these numbers are counted").

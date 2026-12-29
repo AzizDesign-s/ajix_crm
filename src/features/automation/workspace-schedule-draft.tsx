@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/utils";
 import {
@@ -52,33 +53,33 @@ export function WorkspaceScheduleDraft({
         {state.status !== "unsupported" && state.status !== "unavailable" && state.status !== "limit" ? (
           <form action={submit} className="flex flex-wrap items-end gap-3">
             <FormField label={t("cadence")}>
-              <select
+              <Select
                 name="cadence"
-                className="rounded-md border border-field bg-surface p-2"
                 value={cadence}
                 onChange={(e) => setCadence(e.target.value)}
-              >
-                <option value="daily">{t("daily")}</option>
-                <option value="weekly">{t("weekly")}</option>
-              </select>
+                options={[
+                  { value: "daily", label: t("daily") },
+                  { value: "weekly", label: t("weekly") },
+                ]}
+              />
             </FormField>
             {cadence === "weekly" ? (
               <FormField label={t("weekday")}>
-                <select name="weekday" className="rounded-md border border-field bg-surface p-2">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
-                        new Date(Date.UTC(2024, 0, 1 + i)),
-                      )}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  name="weekday"
+                  options={Array.from({ length: 7 }, (_, i) => ({
+                    value: String(i + 1),
+                    label: new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+                      new Date(Date.UTC(2024, 0, 1 + i)),
+                    ),
+                  }))}
+                />
               </FormField>
             ) : null}
             <FormField label={t("wall")}>
               <Input type="time" name="wall" required />
             </FormField>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" variant="outline" loading={pending}>
               {t("save")}
             </Button>
           </form>
@@ -109,7 +110,7 @@ function TargetPreview({
     <div className="mt-4 space-y-2 border-t border-border pt-4">
       <p className="text-sm text-muted">{t("previewNote")}</p>
       <form action={submit}>
-        <Button type="submit" loading={pending}>
+        <Button type="submit" size="sm" variant="outline" loading={pending}>
           {t("previewTargets")}
         </Button>
       </form>

@@ -7,6 +7,10 @@ const fieldsByEntity = {
   task: ["owner_id", "priority"],
 } as const;
 
+/** Fields a condition can use for this kind of record. */
+export const automationFields = (trigger: string): readonly string[] =>
+  fieldsByEntity[trigger.split(".")[0] as keyof typeof fieldsByEntity] ?? [];
+
 export function previewAutomation({
   trigger,
   conditions,
@@ -27,13 +31,13 @@ export function previewAutomation({
   tags: ReadonlySet<string>;
 }) {
   type Status = "wouldProceed" | "skipped" | "invalid" | "unsupported" | "checkTarget" | "needsOwner";
-  const entity = trigger.split(".")[0] as keyof typeof fieldsByEntity;
+  const entity = trigger.split(".")[0];
   const parsed = conditions.map((condition) => automationConditionSchema.safeParse(condition));
   const validTrigger =
     /^(lead\.(created|assigned|status_changed)|deal\.(created|stage_changed)|quotation\.approved|task\.overdue)$/.test(
       trigger,
     );
-  const allowed: readonly string[] = fieldsByEntity[entity] ?? [];
+  const allowed = automationFields(trigger);
   const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
   const checks = parsed.map((entry) => {
     if (!entry.success || !allowed.includes(entry.data.field)) return "invalid";

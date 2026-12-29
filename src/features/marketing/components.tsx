@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { connectMetaPage, deleteMetaPage, toggleMetaPage, toggleWebForm } from "./actions";
@@ -72,7 +73,9 @@ export function MetaPageRow({
   return (
     <li className="flex items-center gap-3 px-5 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{name ?? pageId}</p>
+        <p className="text-sm font-medium break-words">
+          <bdi>{name ?? pageId}</bdi>
+        </p>
         <p className="font-mono text-xs text-muted">{pageId}</p>
       </div>
       <Switch
@@ -82,16 +85,19 @@ export function MetaPageRow({
         aria-label={tc("active")}
       />
       {canManage ? (
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={tc("delete")}
-          onClick={() =>
-            window.confirm(`${tc("areYouSure")} ${tc("cannotUndo")}`) && void run(() => deleteMetaPage(id))
+        <ConfirmDialog
+          destructive
+          title={tc("areYouSure")}
+          body={`${name ?? pageId}. ${tc("cannotUndo")}`}
+          confirmLabel={tc("delete")}
+          cancelLabel={tc("cancel")}
+          trigger={
+            <Button size="icon-sm" variant="ghost" aria-label={tc("delete")} disabled={pending}>
+              <Trash2 />
+            </Button>
           }
-        >
-          <Trash2 />
-        </Button>
+          onConfirm={() => run(() => deleteMetaPage(id))}
+        />
       ) : null}
     </li>
   );
@@ -103,7 +109,7 @@ export function MetaConnectForm({ owners, campaigns }: { owners: Option[]; campa
   const { run, pending } = useAction();
   return (
     <form
-      className="grid gap-3 border-t border-border p-4 sm:grid-cols-2"
+      className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
         const form = e.currentTarget;

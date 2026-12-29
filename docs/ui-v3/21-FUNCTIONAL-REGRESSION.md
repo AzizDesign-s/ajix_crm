@@ -101,3 +101,13 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Accessibility rules: three findings, all tables that scroll sideways on phones and could not be reached by keyboard. Fixed; the repeat found nothing on these pages, a managed employee's page, the team leader page and the dashboard.
 - Tests changed, not the app: report steps open the new side panel, the phone step opens the report list first, and performance steps read the new cards. Expected values are the same. A step for the Export menu was added.
 - Not repeated: other journeys, database tests (no database change), page sweep.
+
+## Page rollout, group 5: automation, marketing and billing (29 December)
+
+- Unit tests: 1,041 of 1,041. An earlier run beside four browser journeys had two failures, in tests that read every source file; both passed alone and in the full repeat.
+- Desktop journeys on the final build: automation, marketing, billing, shell, guide and click. Integrations and the automation usage steps (journeys2) passed on an earlier build of the same day.
+- Phone journeys: marketing, billing, automation and integrations passed before one last change, to the width of the billing contact form. Click passed after it.
+- The automation journey counts runs for new leads, so it fails beside another journey that creates leads. That happened twice; alone it passed. Run it alone.
+- Accessibility rules: no findings on these pages or the five campaign side panels, in light, dark and Arabic. The single-invoice view was looked at but not checked by the rules.
+- Tests changed, not the app: create steps open the new form page, campaign steps use the row menu and side panel, the dry run chooses a priority instead of typing it. Expected values are the same. The refusal check for a standard user now also tries the new form address.
+- Not repeated: other journeys, database tests (no database change), page sweep.

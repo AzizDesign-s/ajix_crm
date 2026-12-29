@@ -1,16 +1,25 @@
+import { Banknote, CircleX, ReceiptText, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { OptimusTable } from "@/components/platform/optimus-table";
-import { buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { BILLING_HISTORY_PAGE, billingHistory, historyPage } from "@/features/billing/billing-contact-model";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
+
+const tones = { issued: "blue", void: "slate", payment: "green", credit: "violet" } as const;
+const icons = {
+  issued: <ReceiptText aria-hidden />,
+  void: <CircleX aria-hidden />,
+  payment: <Banknote aria-hidden />,
+  credit: <Wallet aria-hidden />,
+};
 
 export async function generateMetadata() {
   const t = await getTranslations("billingHistory");
@@ -35,15 +44,7 @@ export default async function BillingHistoryPage({
   ).rpc("workspace_billing_history", { p_org: ctx.organization.id, p_offset: (page - 1) * BILLING_HISTORY_PAGE });
   const data = billingHistory.safeParse(result.error ? null : result.data);
   return (
-    <OptimusCreateFrame
-      title={t("title")}
-      description={t("description")}
-      actions={
-        <Link href="/app/billing" className={buttonClass("outline", "sm")}>
-          {c("title")}
-        </Link>
-      }
-    >
+    <OptimusCreateFrame title={t("title")} description={t("description")}>
       {!data.success ? (
         <Card>
           <ErrorState title={c("loadError")} />
@@ -59,17 +60,32 @@ export default async function BillingHistoryPage({
             { key: "amount", label: t("amount") },
           ]}
           labels={{ columns: c("columns"), reset: c("reset"), empty: t("empty") }}
+          emptyState={<EmptyState title={t("empty")} />}
           rows={data.data.rows.map((row) => ({
             key: row.kind + row.ref,
             cells: {
-              date: <time dateTime={row.on_date}>{formatDate(row.on_date, locale)}</time>,
-              event: t(`kinds.${row.kind}`),
+              date: (
+                <time className="whitespace-nowrap" dateTime={row.on_date}>
+                  {formatDate(row.on_date, locale)}
+                </time>
+              ),
+              event: (
+                <Badge tone={tones[row.kind]} className="[&_svg]:size-3.5">
+                  {icons[row.kind]}
+                  {t(`kinds.${row.kind}`)}
+                </Badge>
+              ),
               invoice: (
-                <Link className="font-medium hover:underline" href={`/app/billing?invoice=${row.invoice}`}>
+                <Link
+                  className="font-medium whitespace-nowrap text-primary hover:underline"
+                  href={`/app/billing?invoice=${row.invoice}`}
+                >
                   {row.number}
                 </Link>
               ),
-              amount: formatCurrency(row.amount, row.currency, locale),
+              amount: (
+                <span className="font-semibold tabular-nums">{formatCurrency(row.amount, row.currency, locale)}</span>
+              ),
             },
           }))}
           footer={

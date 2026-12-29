@@ -3,10 +3,15 @@ import { OptimusTable } from "@/components/platform/optimus-table";
 import { workspaceListCopy } from "../workspace-marketing-automation-copy";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/forms/record-form";
-import { StatusBadge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Alert, ErrorState } from "@/components/ui/feedback";
-import { LinkTabs, PageHeader } from "@/components/ui/page-header";
+import { FileInput, Inbox, Plus } from "lucide-react";
+import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { buttonClass } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Link } from "@/i18n/navigation";
+import { Breadcrumb, LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { publicEnv } from "@/config/env";
 import { integrations } from "@/config/server-env";
 import { getCampaigns, memberOptions } from "@/features/crm/lookups";
@@ -18,7 +23,7 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { can, canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, formatNumber } from "@/lib/utils";
+import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("marketing");
@@ -59,6 +64,14 @@ export default async function MarketingPage({
   const [owners, campaigns] =
     tab === "webhooks" || tab === "imports" ? [[], []] : await Promise.all([memberOptions(orgId), getCampaigns(orgId)]);
   const campaignChoices = campaignOptions(campaigns);
+  const canAddCampaign = canWrite(ctx, "marketing.manage");
+  const adding = Boolean(first(query.new)) && (tab === "forms" ? canManage : tab === "campaigns" && canAddCampaign);
+  const addForm = (
+    <Link href="/app/marketing?new=form" className={buttonClass()}>
+      <Plus />
+      {t("newWebForm")}
+    </Link>
+  );
   let body: React.ReactNode = null;
 
   if (tab === "forms") {
@@ -72,33 +85,104 @@ export default async function MarketingPage({
       return saveWebForm(values);
     }
     const endpoint = (key: string) => `${publicEnv.NEXT_PUBLIC_APP_URL}/api/public/forms/${key}`;
-    body = (
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="space-y-4">
-          {formsError ? (
-            <ErrorState title={ui.error} />
-          ) : (forms ?? []).length === 0 ? (
-            <Card>
-              <CardBody className="text-center text-sm text-muted">—</CardBody>
-            </Card>
-          ) : null}
-          {(forms ?? []).map((f) => (
-            <Card key={f.id}>
+    if (adding)
+      return (
+        <OptimusCreateFrame
+          buddy
+          title={t("newWebForm")}
+          breadcrumbs={
+            <Breadcrumb items={[{ label: t("title"), href: "/app/marketing" }, { label: t("newWebForm") }]} />
+          }
+        >
+          <RecordForm
+            schema="webForm"
+            sections={[
+              {
+                title: t("newWebForm"),
+                fields: [
+                  { name: "name", label: tc("name"), required: true, span: 2 },
+                  { name: "allowed_origins", label: t("allowedOrigins"), hint: formSafety("originsHint"), span: 2 },
+                  { name: "default_owner_id", label: tc("owner"), type: "select", options: owners },
+                  { name: "campaign_id", label: t("campaigns"), type: "select", options: campaignChoices },
+                  { name: "success_message", label: t("successMessage"), required: true, span: 2 },
+                ],
+              },
+            ]}
+            defaultValues={{ success_message: t("successDefault"), default_owner_id: ctx.userId }}
+            action={create}
+            submitLabel={tc("create")}
+            redirectTo="/app/marketing"
+            cancelHref="/app/marketing"
+          />
+        </OptimusCreateFrame>
+      );
+    const rows = forms ?? [];
+    const received = rows.reduce((sum, form) => sum + form.submissions_count, 0);
+    body = formsError ? (
+      <ErrorState title={ui.error} />
+    ) : rows.length === 0 ? (
+      <Card>
+        <EmptyState title={t("noForms")} body={t("noFormsBody")} action={canManage ? addForm : undefined} />
+      </Card>
+    ) : (
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label={intake("forms")}
+            value={formatNumber(rows.filter((form) => form.is_active).length, locale)}
+            hint={t("formTotal", { total: rows.length })}
+            icon={<FileInput />}
+            color="money"
+          />
+          <StatCard
+            label={intake("accepted")}
+            value={formatNumber(received, locale)}
+            hint={t("allTime")}
+            icon={<Inbox />}
+            color="people"
+            detail={{
+              name: intake("accepted"),
+              explanation: intake("websiteScope"),
+              measure: t("submissions"),
+              shape: "parts",
+              points: rows
+                .filter((form) => form.submissions_count > 0)
+                .map((form) => ({ label: form.name, value: form.submissions_count }))
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 10),
+            }}
+          />
+        </div>
+        <div className={cn("grid min-w-0 grid-cols-1 items-start gap-4", rows.length > 1 && "xl:grid-cols-2")}>
+          {rows.map((f) => (
+            <Card key={f.id} className="min-w-0">
               <CardHeader
-                title={f.name}
-                description={`${t("submissions")}: ${f.submissions_count}`}
+                title={<bdi>{f.name}</bdi>}
+                description={`${t("submissions")}: ${formatNumber(f.submissions_count, locale)}`}
                 actions={<FormToggle id={f.id} name={f.name} active={f.is_active} disabled={!canManage} />}
               />
-              <CardBody className="space-y-3">
+              <CardBody className="space-y-4">
                 <div>
-                  <p className="mb-1 text-xs font-medium text-muted">{t("endpoint")} (POST JSON)</p>
+                  <p className="mb-1 text-13 font-medium">{t("endpoint")} (POST JSON)</p>
                   <CopyField value={endpoint(f.public_key)} label={t("endpoint")} />
                 </div>
-                <p className="text-xs text-muted">
-                  {t("allowedOrigins")}: {(f.allowed_origins as string[]).join(", ") || "—"}
-                </p>
-                <details>
-                  <summary className="cursor-pointer text-xs font-medium text-primary">{t("embedCode")}</summary>
+                <div>
+                  <p className="mb-1 text-13 font-medium">{t("allowedOrigins")}</p>
+                  {(f.allowed_origins as string[]).length ? (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {(f.allowed_origins as string[]).map((origin) => (
+                        <li key={origin}>
+                          <Badge>
+                            <bdi dir="ltr">{origin}</bdi>
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-warning">{t("anyOrigin")}</p>
+                  )}
+                </div>
+                <Disclosure label={t("embedCode")}>
                   <pre
                     className="mt-2 overflow-x-auto rounded-lg bg-surface-muted p-3 text-2xs"
                     dir="ltr"
@@ -122,31 +206,11 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
   alert((await res.json()).message);
 });
 </script>`}</pre>
-                </details>
+                </Disclosure>
               </CardBody>
             </Card>
           ))}
         </div>
-        {canManage ? (
-          <RecordForm
-            schema="webForm"
-            sections={[
-              {
-                title: t("newWebForm"),
-                fields: [
-                  { name: "name", label: tc("name"), required: true, span: 2 },
-                  { name: "allowed_origins", label: t("allowedOrigins"), hint: formSafety("originsHint"), span: 2 },
-                  { name: "default_owner_id", label: tc("owner"), type: "select", options: owners },
-                  { name: "campaign_id", label: t("campaigns"), type: "select", options: campaignChoices },
-                  { name: "success_message", label: t("successMessage"), required: true, span: 2 },
-                ],
-              },
-            ]}
-            defaultValues={{ success_message: t("successDefault"), default_owner_id: ctx.userId }}
-            action={create}
-            submitLabel={tc("create")}
-          />
-        ) : null}
       </div>
     );
   } else if (tab === "meta") {
@@ -162,34 +226,44 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
           </Alert>
         ) : null}
         {!integrations.encryption ? <Alert tone="warning">{t("encryptionNotConfigured")}</Alert> : null}
-        <Card>
-          <CardHeader
-            title={t("metaPages")}
-            description={`Webhook: ${publicEnv.NEXT_PUBLIC_APP_URL}/api/webhooks/meta`}
-          />
-          <ul className="divide-y divide-border">
+        <div
+          className={cn(
+            "grid min-w-0 grid-cols-1 items-start gap-4",
+            canManage && integrations.encryption && "xl:grid-cols-2",
+          )}
+        >
+          <Card className="min-w-0">
+            <CardHeader title={t("metaPages")} />
             {pagesError ? (
-              <li>
-                <ErrorState title={ui.error} />
-              </li>
+              <ErrorState title={ui.error} />
             ) : (pages ?? []).length === 0 ? (
-              <li className="px-5 py-6 text-center text-sm text-muted">—</li>
-            ) : null}
-            {(pages ?? []).map((p) => (
-              <MetaPageRow
-                key={p.id}
-                id={p.id}
-                name={p.page_name}
-                pageId={p.page_id}
-                active={p.is_active}
-                canManage={canManage}
-              />
-            ))}
-          </ul>
+              <EmptyState title={t("noPages")} body={t("noPagesBody")} />
+            ) : (
+              <ul className="divide-y divide-border">
+                {(pages ?? []).map((p) => (
+                  <MetaPageRow
+                    key={p.id}
+                    id={p.id}
+                    name={p.page_name}
+                    pageId={p.page_id}
+                    active={p.is_active}
+                    canManage={canManage}
+                  />
+                ))}
+              </ul>
+            )}
+            <div className="border-t border-border p-4 sm:px-5">
+              <p className="mb-1 text-13 font-medium">{t("webhookAddress")}</p>
+              <CopyField value={`${publicEnv.NEXT_PUBLIC_APP_URL}/api/webhooks/meta`} label={t("webhookAddress")} />
+            </div>
+          </Card>
           {canManage && integrations.encryption ? (
-            <MetaConnectForm owners={owners} campaigns={campaignChoices} />
+            <Card className="min-w-0">
+              <CardHeader title={t("connectPage")} description={t("connectHint")} />
+              <MetaConnectForm owners={owners} campaigns={campaignChoices} />
+            </Card>
           ) : null}
-        </Card>
+        </div>
       </div>
     );
   } else if (tab === "campaigns") {
@@ -197,10 +271,21 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
       "use server";
       return saveCampaign(values);
     }
-    body = (
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <CampaignPerformance ctx={ctx} locale={locale} params={query} />
-        {canWrite(ctx, "marketing.manage") ? (
+    if (adding)
+      return (
+        <OptimusCreateFrame
+          buddy
+          title={t("newCampaign")}
+          breadcrumbs={
+            <Breadcrumb
+              items={[
+                { label: t("title"), href: "/app/marketing" },
+                { label: t("campaigns"), href: "/app/marketing?tab=campaigns" },
+                { label: t("newCampaign") },
+              ]}
+            />
+          }
+        >
           <RecordForm
             schema="campaign"
             sections={[
@@ -240,10 +325,12 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
             defaultValues={{ channel: "meta", status: "active" }}
             action={create}
             submitLabel={tc("create")}
+            redirectTo="/app/marketing?tab=campaigns"
+            cancelHref="/app/marketing?tab=campaigns"
           />
-        ) : null}
-      </div>
-    );
+        </OptimusCreateFrame>
+      );
+    body = <CampaignPerformance ctx={ctx} locale={locale} params={query} />;
   } else if (tab === "imports") {
     const { data: jobs, error } = await supabase
       .from("import_jobs")
@@ -268,6 +355,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
           { key: "actions", label: ui.actions, required: true },
         ]}
         labels={{ ...ui, empty: tc("noData") }}
+        emptyState={<EmptyState title={t("noImports")} body={t("noImportsBody")} />}
         rows={(jobs ?? []).map((j) => ({
           key: j.id,
           cells: {
@@ -299,7 +387,7 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
               />
             ),
             actions: (
-              <a href={`/api/imports/${j.id}/errors`} className="text-xs text-primary hover:underline">
+              <a href={`/api/imports/${j.id}/errors`} className="text-sm font-medium text-primary hover:underline">
                 {ti("downloadErrors")}
               </a>
             ),
@@ -313,7 +401,20 @@ document.getElementById("ajix-form").addEventListener("submit", async (e) => {
 
   return (
     <>
-      <PageHeader title={t("title")} />
+      <PageHeader
+        title={t("title")}
+        description={t("intro")}
+        actions={
+          tab === "forms" && canManage ? (
+            addForm
+          ) : tab === "campaigns" && canAddCampaign ? (
+            <Link href="/app/marketing?tab=campaigns&new=campaign" className={buttonClass()}>
+              <Plus />
+              {t("newCampaign")}
+            </Link>
+          ) : undefined
+        }
+      />
       <LinkTabs
         active={tab}
         tabs={[

@@ -7,7 +7,9 @@ import { WorkspaceScheduleDraft } from "@/features/automation/workspace-schedule
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
-import { Link } from "@/i18n/navigation";
+import { StatusBadge } from "@/components/ui/badge";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Breadcrumb, SectionHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/workspace";
 import { AutomationEditor } from "../editor";
@@ -15,6 +17,7 @@ import { AutomationEditor } from "../editor";
 export default async function EditAutomationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations("automation");
+  const tc = await getTranslations("common");
   const ctx = await requirePermission("automation.manage");
   const supabase = await createClient();
   const { data } = await supabase
@@ -31,26 +34,41 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
   return (
     <OptimusCreateFrame
       title={data.name}
-      description={t("loopNote")}
-      breadcrumbs={
-        <Link href="/app/automation" className="text-sm text-primary hover:underline">
-          {t("title")}
-        </Link>
+      description={data.description || t("intro")}
+      breadcrumbs={<Breadcrumb items={[{ label: t("title"), href: "/app/automation" }, { label: data.name }]} />}
+      actions={
+        <StatusBadge
+          status={data.is_active ? "active" : "disabled"}
+          label={tc(data.is_active ? "active" : "inactive")}
+        />
       }
     >
       <AutomationEditor id={data.id} initial={{ ...data, description: data.description ?? "" }} />
-      {data.trigger_event === "lead.assigned" || leadNotice.status === "enabled" ? (
-        <WorkspaceLeadNotice org={ctx.organization.id} id={id} zone={ctx.organization.timezone} initial={leadNotice} />
-      ) : null}
-      <WorkspaceScheduleDraft org={ctx.organization.id} id={id} initial={scheduleDraft} />
-      <WorkspaceOverdueNoticeSchedule
-        key={revision}
-        org={ctx.organization.id}
-        id={id}
-        revision={revision}
-        timezone={ctx.organization.timezone}
-        initial={noticeSchedule}
-      />
+      <section className="mt-4 space-y-4">
+        <SectionHeader title={t("personalTitle")} description={t("personalNote")} />
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {data.trigger_event === "lead.assigned" || leadNotice.status === "enabled" ? (
+            <WorkspaceLeadNotice
+              org={ctx.organization.id}
+              id={id}
+              zone={ctx.organization.timezone}
+              initial={leadNotice}
+            />
+          ) : null}
+          <WorkspaceScheduleDraft org={ctx.organization.id} id={id} initial={scheduleDraft} />
+          <WorkspaceOverdueNoticeSchedule
+            key={revision}
+            org={ctx.organization.id}
+            id={id}
+            revision={revision}
+            timezone={ctx.organization.timezone}
+            initial={noticeSchedule}
+          />
+        </div>
+      </section>
+      <Disclosure label={t("limits")}>
+        <p className="max-w-3xl px-2 text-sm text-muted">{t("loopNote")}</p>
+      </Disclosure>
     </OptimusCreateFrame>
   );
 }

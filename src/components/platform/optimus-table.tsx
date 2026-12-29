@@ -51,6 +51,8 @@ const readMobileActions = () => window.matchMedia(mobileActionsQuery).matches;
 const serverMobileActions = () => false;
 
 type Column = {
+  /** The cell is already one menu button, so phones show it as it is. */
+  menu?: boolean;
   key: string;
   label: string;
   className?: string;
@@ -716,6 +718,7 @@ export function OptimusTable({
                             className={cellClass(column)}
                           >
                             {column.key === mobileActionKey &&
+                            !column.menu &&
                             row.cells[column.key] != null &&
                             row.cells[column.key] !== "-" ? (
                               <details className={styles.actionDisclosure}>

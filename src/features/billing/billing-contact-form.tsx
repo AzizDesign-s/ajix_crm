@@ -31,7 +31,7 @@ export function BillingContactForm({ org, contact }: { org: string; contact: Bil
   const { run, pending } = useAction();
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-3 @md:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         void run(() => saveBillingContact({ org, contact: value }));
@@ -42,7 +42,7 @@ export function BillingContactForm({ org, contact }: { org: string; contact: Bil
           key={field.name}
           label={tc(field.name)}
           required={field.required}
-          className={field.name === "address" ? "sm:col-span-2" : undefined}
+          className={field.name === "address" ? "@md:col-span-2" : undefined}
         >
           <Input
             type={field.type}
@@ -53,7 +53,7 @@ export function BillingContactForm({ org, contact }: { org: string; contact: Bil
           />
         </FormField>
       ))}
-      <div className="flex flex-wrap gap-2 sm:col-span-2">
+      <div className="flex flex-wrap gap-2 @md:col-span-2">
         <Button type="submit" size="sm" loading={pending}>
           {tc("save")}
         </Button>

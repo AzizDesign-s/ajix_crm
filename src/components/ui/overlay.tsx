@@ -130,7 +130,7 @@ export function Sheet({
               </RDialog.Description>
             </div>
             <RDialog.Close
-              className="-me-1.5 grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground"
+              className="-me-1.5 grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground"
               aria-label={t("close")}
             >
               <X className="size-4" />
