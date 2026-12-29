@@ -6,6 +6,7 @@ import s from "./auth-split-frame.module.css";
 
 export function AuthProductPanel({
   palette = "blue",
+  companion,
   brand,
   badge,
   eyebrow,
@@ -17,6 +18,7 @@ export function AuthProductPanel({
   resumeLabel,
 }: {
   palette?: "blue" | "violet" | "amber";
+  companion?: ReactNode;
   brand: ReactNode;
   badge: string;
   eyebrow: string;
@@ -67,6 +69,7 @@ export function AuthProductPanel({
           </button>
         </div>
       </div>
+      {companion}
       <div className={s.details}>
         <p className={s.eyebrow}>{eyebrow}</p>
         <h2 className={s.title} id={id}>

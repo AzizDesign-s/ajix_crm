@@ -35,8 +35,8 @@ export function AuthPreferences({ variant = "compact" }: { variant?: "compact" |
           value={language}
           onChange={setLocale}
           options={[
-            { value: "ar", label: "العربية", content: <span lang="ar">AR</span> },
-            { value: "en", label: "English", content: <span lang="en">EN</span> },
+            { value: "ar", label: "العربية (AR)", content: <span lang="ar">AR</span> },
+            { value: "en", label: "English (EN)", content: <span lang="en">EN</span> },
           ]}
         />
         <PreferenceToggle<"light" | "dark">

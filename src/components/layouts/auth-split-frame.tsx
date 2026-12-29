@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { Falcon } from "@/components/motion/falcon";
 import s from "./auth-split-frame.module.css";
 
 export function AuthSplitFrame({
@@ -21,8 +22,11 @@ export function AuthSplitFrame({
         {mobileBrand ? <div className={s.mobileBrand}>{mobileBrand}</div> : null}
         {controls ? <div className={s.controls}>{controls}</div> : null}
         <div className={s.formContent}>
-          <div className={s.logo}>
-            <Image src="/ajix-admin-full-logo.svg" alt="AJIX CRM" width={224} height={29} unoptimized />
+          <div className={s.logoRow}>
+            <div className={s.logo}>
+              <Image src="/ajix-admin-full-logo.svg" alt="AJIX CRM" width={224} height={29} unoptimized />
+            </div>
+            <Falcon className={s.smallFalcon} />
           </div>
           {children}
           {footer ? <footer className={s.footer}>{footer}</footer> : null}

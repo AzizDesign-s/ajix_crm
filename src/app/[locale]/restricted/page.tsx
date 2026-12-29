@@ -6,6 +6,8 @@ import { StorageQuotaDetails } from "@/features/settings/workspace-storage-quota
 import { WorkspaceSubscriptionHistory } from "@/features/settings/workspace-subscription-history";
 import { billingStorageQuota, subscriptionHistoryPage } from "@/features/settings/workspace-subscription-model";
 import { RestrictedPaymentAcknowledgments } from "@/features/billing/restricted-payment-acknowledgments";
+import { PublicFrame, PublicMessage } from "@/components/layouts/public-frame";
+import { SignOutButton } from "@/features/auth/sign-out-button";
 import { Card, CardHeader, CardBody } from "@/components/ui/card";
 import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
@@ -33,17 +35,18 @@ export default async function RestrictedWorkspacePage({
   const title = t("Restricted workspace", "مساحة العمل المقيّدة");
   if (!session?.claims)
     return (
-      <main className="mx-auto max-w-4xl p-4 sm:p-6">
-        <PageHeader title={title} />
-        <EmptyState
-          title={t("Sign in to continue", "سجّل الدخول للمتابعة")}
+      <PublicFrame center>
+        <PublicMessage
+          mood="greet"
+          title={title}
+          body={t("Sign in to continue", "سجّل الدخول للمتابعة")}
           action={
-            <Link className={buttonClass()} href="/login">
+            <Link className={buttonClass("primary", "lg")} href="/login">
               {t("Sign in", "تسجيل الدخول")}
             </Link>
           }
         />
-      </main>
+      </PublicFrame>
     );
   const found = await db.rpc("discover_restricted_workspaces");
   const list = discovery.safeParse(found.data);
@@ -96,6 +99,7 @@ export default async function RestrictedWorkspacePage({
   };
   const cycle = { monthly: t("Monthly", "شهري"), annual: t("Annual", "سنوي"), custom: t("Custom", "مخصص") };
   const number = new Intl.NumberFormat(locale);
+  const te = await getTranslations("errors");
   const tComments = await getTranslations("litePrivateComments");
   const planCopy = await getTranslations("workspaceSubscriptionDetails");
   const settingsCopy = await getTranslations("settings");
@@ -105,18 +109,34 @@ export default async function RestrictedWorkspacePage({
       : null;
   const showPrivateComments = commentCapability?.error === null && commentCapability.data === true;
   return (
-    <main className="mx-auto grid max-w-5xl min-w-0 gap-4 p-4 sm:p-6">
+    <PublicFrame>
       <PageHeader
         title={title}
         description={t(
           "You can only use capabilities explicitly assigned to your account.",
           "تتوفر فقط الصلاحيات الممنوحة صراحةً لحسابك.",
         )}
+        actions={<SignOutButton compact />}
       />
       {found.error || !list.success ? (
-        <ErrorState title={invalid} />
+        <Card>
+          <ErrorState title={invalid} />
+        </Card>
       ) : !list.data.length ? (
-        <EmptyState title={t("No restricted workspaces assigned", "لا توجد مساحات عمل مقيّدة مخصصة")} />
+        <Card>
+          <EmptyState
+            title={t("No restricted workspaces assigned", "لا توجد مساحات عمل مقيّدة مخصصة")}
+            body={t(
+              "When an administrator assigns you one, it appears here.",
+              "عندما يخصص لك المسؤول مساحة عمل، ستظهر هنا.",
+            )}
+            action={
+              <Link className={buttonClass("outline")} href="/">
+                {te("goHome")}
+              </Link>
+            }
+          />
+        </Card>
       ) : (
         <>
           <Card>
@@ -262,8 +282,18 @@ export default async function RestrictedWorkspacePage({
                             {t("Assigned task", "مهمة مسندة")} · <bdi>{task.id.slice(0, 8)}</bdi>
                           </p>
                           <div className="flex flex-wrap gap-2">
-                            <Badge>{taskStatus[task.status]}</Badge>
-                            <Badge>{priority[task.priority]}</Badge>
+                            <Badge
+                              tone={
+                                task.status === "completed" ? "green" : task.status === "in_progress" ? "blue" : "slate"
+                              }
+                            >
+                              {taskStatus[task.status]}
+                            </Badge>
+                            <Badge
+                              tone={task.priority === "urgent" ? "red" : task.priority === "high" ? "amber" : "slate"}
+                            >
+                              {priority[task.priority]}
+                            </Badge>
                           </div>
                           <p className="text-muted">
                             {t("Due", "الاستحقاق")}: {formatDate(task.due_at, locale)}
@@ -298,6 +328,6 @@ export default async function RestrictedWorkspacePage({
           )}
         </>
       )}
-    </main>
+    </PublicFrame>
   );
 }

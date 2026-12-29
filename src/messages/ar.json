@@ -1585,7 +1585,17 @@
     "confirm": "تسجيل قراري",
     "back": "رجوع",
     "open": "فتح رابط الرد",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "steps": {
+      "open": "افتح رابطك الخاص",
+      "decide": "اقبل أو ارفض",
+      "confirm": "أكّد قرارك"
+    },
+    "quotation": "عرض السعر",
+    "openTitle": "جاهزون عندما تكون مستعداً",
+    "openHelp": "يعرض فتح الرابط رقم عرض السعر. لا يُسجل أي رد حتى تؤكده.",
+    "doneHelp": "يمكنك إغلاق هذه الصفحة.",
+    "failedHelp": "يقبل كل رابط رداً واحداً وتنتهي صلاحيته. اطلب رابطاً جديداً ممن أرسل عرض السعر."
   },
   "teamSalesTargets": {
     "title": "أهداف المبيعات الشهرية للفرق",
@@ -1956,13 +1966,41 @@
     "verifyEmailBody": "تم تأكيد بريدك الإلكتروني. يمكنك الآن تسجيل الدخول.",
     "notConfiguredTitle": "لم يتم إعداد Supabase",
     "notConfiguredBody": "عيّن NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY في ملف ‎.env.local ثم أعد تشغيل الخادم. راجع docs/13-INSTALLATION-GUIDE.md.",
-    "securedBy": "محمي بمصادقة Supabase مع مصادقة ثنائية اختيارية",
-    "tagline": "علاقات العملاء، منظمة بأناقة.",
     "openReset": "متابعة",
     "openResetBody": "طلب مسؤول مساحة العمل إرسال هذا الرابط إليك. تابع لاختيار كلمة مرور جديدة.",
     "openResetNew": "طلب رابط جديد",
     "mfaDevice": "تطبيق المصادقة",
-    "mfaDefaultDevice": "تطبيق المصادقة الرئيسي"
+    "mfaDefaultDevice": "تطبيق المصادقة الرئيسي",
+    "falcon": {
+      "signInPanel": "مرحباً! سعيد برؤيتك. سجّل الدخول وسأريك ما ينتظرك.",
+      "recoveryPanel": "يحدث ذلك. رابط جديد يعيدك إلى حسابك.",
+      "mfaPanel": "خطوة تحقق قصيرة وتدخل.",
+      "invitePanel": "فريقك بانتظارك!",
+      "accountPanel": "أنا هنا. الخطوة التالية بجانبي.",
+      "email": "استخدم البريد الإلكتروني المسجل في مساحة عملك.",
+      "password": "خذ وقتك. أنا لا أنظر!",
+      "code": "افتح تطبيق المصادقة وانسخ الأرقام الستة.",
+      "problem": "لم ينجح ذلك. الملاحظة بجانبي توضح السبب."
+    },
+    "accountPanel": {
+      "portalBadge": "حسابك",
+      "heroEyebrow": "مساحة عمل للمبيعات",
+      "heroTitle": "من أول تواصل",
+      "heroAccent": "إلى إتمام الصفقة.",
+      "description": "علاقات عملائك منظمة بشكل جميل.",
+      "first": {
+        "title": "العملاء والصفقات",
+        "description": "تابع كل فرصة في مسار المبيعات."
+      },
+      "second": {
+        "title": "عروض الأسعار",
+        "description": "أنشئ عروض الأسعار وتابعها في مكان واحد."
+      },
+      "third": {
+        "title": "الوصول إلى مساحة العمل",
+        "description": "اعمل بالصلاحيات المحددة لدورك."
+      }
+    }
   },
   "dashboard": {
     "customizeWidgets": "تخصيص لوحة المعلومات",
@@ -4324,7 +4362,8 @@
     "moduleUnavailableBody": "هذه الوحدة غير مضمّنة في باقتك أو تم إيقافها من قبل المسؤول.",
     "goHome": "الذهاب إلى لوحة التحكم",
     "manageModules": "إدارة الوحدات",
-    "areaUnavailableTitle": "هذا القسم غير متاح"
+    "areaUnavailableTitle": "هذا القسم غير متاح",
+    "errorReference": "المرجع:"
   },
   "validation": {
     "required": "هذا الحقل مطلوب",

@@ -1,24 +1,28 @@
 import type { ReactNode } from "react";
+import { AuthAccessFrame } from "@/components/layouts/auth-access-frame";
+import s from "@/features/auth/login-form.module.css";
 
 export function StatusPage({
   icon,
+  tone = "neutral",
   title,
   body,
   action,
 }: {
   icon: ReactNode;
+  tone?: "neutral" | "good" | "stop";
   title: string;
   body: string;
   action?: ReactNode;
 }) {
   return (
-    <div>
-      <div className="mb-5 flex size-12 items-center justify-center rounded-xl bg-primary-soft text-primary [&_svg]:size-6">
+    <AuthAccessFrame panelCopy="accountPanel">
+      <div className={s.statusIcon} data-tone={tone} aria-hidden="true">
         {icon}
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-2 text-sm text-muted">{body}</p>
+      <h1 className={s.title}>{title}</h1>
+      <p className={s.subtitle}>{body}</p>
       {action ? <div className="mt-8">{action}</div> : null}
-    </div>
+    </AuthAccessFrame>
   );
 }

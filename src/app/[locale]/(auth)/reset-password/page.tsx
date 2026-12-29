@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { AuthAccessFrame } from "@/components/layouts/auth-access-frame";
 import { ResetPasswordForm } from "@/features/auth/components";
 import { isRecentRecovery } from "@/features/auth/password-error-model";
 import { go } from "@/lib/auth/redirect";
@@ -17,5 +18,9 @@ export default async function ResetPasswordPage() {
   const { data: assurance } = await auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2")
     return go(`/mfa?next=${encodeURIComponent("/reset-password")}`);
-  return <ResetPasswordForm />;
+  return (
+    <AuthAccessFrame panelPalette="violet" panelCopy="recoveryPanel">
+      <ResetPasswordForm />
+    </AuthAccessFrame>
+  );
 }

@@ -33,11 +33,11 @@ export function PreferenceToggle<T extends string>({
       type="button"
       className={s.toggle}
       data-position={atEnd ? "end" : "start"}
-      aria-label={`${label}: ${current.label}`}
       title={next.label}
       disabled={disabled}
       onClick={() => onChange(next.value)}
     >
+      <span className="sr-only">{`${label}: ${current.label}`}</span>
       <span className={s.track} aria-hidden="true">
         <span className={s.state}>{current.content}</span>
         <span className={s.thumb}>

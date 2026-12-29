@@ -15,6 +15,7 @@ export default async function UnauthorizedPage({ searchParams }: { searchParams:
   return (
     <StatusPage
       icon={<ShieldAlert />}
+      tone="stop"
       title={t("unauthorizedTitle")}
       body={noWorkspace ? t("noWorkspaceBody") : t("unauthorizedBody")}
       action={

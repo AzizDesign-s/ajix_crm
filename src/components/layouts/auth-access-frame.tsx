@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import type { ComponentProps, ReactNode } from "react";
+import { AuthFalcon, type AuthPanelCopy } from "./auth-falcon";
 import { AuthPreferences } from "./auth-preferences";
 import { AuthProductPanel } from "./auth-product-panel";
 import { AuthSplitFrame } from "./auth-split-frame";
@@ -13,7 +14,7 @@ export async function AuthAccessFrame({
 }: {
   children: ReactNode;
   panelPalette?: ComponentProps<typeof AuthProductPanel>["palette"];
-  panelCopy?: "signInPanel" | "recoveryPanel" | "mfaPanel" | "invitePanel";
+  panelCopy?: AuthPanelCopy;
 }) {
   const t = await getTranslations("auth");
 
@@ -34,6 +35,7 @@ export async function AuthAccessFrame({
       panel={
         <AuthProductPanel
           palette={panelPalette}
+          companion={<AuthFalcon copy={panelCopy} />}
           brand={wordmark}
           badge={t(`${panelCopy}.portalBadge`)}
           eyebrow={t(`${panelCopy}.heroEyebrow`)}

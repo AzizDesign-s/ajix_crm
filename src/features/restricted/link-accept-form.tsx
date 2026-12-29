@@ -1,6 +1,8 @@
 "use client";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { acceptRestrictedLink } from "./link-accept-action";
@@ -43,14 +45,14 @@ export function RestrictedLinkAcceptForm({ locale }: { locale: string }) {
             : null;
   return status === "accepted" ? (
     <div className="space-y-4">
-      <p role="status">{notice}</p>
-      <Link className={buttonClass()} href="/restricted">
+      <Alert tone="success">{notice}</Alert>
+      <Link className={buttonClass("primary", "lg", "w-full")} href="/restricted">
         {t("Open restricted workspace", "فتح مساحة العمل المقيدة")}
       </Link>
     </div>
   ) : (
     <form
-      className="grid gap-3"
+      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!token.test(code) || pending) return;
@@ -68,8 +70,7 @@ export function RestrictedLinkAcceptForm({ locale }: { locale: string }) {
         });
       }}
     >
-      <label className="space-y-1 text-sm">
-        <span>{t("Invitation link or code", "رابط الدعوة أو رمزها")}</span>
+      <FormField label={t("Invitation link or code", "رابط الدعوة أو رمزها")} required>
         <Input
           dir="ltr"
           type="password"
@@ -80,16 +81,13 @@ export function RestrictedLinkAcceptForm({ locale }: { locale: string }) {
             setEdited(event.target.value);
             setStatus(null);
           }}
-          required
           disabled={pending}
         />
-      </label>
-      <Button type="submit" disabled={!token.test(code) || pending}>
+      </FormField>
+      <Button type="submit" size="lg" loading={pending} disabled={!token.test(code)}>
         {t("Accept invitation", "قبول الدعوة")}
       </Button>
-      <div role="status" aria-live="polite" className="text-sm">
-        {notice}
-      </div>
+      <div aria-live="polite">{notice ? <Alert tone="warning">{notice}</Alert> : null}</div>
     </form>
   );
 }

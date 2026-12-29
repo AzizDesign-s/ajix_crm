@@ -270,40 +270,4 @@
       inset 0 1px 0 rgb(255 255 255 / 20%),
       0 4px 12px rgb(22 64 150 / 18%);
   }
-  .crm-auth {
-    display: grid;
-    background: radial-gradient(ellipse at 100% 0%, var(--primary-soft), transparent 55%), var(--background);
-  }
-  .crm-auth-panel {
-    background: var(--auth-panel-gradient);
-  }
-  .crm-auth-grid {
-    background-image:
-      linear-gradient(to right, rgb(222 237 255 / 8%) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(222 237 255 / 8%) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: linear-gradient(140deg, transparent 5%, black 63%, transparent 115%);
-  }
-  .crm-auth-flow {
-    background: color-mix(in srgb, var(--feature-panel-deep) 87%, var(--feature-panel-mid));
-    box-shadow: 0 16px 60px rgb(3 13 35 / 23%);
-  }
-  .crm-auth-kicker {
-    letter-spacing: 0.14em;
-  }
-  [dir="rtl"] .crm-auth-kicker {
-    letter-spacing: normal;
-  }
-  @media (min-width: 40rem) {
-    .crm-auth-form {
-      background: var(--surface);
-      outline: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
-    }
-  }
-  @media (min-width: 64rem) {
-    .crm-auth {
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
-    }
-  }
 }

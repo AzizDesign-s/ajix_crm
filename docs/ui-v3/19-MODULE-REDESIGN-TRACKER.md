@@ -4,10 +4,11 @@ The full page list is [19-MODULE-REDESIGN-TRACKER.csv](19-MODULE-REDESIGN-TRACKE
 
 | Status | Pages |
 | --- | --- |
-| Functional Review Passed (10 reference screens, then page rollout) | 115 |
+| Functional Review Passed (10 reference screens, then page rollout) | 130 |
 | Implemented (gallery) | 1 |
-| Redesign Pending | 18 |
+| Redesigned; data states not reviewed (restricted workspace pages) | 3 |
+| Redesign Pending | 0 |
 
 No page is "Completed and Verified": review by people with a keyboard and a screen reader has not been done.
 
-The 18 pending pages already show the new shell, colours, type, buttons, fields and tables, because those parts are shared. Their own layout has not been redesigned or reviewed.
+The three restricted workspace pages have the new layout. Their screens with real data were not viewed, because the restricted license is switched off. Two of the 130 are not screens: `/` only redirects and `/status-` is a shared layout.

@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { openEmailedReset } from "./actions";
+import s from "./login-form.module.css";
 import { resetLinkTokens, type ResetLinkTokens } from "./reset-link-model";
 
 /** Opens a reset link an administrator requested. Its one-time details arrive after "#" and never reach a log. */
@@ -23,7 +24,11 @@ export function OpenResetLink() {
   }, []);
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">{t("resetTitle")}</h1>
+      <p className={s.eyebrow}>{t("recoveryPanel.portalBadge")}</p>
+      <h1 className={s.title}>
+        {t("resetTitle")}
+        <span aria-hidden="true">.</span>
+      </h1>
       <div className="mt-6 space-y-4">
         {state === "expired" ? (
           <>
@@ -34,10 +39,10 @@ export function OpenResetLink() {
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">{t("openResetBody")}</p>
+            <p className={s.subtitle}>{t("openResetBody")}</p>
             <Button
               size="lg"
-              className="h-11 w-full"
+              className={s.signIn}
               disabled={state !== "ready"}
               loading={pending}
               onClick={() =>

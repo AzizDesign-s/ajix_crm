@@ -22,6 +22,7 @@ export default async function SuspendedPage({ searchParams }: { searchParams: Pr
   return (
     <StatusPage
       icon={<PauseCircle />}
+      tone="stop"
       title={t("suspendedTitle")}
       body={known ? t(`reason_${known}`) : t("suspendedBody")}
       action={

@@ -108,3 +108,12 @@
 - **Payment comparison, refresh schedule, automation, releases**: form on one side, explanation or status on the other.
 - **New package and new announcement** use the half page with the falcon.
 - **Figures such as "1 / 5" and "2.0 GB"** sit in `<bdi dir="ltr">` so they do not turn around in Arabic.
+
+## Page rollout, group 8: public and sign-in pages (29 December)
+
+- **One sign-in family**: sign-in, password reset, two-factor, invitation and the status pages share a floating gradient panel beside the form. The separate older style is gone.
+- **The falcon reacts** to the email, password and code fields and to a problem on the page. It never reads what is typed and is hidden from screen readers; the form carries every message. Phones show the falcon above the form, without the speech bubble.
+- **Customer and guest pages** have a floating AJIX bar with language and theme.
+- **Quotation response** is half and half: three numbered steps beside the task. It still shows no prices.
+- **Page not found and unexpected error** say what happened and offer the next step.
+- **Choose your workspace** outlines the current one and has a sign-out button. The restricted workspace page also has one.

@@ -40,7 +40,7 @@ test.describe("public pages", () => {
     await page.getByRole("button", { name: "Theme: Light", exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(page.getByRole("button", { name: "Theme: Dark", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Language: English", exact: true }).click();
+    await page.getByRole("button", { name: "Language: English (EN)", exact: true }).click();
     await expect(page).toHaveURL(/\/ar\/login\?next=/);
     expect(new URL(page.url()).searchParams.get("next")).toBe("/en/app");
     expect(new URL(page.url()).hash).toBe("#resume");

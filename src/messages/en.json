@@ -1585,7 +1585,17 @@
     "confirm": "Record my decision",
     "back": "Go back",
     "open": "Open response link",
-    "close": "Close"
+    "close": "Close",
+    "steps": {
+      "open": "Open your private link",
+      "decide": "Accept or decline",
+      "confirm": "Confirm your decision"
+    },
+    "quotation": "Quotation",
+    "openTitle": "Ready when you are",
+    "openHelp": "Opening the link shows the quotation number. Nothing is recorded until you confirm.",
+    "doneHelp": "You can close this page.",
+    "failedHelp": "Each link takes one response and expires. Ask the person who sent the quotation for a new one."
   },
   "teamSalesTargets": {
     "title": "Monthly team sales targets",
@@ -1956,13 +1966,41 @@
     "verifyEmailBody": "Your email address has been confirmed. You can now sign in.",
     "notConfiguredTitle": "Supabase is not configured",
     "notConfiguredBody": "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local, then restart the server. See docs/13-INSTALLATION-GUIDE.md.",
-    "securedBy": "Protected by Supabase Auth with optional two-factor authentication",
-    "tagline": "Customer relationships, beautifully organized.",
     "openReset": "Continue",
     "openResetBody": "Your workspace administrator asked us to send you this link. Continue to choose a new password.",
     "openResetNew": "Request a new link",
     "mfaDevice": "Authenticator",
-    "mfaDefaultDevice": "Main authenticator"
+    "mfaDefaultDevice": "Main authenticator",
+    "falcon": {
+      "signInPanel": "Hi! Good to see you. Sign in and I’ll show you what is waiting.",
+      "recoveryPanel": "It happens. A new link gets you back in.",
+      "mfaPanel": "One short check and you’re in.",
+      "invitePanel": "Your team is expecting you!",
+      "accountPanel": "I’m here. The next step is beside me.",
+      "email": "Use the email your workspace knows you by.",
+      "password": "Take your time. I’m not looking!",
+      "code": "Open your authenticator app and copy the 6 digits.",
+      "problem": "That didn’t work. The note beside me says why."
+    },
+    "accountPanel": {
+      "portalBadge": "Your account",
+      "heroEyebrow": "Sales workspace",
+      "heroTitle": "From first contact",
+      "heroAccent": "to closed deal.",
+      "description": "Customer relationships, beautifully organized.",
+      "first": {
+        "title": "Leads & deals",
+        "description": "Follow every opportunity through your pipeline."
+      },
+      "second": {
+        "title": "Quotations",
+        "description": "Create and track quotes in one place."
+      },
+      "third": {
+        "title": "Workspace access",
+        "description": "Work with permissions set for your role."
+      }
+    }
   },
   "dashboard": {
     "customizeWidgets": "Customize dashboard",
@@ -4324,7 +4362,8 @@
     "moduleUnavailableBody": "This module is not included in your plan or has been turned off by your administrator.",
     "goHome": "Go to dashboard",
     "manageModules": "Manage modules",
-    "areaUnavailableTitle": "This area is not available"
+    "areaUnavailableTitle": "This area is not available",
+    "errorReference": "Reference:"
   },
   "validation": {
     "required": "This field is required",

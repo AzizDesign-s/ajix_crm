@@ -136,3 +136,15 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Governance, integrations, notifications, profile, customer success, automation, refresh schedule, payment register and search were opened, scanned and viewed. They have no journey of their own this round.
 - Still open: a few audit codes have no Arabic words yet, for example `support_tickets.update` and `invoice.issue`.
 - Not repeated: database tests (no database change), page sweep.
+
+## Page rollout, group 8: public and sign-in pages (29 December)
+
+- Unit tests: 1,044 of 1,044.
+- New public pages journey, 12 steps, passed on desktop (English) and phone (Arabic) on the final build: falcon reactions (desktop only), status pages, a customer accepting a quotation through a private link, the same link refused a second time, password reset by local email, two workspaces and sign-out.
+- Onboarding (7) and the repository's smoke and restricted checks passed on the final build; four checks there are skipped without extra settings. Access (12), preferences (13) and security (14) passed on earlier builds of the same day.
+- Preferences failed beside the security journey and passed alone.
+- The older workspace-switch check fails: its test user no longer belongs to the second workspace, and on phones it looks for a name in the closed menu. The new journey covers switching instead.
+- The error page was viewed by blocking a script on purpose.
+- Accessibility rules and page width: no findings in 80 scans in light, dark, Arabic and phone width, after giving the language switch a complete spoken name. This is not a conformance claim.
+- Not viewed: restricted workspace pages with data.
+- Not repeated: database tests (no database change), page sweep.

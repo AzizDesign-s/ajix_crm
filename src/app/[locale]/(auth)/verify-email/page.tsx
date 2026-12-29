@@ -9,6 +9,7 @@ export default async function VerifyEmailPage() {
   return (
     <StatusPage
       icon={<MailCheck />}
+      tone="good"
       title={t("verifyEmailTitle")}
       body={t("verifyEmailBody")}
       action={

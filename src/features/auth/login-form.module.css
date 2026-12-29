@@ -26,6 +26,28 @@
 .securityDivider:dir(rtl) {
   letter-spacing: normal;
 }
+.statusIcon {
+  display: grid;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  place-items: center;
+  margin-block-end: 1.25rem;
+  border-radius: 1.1rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.statusIcon svg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.statusIcon[data-tone="good"] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.statusIcon[data-tone="stop"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 .subtitle {
   margin-block-start: 0.85rem;
   color: var(--muted);

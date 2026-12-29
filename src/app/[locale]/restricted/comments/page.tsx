@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { PublicFrame } from "@/components/layouts/public-frame";
 import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
 import { privateTaskCommentRows } from "@/features/restricted/private-task-comment-model";
@@ -26,7 +28,7 @@ export default async function RestrictedTaskComments({ searchParams }: { searchP
       : null;
   const comments = privateTaskCommentRows.safeParse(result?.error ? null : result?.data);
   return (
-    <main className="mx-auto grid max-w-4xl min-w-0 gap-4 p-4 sm:p-6">
+    <PublicFrame width="narrow">
       <PageHeader
         title={t("title")}
         actions={
@@ -41,8 +43,10 @@ export default async function RestrictedTaskComments({ searchParams }: { searchP
       {workspace.success && task.success && comments.success ? (
         <LitePrivateTaskComments workspace={workspace.data} task={task.data} data={comments.data} />
       ) : (
-        <ErrorState title={t("unavailable")} />
+        <Card>
+          <ErrorState title={t("unavailable")} />
+        </Card>
       )}
-    </main>
+    </PublicFrame>
   );
 }

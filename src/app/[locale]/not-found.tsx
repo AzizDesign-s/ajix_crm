@@ -1,21 +1,22 @@
 import { getTranslations } from "next-intl/server";
+import { PublicFrame, PublicMessage } from "@/components/layouts/public-frame";
 import { buttonClass } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 
 export default async function NotFound() {
   const t = await getTranslations("errors");
   return (
-    <div className="flex min-h-[70dvh] items-center justify-center">
-      <EmptyState
+    <PublicFrame center>
+      <PublicMessage
+        mood="search"
         title={t("notFoundTitle")}
         body={t("notFoundBody")}
         action={
-          <Link href="/" className={buttonClass("primary")}>
+          <Link href="/" className={buttonClass("primary", "lg")}>
             {t("goHome")}
           </Link>
         }
       />
-    </div>
+    </PublicFrame>
   );
 }

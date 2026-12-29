@@ -1,10 +1,16 @@
 "use client";
+import { Check, CheckCircle2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { PublicSplit } from "@/components/layouts/public-frame";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
+import { Alert } from "@/components/ui/feedback";
+
 export function CustomerQuotationResponse() {
   const t = useTranslations("quotationCustomerLink");
+  const tq = useTranslations("quotations");
   const [token, setToken] = useState("");
   const [summary, setSummary] = useState<{ quote_number: string; version_no: number } | null>(null);
   const [decision, setDecision] = useState<"accepted" | "declined" | null>(null);
@@ -45,46 +51,77 @@ export function CustomerQuotationResponse() {
       }
     });
   }
+  const step = result === "done" ? 3 : decision ? 2 : summary ? 1 : 0;
   return (
-    <Card className="w-full max-w-lg">
-      <CardHeader title={t("publicTitle")} description={t("publicHelp")} />
-      <CardBody className="space-y-3">
-        {result ? (
-          <p role="status">{t(result)}</p>
-        ) : summary ? (
-          <>
-            <p>
-              <bdi>{summary.quote_number}</bdi>
-              {" · "}
-              {t("version", { n: summary.version_no })}
-            </p>
-            {!decision ? (
-              <div className="flex gap-2">
-                <Button onClick={() => setDecision("accepted")}>{t("accepted")}</Button>
-                <Button variant="outline" onClick={() => setDecision("declined")}>
-                  {t("declined")}
-                </Button>
+    <PublicSplit
+      mood={result === "done" ? "done" : result === "failed" ? "alert" : "greet"}
+      title={t("publicTitle")}
+      body={t("publicHelp")}
+      steps={[t("steps.open"), t("steps.decide"), t("steps.confirm")]}
+      current={step}
+    >
+      <Card className="grid content-center">
+        <CardBody className="space-y-5 p-6 sm:p-8">
+          {result === "done" ? (
+            <div role="status" className="space-y-2">
+              <CheckCircle2 className="size-10 text-success" aria-hidden />
+              <h2 className="text-xl font-semibold">{t("done")}</h2>
+              {decision ? (
+                <Badge tone={decision === "accepted" ? "green" : "slate"}>{tq(`customer.${decision}`)}</Badge>
+              ) : null}
+              <p className="text-sm text-muted">{t("doneHelp")}</p>
+            </div>
+          ) : result === "failed" ? (
+            <Alert tone="danger" title={t("failed")}>
+              {t("failedHelp")}
+            </Alert>
+          ) : summary ? (
+            <>
+              <div>
+                <p className="text-sm text-muted">{t("quotation")}</p>
+                <p className="mt-1 text-2xl font-semibold wrap-anywhere">
+                  <bdi>{summary.quote_number}</bdi>
+                </p>
+                <p className="mt-1 text-sm text-muted">{t("version", { n: summary.version_no })}</p>
               </div>
-            ) : (
-              <>
-                <p>{t("confirmDecision", { decision: t(decision) })}</p>
-                <div className="flex gap-2">
-                  <Button disabled={pending} onClick={() => send(decision)}>
-                    {t("confirm")}
+              {!decision ? (
+                <div className="grid gap-3">
+                  <Button size="lg" onClick={() => setDecision("accepted")}>
+                    <Check aria-hidden />
+                    {t("accepted")}
                   </Button>
-                  <Button variant="outline" disabled={pending} onClick={() => setDecision(null)}>
-                    {t("back")}
+                  <Button size="lg" variant="outline" onClick={() => setDecision("declined")}>
+                    <X aria-hidden />
+                    {t("declined")}
                   </Button>
                 </div>
-              </>
-            )}
-          </>
-        ) : (
-          <Button disabled={pending} onClick={() => send("preview")}>
-            {t("open")}
-          </Button>
-        )}
-      </CardBody>
-    </Card>
+              ) : (
+                <div className="space-y-4">
+                  <Alert tone="info">{t("confirmDecision", { decision: t(decision) })}</Alert>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Button size="lg" loading={pending} onClick={() => send(decision)}>
+                      {t("confirm")}
+                    </Button>
+                    <Button size="lg" variant="outline" disabled={pending} onClick={() => setDecision(null)}>
+                      {t("back")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div>
+                <h2 className="text-xl font-semibold">{t("openTitle")}</h2>
+                <p className="mt-1 text-sm text-muted">{t("openHelp")}</p>
+              </div>
+              <Button size="lg" className="w-full" loading={pending} onClick={() => send("preview")}>
+                {t("open")}
+              </Button>
+            </>
+          )}
+        </CardBody>
+      </Card>
+    </PublicSplit>
   );
 }

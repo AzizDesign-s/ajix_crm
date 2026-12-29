@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Alert } from "@/components/ui/feedback";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input, PasswordInput } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
@@ -190,12 +190,16 @@ export function ResetPasswordForm() {
   const [done, setDone] = useState(false);
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">{t("resetTitle")}</h1>
-      <p className="mt-1 text-sm text-muted">{t("passwordRules")}</p>
+      <p className={s.eyebrow}>{t("recoveryPanel.portalBadge")}</p>
+      <h1 className={s.title}>
+        {t("resetTitle")}
+        <span aria-hidden="true">.</span>
+      </h1>
+      <p className={s.subtitle}>{t("passwordRules")}</p>
       {done ? (
         <div className="mt-8 space-y-4">
           <Alert tone="success">{t("passwordUpdated")}</Alert>
-          <Link href="/" className="block text-center text-sm font-medium text-primary hover:underline">
+          <Link href="/" className={buttonClass("primary", "lg", "w-full")}>
             {t("backToLogin")}
           </Link>
         </div>
@@ -222,14 +226,23 @@ export function ResetPasswordForm() {
           }}
         >
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <FormField label={t("newPassword")} error={fieldErrors.password} required>
-            <PasswordInput name="password" autoComplete="new-password" />
-          </FormField>
-          <FormField label={t("confirmPassword")} error={fieldErrors.confirm} required>
-            <PasswordInput name="confirm" autoComplete="new-password" />
-          </FormField>
-          <Button type="submit" className="h-11 w-full" size="lg" loading={pending}>
-            {t("updatePassword")}
+          {(["password", "confirm"] as const).map((name) => (
+            <div key={name} className={s.field}>
+              <FormField
+                label={t(name === "password" ? "newPassword" : "confirmPassword")}
+                error={fieldErrors[name]}
+                required
+              >
+                <PasswordInput className={s.control} name={name} autoComplete="new-password" />
+              </FormField>
+              <span className={s.fieldIcon} aria-hidden="true">
+                <LockKeyhole size={17} />
+              </span>
+            </div>
+          ))}
+          <Button type="submit" className={s.signIn} size="lg" loading={pending}>
+            <span>{t("updatePassword")}</span>
+            {!pending && <ArrowRight className={s.arrow} aria-hidden="true" />}
           </Button>
         </form>
       )}
@@ -245,7 +258,7 @@ export function InviteLinkUnavailable() {
       <h1 className={s.title}>{t("acceptInvite")}</h1>
       <div className={s.form}>
         <Alert tone="danger">{t("inviteInvalid")}</Alert>
-        <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+        <Link href="/login" className={buttonClass("outline", "lg", "w-full")}>
           {t("backToLogin")}
         </Link>
       </div>
