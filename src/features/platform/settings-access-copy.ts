@@ -57,3 +57,44 @@ export function accessRoleText(role: { key: string; name: string; description?: 
   const translated = locale === "ar" ? arabicRoles[role.key] : undefined;
   return { name: translated?.[0] ?? role.name, description: translated?.[1] ?? role.description ?? undefined };
 }
+
+const permissionAreas: Record<string, [string, string]> = {
+  platform: ["Everything", "كل شيء"],
+  dashboard: ["Dashboard", "لوحة التحكم"],
+  organizations: ["Organizations", "المؤسسات"],
+  subscriptions: ["Subscriptions", "الاشتراكات"],
+  packages: ["Packages", "الباقات"],
+  modules: ["Modules", "الوحدات"],
+  billing: ["Billing", "الفوترة"],
+  platform_users: ["Staff", "الموظفون"],
+  platform_roles: ["Staff roles", "أدوار الموظفين"],
+  support: ["Support", "الدعم"],
+  analytics: ["Analytics", "التحليلات"],
+  integrations: ["Integrations", "التكاملات"],
+  audit: ["Audit log", "سجل التدقيق"],
+  announcements: ["Announcements", "الإعلانات"],
+  settings: ["Settings", "الإعدادات"],
+};
+const permissionWords: Record<string, [string, string]> = {
+  all: ["Full access", "وصول كامل"],
+  read: ["View", "عرض"],
+  manage: ["Manage", "إدارة"],
+  delete: ["Permanently delete", "حذف نهائي"],
+  access_customer_data: ["Customer data, with approval", "بيانات العميل بعد موافقته"],
+};
+
+/** One line per area, such as "Billing: View, Manage", instead of a wall of permission codes. */
+export function permissionSummary(keys: string[], locale: string) {
+  const index = locale === "ar" ? 1 : 0;
+  const areas = new Map<string, { key: string; label: string }[]>();
+  for (const key of keys) {
+    const at = key.indexOf(".");
+    const area = key.slice(0, at);
+    areas.set(area, [...(areas.get(area) ?? []), { key, label: permissionWords[key.slice(at + 1)]?.[index] ?? key }]);
+  }
+  const rank = (key: string) => (key.endsWith(".read") ? 0 : 1);
+  return [...areas].map(([area, items]) => ({
+    area: permissionAreas[area]?.[index] ?? area,
+    items: items.sort((a, b) => rank(a.key) - rank(b.key)),
+  }));
+}

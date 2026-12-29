@@ -123,3 +123,16 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Tests changed, not the app: create steps open the new form pages; the Arabic member count expects "عضو واحد"; on phones the language is changed from the account menu, where it is.
 - `/app/landing` has no screen. It only redirects, which the preferences journey covers.
 - Not repeated: database tests (no database change), page sweep.
+
+## Page rollout, group 7: platform administration (29 December)
+
+- Unit tests: 1,044 of 1,044.
+- Desktop journeys on the final build: billing (23 steps), guide and the new admin controls check. On earlier builds of the same day: support, access, security, settings, onboarding and click.
+- Phone journeys: admin controls on the final build; support and billing earlier the same day.
+- Support failed two steps beside other journeys and passed all 15 alone.
+- Billing failed first because customer requests moved to their own tab. That also showed that nothing on the first tab said a request was waiting, so the tab now has a count. The test was changed to follow it.
+- Found and fixed while checking: small links in the usage table; two "…" buttons inside each other on phones; used and allowed figures turned around in Arabic; English module names in Arabic analytics; audit entries without Arabic words.
+- Accessibility rules and page width: no findings on the scanned admin pages after the fixes, in light, dark and Arabic. The scan ran before the last text and menu changes. This is not a conformance claim.
+- Governance, integrations, notifications, profile, customer success, automation, refresh schedule, payment register and search were opened, scanned and viewed. They have no journey of their own this round.
+- Still open: a few audit codes have no Arabic words yet, for example `support_tickets.update` and `invoice.issue`.
+- Not repeated: database tests (no database change), page sweep.

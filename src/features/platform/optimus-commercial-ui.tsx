@@ -13,6 +13,8 @@ type ListMetric = {
   caption?: string;
   skipShare?: boolean;
   trend?: readonly number[];
+  /** Which chart colour the card wears, when its place in the row would say the wrong thing. */
+  color?: 1 | 2 | 3 | 4 | 5;
   /** Opens the list already narrowed to what this figure counts. */
   href?: string;
 };
@@ -35,7 +37,7 @@ export function OptimusListMetrics({
 
   return (
     <dl className={skin.metrics}>
-      {items.map(({ label, value, icon: MetricIcon = defaults[0], caption, skipShare, trend, href }, i) => {
+      {items.map(({ label, value, icon: MetricIcon = defaults[0], caption, skipShare, trend, href, color }, i) => {
         const Icon = items[i]?.icon ?? defaults[i % defaults.length] ?? MetricIcon ?? Activity;
         const share =
           !skipShare &&
@@ -53,7 +55,7 @@ export function OptimusListMetrics({
           ? "الاشتراكات الجديدة خلال 7 أيام، من الأقدم إلى الأحدث"
           : "New subscriptions over 7 days, oldest to newest";
         return (
-          <div className={skin.metric} key={label} data-kpi={[2, 3, 5, 1, 4][i % 5]}>
+          <div className={skin.metric} key={label} data-kpi={color ?? [2, 3, 5, 1, 4][i % 5]}>
             <dt>
               <Icon aria-hidden />
               {href ? (

@@ -475,3 +475,7 @@ Local test copy only. Eight more pages redesigned. Passed: 1,041 unit tests, tra
 ### Interface redesign, page rollout group 6 (29 December, branch `ui-update`)
 
 Local test copy only. The last 22 organization routes reviewed (one is a redirect). Passed: 1,041 unit tests, translations (6,185 keys), types, lint and the related journeys on desktop and phone. Automated accessibility rules had no findings after fixes; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.
+
+### Interface redesign, page rollout group 7 (29 December, branch `ui-update`)
+
+Local test copy only. The remaining 32 platform administration routes reviewed. Passed: 1,044 unit tests, translations (6,193 keys), types, lint and the related journeys on desktop and phone. Automated accessibility rules had no findings after fixes; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.

@@ -115,8 +115,16 @@ export default async function PackagesPage({
           locale={locale}
           items={[
             { label: locale === "ar" ? "إجمالي الباقات" : "Total packages", value: (data ?? []).length },
-            { label: c.live, value: (data ?? []).filter((p) => packageStatus(p) === "live").length },
-            { label: c.draft, value: (data ?? []).filter((p) => packageStatus(p) === "draft").length },
+            {
+              label: c.live,
+              href: path + "?status=live",
+              value: (data ?? []).filter((p) => packageStatus(p) === "live").length,
+            },
+            {
+              label: c.draft,
+              href: path + "?status=draft",
+              value: (data ?? []).filter((p) => packageStatus(p) === "draft").length,
+            },
           ]}
         />
       ) : null}
@@ -175,7 +183,7 @@ export default async function PackagesPage({
               { key: "version", label: headers[3], required: false },
               { key: "monthly", label: headers[4], required: false },
               { key: "annual", label: headers[5], required: false },
-              { key: "actions", label: headers[6], required: true },
+              { key: "actions", label: headers[6], required: true, menu: true },
             ]}
             labels={commercialTableLabels(locale, c.noPackages)}
             rows={rows.map((p) => {
@@ -206,11 +214,13 @@ export default async function PackagesPage({
                   annual: <>{v?.annual_price != null ? formatCurrency(v.annual_price, v.currency, locale) : "—"}</>,
                   actions: (
                     <>
-                      <div className="flex min-w-60 flex-wrap gap-1">
-                        <AdminRowAction href={href + "?view=details"} label={c.editPackage} kind="edit" />
-                        <AdminRowAction href={href + "?view=pricing"} label={c.editPricing} kind="edit" />
+                      <div className="flex items-center gap-1 whitespace-nowrap">
+                        <span className="hidden sm:inline-flex">
+                          <AdminRowAction href={href + "?view=pricing"} label={c.editPricing} kind="edit" />
+                        </span>
                         <PackageCatalogActions
                           id={p.id}
+                          name={p.name}
                           available={p.is_available}
                           neverPublished={!p.current_version_id && !p.package_versions.some((x) => x.is_published)}
                         />

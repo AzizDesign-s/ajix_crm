@@ -1,7 +1,9 @@
 import { AnalyticsSavedReports } from "@/features/platform/analytics-saved-reports";
 import { AnalyticsShareLink } from "@/features/platform/analytics-share-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Figures } from "@/components/ui/figures";
+import { FormField } from "@/components/ui/form-field";
+import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/feedback";
@@ -38,41 +40,48 @@ export default async function AnalyticsRange({
     ? ["المؤسسات الجديدة", "المبالغ المفوترة", "المبالغ المحصلة"]
     : ["New organizations", "Invoiced", "Collected"];
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
         title={title}
         description={range}
+        breadcrumbs={[
+          { label: ar ? "التحليلات" : "Analytics", href: "/admin/analytics?currency=" + code },
+          { label: title },
+        ]}
         actions={
-          <Link className={buttonClass("outline")} href={"/admin/analytics?currency=" + code}>
-            {ar ? "العودة إلى التحليلات" : "Back to Analytics"}
+          <Link href="/admin/analytics/schedule" className={buttonClass("outline")}>
+            {ar ? "جدول التحديث" : "Report refresh schedule"}
           </Link>
         }
       />
       <Card>
-        <CardBody className="space-y-3">
-          <form method="get" className="flex flex-wrap items-end gap-3">
+        <CardBody className="space-y-4">
+          <form method="get" className="flex flex-wrap items-end gap-4">
             <input type="hidden" name="currency" value={code} />
-            <label className="text-sm">
-              {ar ? "من" : "From (UTC)"}
-              <Input name="from" type="date" defaultValue={first(raw.from)} required />
-            </label>
-            <label className="text-sm">
-              {ar ? "حتى" : "Through (UTC)"}
-              <Input name="through" type="date" defaultValue={first(raw.through)} required />
-            </label>
-            <fieldset className="flex flex-wrap gap-2 text-sm">
-              <legend>{ar ? "\u0627\u0644\u0645\u0642\u0627\u064a\u064a\u0633" : "Metrics (all by default)"}</legend>
-              {reportMetrics.map((key, i) => (
-                <label className="flex items-center gap-1" key={key}>
-                  <input
-                    type="checkbox"
-                    name="metric"
-                    value={key}
-                    defaultChecked={input.state === "invalid" || input.metrics.includes(key)}
-                  />
-                  {labels[i]}
-                </label>
-              ))}
+            <FormField label={ar ? "من (UTC)" : "From (UTC)"} className="basis-44" required>
+              <Input name="from" type="date" defaultValue={first(raw.from)} />
+            </FormField>
+            <FormField label={ar ? "حتى (UTC)" : "Through (UTC)"} className="basis-44" required>
+              <Input name="through" type="date" defaultValue={first(raw.through)} />
+            </FormField>
+            <fieldset className="min-w-0 text-sm">
+              <legend className="mb-1.5 font-medium">{ar ? "المقاييس" : "Metrics (all by default)"}</legend>
+              <div className="flex flex-wrap gap-2">
+                {reportMetrics.map((key, i) => (
+                  <label
+                    className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-border px-3 has-checked:border-action has-checked:bg-primary-soft"
+                    key={key}
+                  >
+                    <input
+                      type="checkbox"
+                      name="metric"
+                      value={key}
+                      defaultChecked={input.state === "invalid" || input.metrics.includes(key)}
+                    />
+                    {labels[i]}
+                  </label>
+                ))}
+              </div>
             </fieldset>
             <button type="submit" className={buttonClass("primary")}>
               {ar ? "عرض التقرير" : "Run report"}
@@ -102,13 +111,6 @@ export default async function AnalyticsRange({
           ) : null}
         </CardBody>
       </Card>
-      <div className="flex justify-end">
-        <Link href="/admin/analytics/schedule" className={buttonClass("outline")}>
-          {ar
-            ? "\u0645\u0639\u0627\u064a\u0646\u0629 \u0627\u0644\u062c\u062f\u0648\u0644\u0629"
-            : "Report refresh schedule"}
-        </Link>
-      </div>
       <AnalyticsSavedReports
         locale={locale}
         current={
@@ -124,17 +126,13 @@ export default async function AnalyticsRange({
       />
       {result && input.state === "valid" ? (
         <>
-          <a href={"/api/admin/analytics-range.csv?" + input.query} className={buttonClass("outline")}>
-            {ar ? "تنزيل CSV" : "Download CSV"}
-          </a>
-          <AnalyticsShareLink
-            locale={locale}
-            configuration={{
-              from: input.rpc.p_from,
-              through: input.rpc.p_through,
-              currency: input.rpc.p_currency,
-              metrics: input.metrics,
-            }}
+          <SectionHeader
+            title={ar ? "النتائج" : "Results"}
+            actions={
+              <a href={"/api/admin/analytics-range.csv?" + input.query} className={buttonClass("outline", "sm")}>
+                {ar ? "تنزيل CSV" : "Download CSV"}
+              </a>
+            }
           />
           <div className="grid gap-4 sm:grid-cols-2">
             {[
@@ -144,24 +142,30 @@ export default async function AnalyticsRange({
               <Card key={name}>
                 <CardHeader title={name} description={row.from + " / " + row.through} />
                 <CardBody>
-                  <dl className="space-y-2">
-                    {input.metrics.map((metric) => (
-                      <div className="flex justify-between gap-2" key={metric}>
-                        <dt>{labels[reportMetrics.indexOf(metric)]}</dt>
-                        <dd>
-                          {metric === "new_organizations"
-                            ? formatNumber(row[metric], locale)
-                            : formatCurrency(row[metric], code, locale)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <Figures
+                    items={input.metrics.map((metric) => ({
+                      label: labels[reportMetrics.indexOf(metric)],
+                      value:
+                        metric === "new_organizations"
+                          ? formatNumber(row[metric], locale)
+                          : formatCurrency(row[metric], code, locale),
+                    }))}
+                  />
                 </CardBody>
               </Card>
             ))}
           </div>
+          <AnalyticsShareLink
+            locale={locale}
+            configuration={{
+              from: input.rpc.p_from,
+              through: input.rpc.p_through,
+              currency: input.rpc.p_currency,
+              metrics: input.metrics,
+            }}
+          />
         </>
       ) : null}
-    </>
+    </div>
   );
 }

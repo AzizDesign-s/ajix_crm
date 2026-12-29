@@ -51,8 +51,8 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
   );
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="space-y-4">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0 space-y-5">
         <Card>
           <CardHeader
             title={tn("platformUsers")}

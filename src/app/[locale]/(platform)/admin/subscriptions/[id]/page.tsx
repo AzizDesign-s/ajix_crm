@@ -1,3 +1,4 @@
+import { pendingSubscriptionRequests } from "@/features/platform/subscription-pending-requests";
 import { PackageChangePanel } from "@/features/platform/package-change-panel";
 import { RestrictedLinkManagementPanel } from "@/features/platform/restricted-link-management-panel";
 import { RestrictedCapacityInquiryPanel } from "@/features/platform/restricted-capacity-inquiry-panel";
@@ -7,9 +8,10 @@ import { RestrictedCapacityPanel } from "@/features/platform/restricted-capacity
 import { WorkspaceLicenseRequestPanel } from "@/features/platform/workspace-license-request-panel";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Banknote, CalendarClock, HardDrive, UsersRound } from "lucide-react";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, DescriptionList, LinkTabs } from "@/components/ui/page-header";
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -64,9 +66,14 @@ export default async function SubscriptionDetail({
   if (!canPlatform(access, "organizations.read")) return go("/unauthorized?reason=platform_permission");
   const { id, locale } = await params;
   if (!organizationId.safeParse(id).success) notFound();
-  const view = first((await searchParams).view) === "history" ? "history" : "overview";
+  const asked = first((await searchParams).view);
   const path = list + "/" + id;
-  const [t, tc, tn] = await Promise.all([getTranslations("admin"), getTranslations("common"), getTranslations("nav")]);
+  const [t, tc, tn, tp] = await Promise.all([
+    getTranslations("admin"),
+    getTranslations("common"),
+    getTranslations("nav"),
+    getTranslations("platformPages"),
+  ]);
   const c = commercialCopy(locale);
   const db = await createClient();
   const { data, error } = await db
@@ -101,6 +108,7 @@ export default async function SubscriptionDetail({
   const active = !preferred.error && !preferred.data ? await current().maybeSingle() : preferred;
   const historical = Boolean(active.data && active.data.id !== id);
   const canManage = !active.error && active.data?.id === id && canPlatform(access, "subscriptions.manage");
+  const view = asked === "history" || asked === "requests" || (asked === "licences" && canManage) ? asked : "overview";
   const orgName = sub.organizations?.name ?? t("organization");
   const orgHref = "/admin/organizations/" + sub.organization_id;
   const status = (value: string) => t(("subStatus." + value) as "subStatus.active");
@@ -115,7 +123,8 @@ export default async function SubscriptionDetail({
       ? scheduled.package_version_id
       : null;
   const nextDate = typeof scheduled?.effective_at === "string" ? scheduled.effective_at : null;
-  const [offers, nextVersion, events] = await Promise.all([
+  const [waiting, offers, nextVersion, events] = await Promise.all([
+    pendingSubscriptionRequests(sub.organization_id, sub.id),
     canManage && view === "overview"
       ? db
           .from("package_versions")
@@ -180,9 +189,8 @@ export default async function SubscriptionDetail({
         }
         actions={
           <>
-            {back}
-            <Link href={orgHref} className={buttonClass("ghost")}>
-              {c.viewOrganizations}
+            <Link href={orgHref} className={buttonClass("outline")}>
+              {tp("openOrganization")}
             </Link>
           </>
         }
@@ -204,6 +212,8 @@ export default async function SubscriptionDetail({
         active={view}
         tabs={[
           { key: "overview", label: tc("overview"), href: path },
+          ...(canManage ? [{ key: "licences", label: tp("licences"), href: path + "?view=licences" }] : []),
+          { key: "requests", label: tp("requests"), href: path + "?view=requests", count: waiting || undefined },
           { key: "history", label: t("history"), href: path + "?view=history" },
         ]}
       />
@@ -235,118 +245,153 @@ export default async function SubscriptionDetail({
             </ol>
           )}
         </Card>
-      ) : (
-        <OptimusCommercialDetail>
-          <Card>
-            <CardHeader title={tc("details")} />
-            <CardBody>
-              <DescriptionList
-                items={[
-                  { label: t("orgWizard.package"), value: packageValue },
-                  { label: tc("amount"), value: formatCurrency(sub.price, sub.currency, locale) },
-                  { label: c.billingCycle, value: cycle },
-                  { label: t("startsAt"), value: formatDate(sub.current_period_start, locale) },
-                  { label: c.periodEnds, value: formatDate(sub.current_period_end, locale) },
-                  {
-                    label: t("userLimit"),
-                    value: sub.user_limit === null ? "-" : formatNumber(sub.user_limit, locale),
-                  },
-                  {
-                    label: t("storage"),
-                    value: sub.storage_limit_mb === null ? "-" : formatBytes(sub.storage_limit_mb * 1048576),
-                  },
-                  ...(sub.trial_ends_at ? [{ label: c.trialEnds, value: formatDate(sub.trial_ends_at, locale) }] : []),
-                  ...(sub.grace_ends_at ? [{ label: c.graceEnds, value: formatDate(sub.grace_ends_at, locale) }] : []),
-                ]}
-              />
-            </CardBody>
-          </Card>
-          <div className="min-w-0 space-y-5 sm:space-y-6">
-            {scheduled ? (
-              <Card>
-                <CardHeader title={t("scheduledChange")} />
-                <CardBody>
-                  {nextVersion.error ? <Alert tone="warning">{c.loadHelp}</Alert> : null}
-                  <DescriptionList
-                    items={[
-                      {
-                        label: c.scheduledTarget,
-                        value: description(nextVersion.data as unknown as Sub["package_versions"]),
-                      },
-                      { label: c.scheduledDate, value: formatDate(nextDate, locale) },
-                    ]}
-                  />
-                </CardBody>
-              </Card>
-            ) : null}
-            {canManage ? (
-              <Card>
-                <CardHeader title={c.manageSubscription} />
-                <CardBody className="space-y-3">
-                  {offers.error ? <Alert tone="warning">{c.packageRequired}</Alert> : null}
-                  <SubscriptionActions
-                    orgId={sub.organization_id}
-                    status={sub.status}
-                    versions={versions}
-                    currentVersionId={sub.package_versions?.id}
-                    currentCycle={sub.billing_cycle}
-                    hasPeriodEnd={Boolean(sub.current_period_end)}
-                    scheduled={Boolean(scheduled)}
-                  />
-                </CardBody>
-              </Card>
-            ) : null}
+      ) : null}
+      {view === "overview" ? (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard
+              label={tc("amount")}
+              value={formatCurrency(sub.price, sub.currency, locale)}
+              hint={cycle}
+              icon={<Banknote />}
+              color="money"
+            />
+            <StatCard
+              label={c.periodEnds}
+              value={formatDate(sub.current_period_end, locale)}
+              icon={<CalendarClock />}
+              color="time"
+            />
+            <StatCard
+              label={t("userLimit")}
+              value={sub.user_limit === null ? "-" : formatNumber(sub.user_limit, locale)}
+              icon={<UsersRound />}
+              color="people"
+            />
+            <StatCard
+              label={tp("storageLimit")}
+              value={
+                sub.storage_limit_mb === null ? "-" : <bdi dir="ltr">{formatBytes(sub.storage_limit_mb * 1048576)}</bdi>
+              }
+              icon={<HardDrive />}
+              color="documents"
+            />
           </div>
-        </OptimusCommercialDetail>
-      )}
-      {canManage ? <RestrictedCapacityPanel subscription={sub.id} locale={locale} /> : null}
-      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
-        <RestrictedCapacityReviewStatus
-          organization={sub.organization_id}
-          subscription={sub.id}
-          version={sub.package_versions.id}
-          locale={locale}
-        />
+          <OptimusCommercialDetail>
+            <Card>
+              <CardHeader title={tc("details")} />
+              <CardBody>
+                <DescriptionList
+                  items={[
+                    { label: t("orgWizard.package"), value: packageValue },
+                    { label: t("startsAt"), value: formatDate(sub.current_period_start, locale) },
+                    ...(sub.trial_ends_at
+                      ? [{ label: c.trialEnds, value: formatDate(sub.trial_ends_at, locale) }]
+                      : []),
+                    ...(sub.grace_ends_at
+                      ? [{ label: c.graceEnds, value: formatDate(sub.grace_ends_at, locale) }]
+                      : []),
+                  ]}
+                />
+              </CardBody>
+            </Card>
+            <div className="min-w-0 space-y-5 sm:space-y-6">
+              {scheduled ? (
+                <Card>
+                  <CardHeader title={t("scheduledChange")} />
+                  <CardBody>
+                    {nextVersion.error ? <Alert tone="warning">{c.loadHelp}</Alert> : null}
+                    <DescriptionList
+                      items={[
+                        {
+                          label: c.scheduledTarget,
+                          value: description(nextVersion.data as unknown as Sub["package_versions"]),
+                        },
+                        { label: c.scheduledDate, value: formatDate(nextDate, locale) },
+                      ]}
+                    />
+                  </CardBody>
+                </Card>
+              ) : null}
+              {canManage ? (
+                <Card>
+                  <CardHeader title={c.manageSubscription} />
+                  <CardBody className="space-y-3">
+                    {offers.error ? <Alert tone="warning">{c.packageRequired}</Alert> : null}
+                    <SubscriptionActions
+                      orgId={sub.organization_id}
+                      status={sub.status}
+                      versions={versions}
+                      currentVersionId={sub.package_versions?.id}
+                      currentCycle={sub.billing_cycle}
+                      hasPeriodEnd={Boolean(sub.current_period_end)}
+                      scheduled={Boolean(scheduled)}
+                    />
+                  </CardBody>
+                </Card>
+              ) : null}
+            </div>
+          </OptimusCommercialDetail>
+        </div>
       ) : null}
-      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
-        <RestrictedMemberLicensePanel
-          organization={sub.organization_id}
-          subscription={sub.id}
-          version={sub.package_versions.id}
-          locale={locale}
-        />
+      {view === "licences" ? (
+        <div className="space-y-5">
+          <p className="max-w-3xl text-sm text-muted">{tp("licencesIntro")}</p>
+          {canManage ? <RestrictedCapacityPanel subscription={sub.id} locale={locale} /> : null}
+          {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+            <RestrictedCapacityReviewStatus
+              organization={sub.organization_id}
+              subscription={sub.id}
+              version={sub.package_versions.id}
+              locale={locale}
+            />
+          ) : null}
+          {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+            <RestrictedMemberLicensePanel
+              organization={sub.organization_id}
+              subscription={sub.id}
+              version={sub.package_versions.id}
+              locale={locale}
+            />
+          ) : null}
+          {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
+            <RestrictedLinkManagementPanel
+              organization={sub.organization_id}
+              subscription={sub.id}
+              version={sub.package_versions.id}
+              locale={locale}
+            />
+          ) : null}
+        </div>
       ) : null}
-      {canManage && sub.package_versions?.id && canPlatform(access, "organizations.manage") ? (
-        <RestrictedLinkManagementPanel
-          organization={sub.organization_id}
-          subscription={sub.id}
-          version={sub.package_versions.id}
-          locale={locale}
-        />
-      ) : null}
-      {canPlatform(access, "organizations.read") ? (
-        <WorkspaceLicenseRequestPanel
-          target={sub.id}
-          locale={locale}
-          scope="platform"
-          canManage={canPlatform(access, "subscriptions.manage")}
-        />
-      ) : null}
-      {canPlatform(access, "organizations.read") && canPlatform(access, "subscriptions.read") ? (
-        <>
-          <RestrictedCapacityInquiryPanel
-            organization={sub.organization_id}
-            subscription={sub.id}
-            locale={locale}
-            canManage={canManage && canPlatform(access, "organizations.manage")}
-          />
-          <PackageChangePanel
-            organization={sub.organization_id}
-            subscription={sub.id}
-            locale={locale}
-            canManage={canManage && canPlatform(access, "organizations.manage")}
-          />
-        </>
+      {view === "requests" ? (
+        <div className="space-y-5">
+          <p className="max-w-3xl text-sm text-muted">{tp("requestsIntro")}</p>
+          {canPlatform(access, "organizations.read") ? (
+            <WorkspaceLicenseRequestPanel
+              target={sub.id}
+              locale={locale}
+              scope="platform"
+              canManage={canPlatform(access, "subscriptions.manage")}
+            />
+          ) : null}
+          {canPlatform(access, "organizations.read") && canPlatform(access, "subscriptions.read") ? (
+            <>
+              <RestrictedCapacityInquiryPanel
+                organization={sub.organization_id}
+                subscription={sub.id}
+                locale={locale}
+                canManage={canManage && canPlatform(access, "organizations.manage")}
+              />
+              <PackageChangePanel
+                organization={sub.organization_id}
+                subscription={sub.id}
+                locale={locale}
+                canManage={canManage && canPlatform(access, "organizations.manage")}
+              />
+            </>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

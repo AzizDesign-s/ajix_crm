@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Switch } from "@/components/ui/controls";
 import { Alert } from "@/components/ui/feedback";
+import { Disclosure } from "@/components/ui/disclosure";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
@@ -225,21 +226,6 @@ export function ProvisionWizard({
     >
       {step === 0 ? (
         <>
-          <OptimusCreateSection title={journey.title}>
-            <ol className="grid list-decimal gap-x-8 gap-y-2 ps-5 text-sm sm:grid-cols-2">
-              {journey.stages.map((label) => (
-                <li key={label}>{label}</li>
-              ))}
-            </ol>
-            {canReadPackages ? (
-              <Link
-                href="/admin/packages"
-                className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {journey.packageLink}
-              </Link>
-            ) : null}
-          </OptimusCreateSection>
           <OptimusCreateSection title={ui.workspaceSection}>
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <OptimusField label={ui.workspaceName} help={ui.helpName} required>
@@ -315,6 +301,21 @@ export function ProvisionWizard({
               </OptimusField>
             </div>
           </OptimusCreateSection>
+          <Disclosure label={journey.title}>
+            <ol className="grid list-decimal gap-x-8 gap-y-2 ps-5 text-sm sm:grid-cols-2">
+              {journey.stages.map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ol>
+            {canReadPackages ? (
+              <Link
+                href="/admin/packages"
+                className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {journey.packageLink}
+              </Link>
+            ) : null}
+          </Disclosure>
         </>
       ) : null}
       {step === 1 ? (

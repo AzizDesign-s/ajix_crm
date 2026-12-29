@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import { subscriptionDeadline } from "@/features/platform/subscription-deadlines";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
@@ -39,7 +40,7 @@ export default async function AutomationPreviewPage({
       ? await db.from("subscriptions").select("id", { count: "exact", head: true }).or(deadline.filter)
       : null;
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
         title={t("Automation preview", "معاينة الأتمتة")}
         description={t(
@@ -61,39 +62,43 @@ export default async function AutomationPreviewPage({
               "تشمل فترات الفوترة النشطة والتجارب وفترات السماح التي تنتهي ضمن النطاق المحدد.",
             )}
           </p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("Preview window", "نطاق المعاينة")}>
+          <SegmentedGroup label={t("Preview window", "نطاق المعاينة")}>
             {windows.map((n) => (
-              <Link
-                key={n}
-                href={path + "?window=" + n}
-                aria-current={selected === n ? "true" : undefined}
-                className={buttonClass(selected === n ? "primary" : "outline", "sm")}
-              >
+              <SegmentLink key={n} href={path + "?window=" + n} active={selected === n}>
                 {n === "7" ? t("Next 7 days", "الأيام السبعة المقبلة") : t("Next 30 days", "الأيام الثلاثون المقبلة")}
-              </Link>
+              </SegmentLink>
             ))}
-          </div>
+          </SegmentedGroup>
           {result?.error || (deadline && typeof result?.count !== "number") ? (
             <ErrorState title={t("Could not preview this rule", "تعذرت معاينة القاعدة")} />
           ) : result && result.count !== null ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="status" className="text-sm font-medium">
-                {t("Matching subscriptions:", "الاشتراكات المطابقة:")} {formatNumber(result.count, locale)}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
+              <p role="status" className="text-sm text-muted">
+                {t("Matching subscriptions:", "الاشتراكات المطابقة:")}
+                <span className="block text-2xl font-semibold text-foreground tabular-nums">
+                  {formatNumber(result.count, locale)}
+                </span>
               </p>
               <Link href={"/admin/subscriptions?deadline=" + window} className={buttonClass("outline", "sm")}>
                 {t("Review matches", "مراجعة النتائج")}
               </Link>
             </div>
-          ) : null}
+          ) : (
+            <p className="text-sm text-muted">
+              {t("Choose a window to see how many subscriptions match.", "اختر نطاقًا لمعرفة عدد الاشتراكات المطابقة.")}
+            </p>
+          )}
         </CardBody>
       </Card>
       {canManageDrafts ? (
         <>
-          <AutomationDraftPanel locale={locale} status={raw.draft} />
+          <div className="grid items-start gap-5 xl:grid-cols-2">
+            <AutomationDraftPanel locale={locale} status={raw.draft} />
+            <AutomationSchedulePanel locale={locale} result={raw.schedule} />
+          </div>
           <AutomationPreviewHistory locale={locale} />
-          <AutomationSchedulePanel locale={locale} result={raw.schedule} />
         </>
       ) : null}
-    </>
+    </div>
   );
 }

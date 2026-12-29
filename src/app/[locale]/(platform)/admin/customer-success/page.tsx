@@ -1,3 +1,6 @@
+import { Activity, Banknote, CalendarClock, Hourglass } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorState } from "@/components/ui/feedback";
@@ -40,6 +43,7 @@ export default async function CustomerSuccessPage({ params }: { params: Promise<
       {row.name}
     </Link>
   );
+  const busiest = Math.max(1, ...(report.success ? report.data.engagement.map((row) => row.records_30d) : []));
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,6 +57,28 @@ export default async function CustomerSuccessPage({ params }: { params: Promise<
         <ErrorState title={t("Could not load customer signals", "تعذر تحميل إشارات العملاء")} />
       ) : (
         <>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {(
+              [
+                ["overdue", <Banknote key="i" />, "money"],
+                ["grace", <CalendarClock key="i" />, "time"],
+                ["trial", <Hourglass key="i" />, "people"],
+                ["low", <Activity key="i" />, "documents"],
+              ] as const
+            ).map(([key, icon, color]) => (
+              <StatCard
+                key={key}
+                label={reasons[key]}
+                value={formatNumber(
+                  report.data.churn_risk.filter((row) => reasonKey(row.indicator) === key).length,
+                  locale,
+                )}
+                hint={t("in the list below", "في القائمة أدناه")}
+                icon={icon}
+                color={color}
+              />
+            ))}
+          </div>
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">{t("Follow-up signals", "إشارات المتابعة")}</h2>
             <p className="text-sm text-muted">
@@ -78,7 +104,11 @@ export default async function CustomerSuccessPage({ params }: { params: Promise<
                   end: row.current_period_end
                     ? formatDate(row.current_period_end, locale)
                     : t("Not recorded", "غير مسجل"),
-                  reason: reasons[reasonKey(row.indicator)],
+                  reason: (
+                    <Badge tone={reasonKey(row.indicator) === "overdue" ? "red" : "amber"}>
+                      {reasons[reasonKey(row.indicator)]}
+                    </Badge>
+                  ),
                 },
               }))}
             />
@@ -104,7 +134,19 @@ export default async function CustomerSuccessPage({ params }: { params: Promise<
                 cells: {
                   workspace: link(row),
                   members: formatNumber(row.active_users, locale),
-                  records: formatNumber(row.records_30d, locale),
+                  records: (
+                    <div className="flex min-w-40 items-center gap-3">
+                      <span className="w-10 shrink-0 text-end tabular-nums">
+                        {formatNumber(row.records_30d, locale)}
+                      </span>
+                      <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken">
+                        <span
+                          className="block h-full rounded-full bg-action"
+                          style={{ width: (row.records_30d / busiest) * 100 + "%" }}
+                        />
+                      </span>
+                    </div>
+                  ),
                 },
               }))}
             />

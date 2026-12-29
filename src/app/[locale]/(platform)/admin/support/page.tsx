@@ -558,10 +558,16 @@ export default async function SupportDeskPage({
             items={[
               {
                 label: locale === "ar" ? "إجمالي التذاكر" : "Total tickets",
+                href: path + "?status=all",
                 value: totalTickets.error ? null : totalTickets.count,
               },
-              { label: copy.active, value: activeTickets.error ? null : activeTickets.count },
-              { label: statusLabel("resolved"), value: resolvedTickets.error ? null : resolvedTickets.count },
+              { label: copy.active, color: 1, href: path, value: activeTickets.error ? null : activeTickets.count },
+              {
+                label: statusLabel("resolved"),
+                color: 3,
+                href: path + "?status=resolved",
+                value: resolvedTickets.error ? null : resolvedTickets.count,
+              },
             ]}
           />
         </div>

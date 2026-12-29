@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { fieldClass } from "@/components/ui/field-class";
+import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import { SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/feedback";
 import { readPlatformRecordMatches } from "@/features/platform/platform-record-search-read";
@@ -53,26 +54,34 @@ export default async function RecordSearch({
           role="search"
           className="mb-6 flex min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4 sm:p-5"
         >
-          <label className="min-w-0 basis-full sm:flex-1">
-            <span className="mb-1 block text-sm font-medium">
-              {t("Name or invoice number", "الاسم أو رقم الفاتورة")}
-            </span>
-            <SearchInput name="q" defaultValue={query.input} minLength={2} maxLength={80} required dir="auto" />
-          </label>
-          <label className="min-w-0 grow sm:grow-0">
-            <span className="mb-1 block text-sm font-medium">{t("Record type", "نوع السجل")}</span>
-            <select name="type" defaultValue={type} className={fieldClass + " h-9 pe-8"}>
-              <option value="">{t("All record types", "جميع أنواع السجلات")}</option>
-              {sources.map((source) => (
-                <option key={source.key} value={source.key}>
-                  {copy[source.key]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button type="submit">{t("Search", "بحث")}</Button>
+          <FormField
+            label={t("Name or invoice number", "الاسم أو رقم الفاتورة")}
+            className="min-w-0 basis-full sm:flex-1"
+            htmlFor="admin-search"
+          >
+            <SearchInput
+              id="admin-search"
+              name="q"
+              defaultValue={query.input}
+              minLength={2}
+              maxLength={80}
+              required
+              dir="auto"
+            />
+          </FormField>
+          <FormField label={t("Record type", "نوع السجل")} className="min-w-44 grow sm:grow-0">
+            <Select
+              name="type"
+              defaultValue={type}
+              placeholder={t("All record types", "جميع أنواع السجلات")}
+              options={sources.map((source) => ({ value: source.key, label: copy[source.key] }))}
+            />
+          </FormField>
+          <Button type="submit" size="lg">
+            {t("Search", "بحث")}
+          </Button>
           {query.requested ? (
-            <Link href="/admin/search" className={buttonClass("outline")}>
+            <Link href="/admin/search" className={buttonClass("outline", "lg")}>
               {t("Clear", "مسح")}
             </Link>
           ) : null}

@@ -156,8 +156,10 @@ export function ConfirmDialog({
   onConfirm,
   destructive = false,
   children,
+  open: controlledOpen,
+  onOpenChange,
 }: {
-  trigger: ReactNode;
+  trigger?: ReactNode;
   title: string;
   body?: ReactNode;
   confirmLabel: string;
@@ -165,8 +167,13 @@ export function ConfirmDialog({
   onConfirm: () => Promise<boolean | void> | boolean | void;
   destructive?: boolean;
   children?: ReactNode;
+  /** Pass both when a menu item opens the dialog, because the item is gone by then. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [busy, setBusy] = useState(false);
   return (
     <Modal

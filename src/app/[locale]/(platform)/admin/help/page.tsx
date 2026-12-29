@@ -1,7 +1,6 @@
 import { HelpAudienceControl } from "@/features/platform/platform-help-audience-control";
-import { BookOpen, ChevronDown } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { OptimusOverviewPanel } from "@/features/platform/optimus-commercial-ui";
@@ -97,19 +96,31 @@ export default async function PlatformHelpPage({ params, searchParams }: Props) 
       />
       {tab === "guides" ? (
         guides.length ? (
-          <section aria-label={c.guides} className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <ul aria-label={c.guides} className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {guides.map((guide) => (
-              <OptimusOverviewPanel key={guide.id} icon={BookOpen} title={guide.title} description={guide.body}>
+              <li key={guide.id} className="min-w-0">
                 <Link
                   href={guide.href}
-                  className={buttonClass("outline", "sm")}
-                  aria-label={c.open + ": " + guide.title}
+                  className="group flex h-full items-start gap-4 rounded-xl border border-border bg-surface p-5 transition-[border-color,box-shadow,translate] hover:-translate-y-0.5 hover:border-field hover:shadow-md motion-reduce:hover:translate-y-0"
                 >
-                  {c.open}
+                  <span
+                    aria-hidden
+                    className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-soft-foreground [&_svg]:size-5"
+                  >
+                    <BookOpen />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base leading-6 font-semibold">{guide.title}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-muted">{guide.body}</span>
+                  </span>
+                  <ArrowRight
+                    aria-hidden
+                    className="mt-1 size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                  />
                 </Link>
-              </OptimusOverviewPanel>
+              </li>
             ))}
-          </section>
+          </ul>
         ) : (
           <EmptyState title={c.empty} />
         )

@@ -110,6 +110,7 @@ export function OptimusPackageForm({ initial }: { initial?: PackageValues }) {
       }}
     >
       <OptimusCreateFrame
+        buddy={!initial?.id}
         title={initial?.id ? c.settings : a("packageNew")}
         titleLevel={initial?.id ? 2 : 1}
         aside={

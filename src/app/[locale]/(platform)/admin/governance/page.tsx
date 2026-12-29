@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { canExportGovernance } from "@/features/platform/governance-export";
 import { getAccessSummary } from "@/lib/auth/session";
 import { governanceCopy } from "@/features/platform/governance-copy";
@@ -76,7 +76,7 @@ export default async function DataGovernancePage({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title={copy.title}
         description={copy.intro}
@@ -86,71 +86,70 @@ export default async function DataGovernancePage({
           </Link>
         }
       />
-      <Card>
-        <CardHeader title={copy.review} description={copy.reviewNote} />
-        <CardBody className="p-0">
-          {outOfRange || error || count === null ? (
-            <>
-              <div className="border-b border-border p-4">{toolbar}</div>
-              {outOfRange ? (
-                <EmptyState
-                  title={copy.noMatches}
-                  action={
-                    <Link href={link({ page: null })} className={buttonClass("outline")}>
-                      {copy.first}
+      <section>
+        <SectionHeader title={copy.review} description={copy.reviewNote} />
+
+        {outOfRange || error || count === null ? (
+          <Card>
+            <div className="border-b border-border p-4">{toolbar}</div>
+            {outOfRange ? (
+              <EmptyState
+                title={copy.noMatches}
+                action={
+                  <Link href={link({ page: null })} className={buttonClass("outline")}>
+                    {copy.first}
+                  </Link>
+                }
+              />
+            ) : (
+              <ErrorState
+                title={copy.error}
+                action={
+                  <Link href={link({})} className={buttonClass("outline")}>
+                    {copy.retry}
+                  </Link>
+                }
+              />
+            )}
+          </Card>
+        ) : (
+          <OptimusTable
+            id="governance-retention"
+            toolbar={toolbar}
+            columns={[
+              { key: "workspace", label: copy.workspace, required: true, className: "min-w-48" },
+              { key: "deadline", label: copy.deadline, className: "whitespace-nowrap" },
+              { key: "state", label: copy.state },
+            ]}
+            labels={{ columns: ui.columns, reset: ui.reset, empty: filter === "all" ? copy.empty : copy.noMatches }}
+            footer={count > 0 ? <AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count} /> : undefined}
+            rows={rows.map((row) => {
+              const state = retentionState(row.data_retention_until, today, soonThrough);
+              return {
+                key: row.id,
+                cells: {
+                  workspace: (
+                    <Link
+                      href={"/admin/organizations/" + row.id}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {row.name}
                     </Link>
-                  }
-                />
-              ) : (
-                <ErrorState
-                  title={copy.error}
-                  action={
-                    <Link href={link({})} className={buttonClass("outline")}>
-                      {copy.retry}
-                    </Link>
-                  }
-                />
-              )}
-            </>
-          ) : (
-            <OptimusTable
-              id="governance-retention"
-              toolbar={toolbar}
-              columns={[
-                { key: "workspace", label: copy.workspace, required: true, className: "min-w-48" },
-                { key: "deadline", label: copy.deadline, className: "whitespace-nowrap" },
-                { key: "state", label: copy.state },
-              ]}
-              labels={{ columns: ui.columns, reset: ui.reset, empty: filter === "all" ? copy.empty : copy.noMatches }}
-              footer={
-                count > 0 ? <AdminListPagination page={lp.page} pageSize={lp.pageSize} total={count} /> : undefined
-              }
-              rows={rows.map((row) => {
-                const state = retentionState(row.data_retention_until, today, soonThrough);
-                return {
-                  key: row.id,
-                  cells: {
-                    workspace: (
-                      <Link
-                        href={"/admin/organizations/" + row.id}
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                      >
-                        {row.name}
-                      </Link>
-                    ),
-                    deadline:
-                      state === "missing"
-                        ? copy.missing
-                        : dateFormat.format(new Date(row.data_retention_until + "T00:00:00Z")),
-                    state: <Badge>{copy[state]}</Badge>,
-                  },
-                };
-              })}
-            />
-          )}
-        </CardBody>
-      </Card>
-      <div className="grid gap-4 xl:grid-cols-2">
+                  ),
+                  deadline:
+                    state === "missing"
+                      ? copy.missing
+                      : dateFormat.format(new Date(row.data_retention_until + "T00:00:00Z")),
+                  state: (
+                    <Badge tone={state === "due" ? "red" : state === "soon" ? "amber" : "slate"}>{copy[state]}</Badge>
+                  ),
+                },
+              };
+            })}
+          />
+        )}
+      </section>
+      <div className="grid gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader title={copy.exports} description={copy.exportsNote} />
           <CardBody className="flex flex-wrap items-center gap-2">

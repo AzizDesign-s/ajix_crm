@@ -26,7 +26,7 @@ export default async function ReleaseManagement({ params }: { params: Promise<{ 
   const parsed = releaseState.safeParse(result.data);
   const policy = !result.error && parsed.success ? parsed.data : null;
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
         title={c.title}
         description={c.intro}
@@ -41,14 +41,14 @@ export default async function ReleaseManagement({ params }: { params: Promise<{ 
           <ErrorState title={c.load} />
         </Card>
       ) : (
-        <>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader
               title={c.notice}
               actions={<Badge tone={policy.mode === "off" ? "slate" : "blue"}>{c.modes[policy.mode]}</Badge>}
             />
             <CardBody className="space-y-4">
-              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              <dl className="grid gap-4 rounded-lg bg-surface-muted p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-muted">{c.active}</dt>
                   <dd>
@@ -106,8 +106,8 @@ export default async function ReleaseManagement({ params }: { params: Promise<{ 
               <EmptyState title={c.empty} />
             )}
           </Card>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }

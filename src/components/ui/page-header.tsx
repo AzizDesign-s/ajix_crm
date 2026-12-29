@@ -161,7 +161,7 @@ export function LinkTabs({
         >
           {tab.label}
           {tab.count !== undefined ? (
-            <span className="rounded bg-surface-muted px-1.5 text-xs text-muted">{tab.count}</span>
+            <span className="rounded-full bg-surface-muted px-2 text-xs font-medium text-muted">{tab.count}</span>
           ) : null}
         </Link>
       ))}

@@ -7,6 +7,7 @@ export function OverviewFact({
   label,
   value,
   used,
+  color,
   children,
 }: {
   icon: ReactNode;
@@ -14,15 +15,19 @@ export function OverviewFact({
   value: ReactNode;
   /** Share of the limit already used, from 0 to 1. The value itself must state both numbers. */
   used?: number;
+  /** The chart colour the card wears, as on StatCard. */
+  color: 1 | 2 | 3 | 4 | 5;
   children?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 px-4 py-3.5 sm:px-5">
-      <dt className="flex items-center gap-2 text-13 text-muted [&_svg]:size-4 [&_svg]:shrink-0">
-        <span aria-hidden>{icon}</span>
+    <div data-kpi={color} className="stat-card min-w-0 rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <dt className="flex items-center gap-2 text-13 text-muted [&_svg]:size-4">
+        <span aria-hidden className="kpi-chip grid size-7 shrink-0 place-items-center rounded-lg text-subtle">
+          {icon}
+        </span>
         {label}
       </dt>
-      <dd className="mt-1 text-lg font-semibold break-words tabular-nums">{value}</dd>
+      <dd className="mt-2 text-xl font-semibold break-words tabular-nums">{value}</dd>
       {used !== undefined ? (
         <dd aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-sunken">
           <span

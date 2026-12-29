@@ -144,6 +144,7 @@ export default async function AnnouncementsPage({
         key={editing ?? "new"}
         platformLayout={{
           title: editorTitle,
+          buddy: !editing,
           description: c.help,
           actions: back,
           aside: summary,
@@ -243,8 +244,13 @@ export default async function AnnouncementsPage({
         locale={locale}
         items={[
           { label: locale === "ar" ? "إجمالي الإعلانات" : "Total announcements", value: showCount(allCount) },
-          { label: locale === "ar" ? "المسودات" : "Drafts", value: showCount(draftCount) },
-          { label: c.live, value: showCount(liveCount) },
+          {
+            label: locale === "ar" ? "المسودات" : "Drafts",
+            color: 1,
+            href: path + "?state=draft",
+            value: showCount(draftCount),
+          },
+          { label: c.live, color: 3, href: path + "?state=live", value: showCount(liveCount) },
         ]}
       />
       <div className="grid min-w-0 gap-4">

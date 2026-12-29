@@ -218,8 +218,16 @@ export default async function SubscriptionsPage({
             value: totalSubs.error ? null : totalSubs.count,
             trend,
           },
-          { label: t("subStatus.active"), value: activeSubs.error ? null : activeSubs.count },
-          { label: t("subStatus.trialing"), value: trialSubs.error ? null : trialSubs.count },
+          {
+            label: t("subStatus.active"),
+            href: path + "?status=active",
+            value: activeSubs.error ? null : activeSubs.count,
+          },
+          {
+            label: t("subStatus.trialing"),
+            href: path + "?status=trialing",
+            value: trialSubs.error ? null : trialSubs.count,
+          },
         ]}
       />
       <Card className={rows.length ? "border-0 bg-transparent shadow-none" : undefined}>

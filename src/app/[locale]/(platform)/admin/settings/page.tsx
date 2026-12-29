@@ -84,7 +84,7 @@ export default async function PlatformSettingsPage({
               ]
         }
       />
-      <div className="relative z-10 mb-2 min-w-0">
+      <div className="relative z-10 mb-5 min-w-0">
         <SettingsWorkspaceSearch locale={locale} links={links} />
       </div>
       <section className="min-w-0" aria-label={tab?.label ?? c.title}>

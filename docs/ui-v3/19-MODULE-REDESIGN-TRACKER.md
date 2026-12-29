@@ -4,10 +4,10 @@ The full page list is [19-MODULE-REDESIGN-TRACKER.csv](19-MODULE-REDESIGN-TRACKE
 
 | Status | Pages |
 | --- | --- |
-| Functional Review Passed (10 reference screens, then page rollout) | 83 |
+| Functional Review Passed (10 reference screens, then page rollout) | 115 |
 | Implemented (gallery) | 1 |
-| Redesign Pending | 50 |
+| Redesign Pending | 18 |
 
 No page is "Completed and Verified": review by people with a keyboard and a screen reader has not been done.
 
-The 50 pending pages already show the new shell, colours, type, buttons, fields and tables, because those parts are shared. Their own layout has not been redesigned or reviewed.
+The 18 pending pages already show the new shell, colours, type, buttons, fields and tables, because those parts are shared. Their own layout has not been redesigned or reviewed.

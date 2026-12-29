@@ -4310,7 +4310,7 @@
     "organization": "Organization",
     "invoiceTitle": "Tax invoice",
     "manualBilling": "Manual invoicing — no payment gateway is connected.",
-    "rolesReadOnly": "Platform roles are defined in database migrations. Assign them to staff on the Platform Users page.",
+    "rolesReadOnly": "These roles are built in and can only be viewed here. Assign them to staff on the Platform Users page.",
     "settingsNote": "Settings are stored as JSON and changes are audited. Currently only \"identity\" is used by the application (issuer details on invoice PDFs); the other groups are stored for future use and do not change behaviour yet.",
     "auditAppendOnly": "Append-only: audit entries cannot be edited or deleted.",
     "integrationEnvNote": "Read from server environment variables; secret values are never displayed."
@@ -7151,7 +7151,9 @@
     "stayOrLeaveHelp": "Subscriptions renewed compared with subscriptions cancelled, by month.",
     "more": "Look deeper",
     "customers": "Customers to watch",
-    "moneyDetails": "Payments and packages"
+    "moneyDetails": "Payments and packages",
+    "stayOrLeaveNone": "No renewals or cancellations yet",
+    "stayOrLeaveNoneBody": "The first subscription that renews or is cancelled in this period will appear here."
   },
   "displayOptions": {
     "title": "Dashboard and sidebar",
@@ -7227,5 +7229,13 @@
       "minimal": "White space, large amount",
       "classic": "The earlier layout"
     }
+  },
+  "platformPages": {
+    "licences": "Licences",
+    "requests": "Requests",
+    "licencesIntro": "Lite and Billing licences for this subscription. They stay switched off until their terms are approved and published.",
+    "requestsIntro": "What this customer has asked to change. Answering a request does not change their plan or billing.",
+    "openOrganization": "Open organization",
+    "storageLimit": "Storage limit"
   }
 }

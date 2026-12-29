@@ -27,7 +27,9 @@ export async function RestrictedCapacityInquiryPanel({
           description={t.results.forbidden}
           actions={
             <TwoFactorLink
-              next={subscription ? "/admin/subscriptions/" + subscription : "/app/settings/subscription"}
+              next={
+                subscription ? "/admin/subscriptions/" + subscription + "?view=requests" : "/app/settings/subscription"
+              }
             />
           }
         />

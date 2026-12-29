@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { buttonClass } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Badge } from "@/components/ui/badge";
+import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { automationDraftRows } from "./automation-draft-model";
@@ -29,23 +33,28 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
           "متوقف افتراضياً. عند التفعيل، يمكن لعامل الصيانة تسجيل عدد مطابقات واحد لكل قاعدة في اليوم بتوقيت UTC. لا تُرسل رسائل أو إشعارات ولا تتغير الاشتراكات.",
         )}
       />
-      <CardBody className="space-y-3">
+      <CardBody className="space-y-4">
         {result === "failed" ? (
-          <p role="alert">
+          <Alert tone="danger">
             {t("Could not save. Record a preview before enabling a rule.", "تعذر الحفظ. سجّل معاينة قبل تفعيل القاعدة.")}
-          </p>
+          </Alert>
         ) : result === "saved" ? (
-          <p role="status">{t("Schedule setting saved.", "تم حفظ إعداد الجدولة.")}</p>
+          <div role="status">
+            <Alert tone="success">{t("Schedule setting saved.", "تم حفظ إعداد الجدولة.")}</Alert>
+          </div>
         ) : null}
         {schedule.success ? (
           <>
-            <p>
+            <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+              <Badge tone={schedule.data.draft_id ? "green" : "slate"}>
+                {schedule.data.draft_id ? t("On", "مفعّل") : t("Off", "متوقف")}
+              </Badge>
               {schedule.data.draft_id
                 ? t("Enabled for the maintenance worker:", "مفعّل لعامل الصيانة:") + " " + schedule.data.name
-                : t("Paused", "متوقف")}
+                : t("No rule is running.", "لا توجد قاعدة قيد التشغيل.")}
             </p>
             {schedule.data.draft_id ? (
-              <p>
+              <p className="text-sm text-muted">
                 {schedule.data.last_run
                   ? t("Last recorded match count:", "آخر عدد مطابقات مسجّل:") +
                     " " +
@@ -69,19 +78,20 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
             ) : null}
             {drafts.success && drafts.data.length ? (
               <form className="flex flex-wrap items-end gap-3" action={changeAutomationSchedule.bind(null, locale)}>
-                <label className="grid gap-1 text-sm">
-                  {t("Previewed rule to enable", "القاعدة المعاينة المراد تفعيلها")}
-                  <select required defaultValue="" name="rule" className="rounded border border-field bg-surface p-2">
-                    <option value="" disabled>
-                      {t("Choose a rule", "اختر قاعدة")}
-                    </option>
-                    {drafts.data.map((d) => (
-                      <option value={d.id} key={d.id}>
-                        {d.name} ({d.deadline_days})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <FormField
+                  label={t("Previewed rule to enable", "القاعدة المعاينة المراد تفعيلها")}
+                  className="min-w-0 flex-1 basis-56"
+                  required
+                >
+                  <Select
+                    defaultValue=""
+                    name="rule"
+                    options={[
+                      { value: "", label: t("Choose a rule", "اختر قاعدة"), disabled: true },
+                      ...drafts.data.map((d) => ({ value: d.id, label: d.name + " (" + d.deadline_days + ")" })),
+                    ]}
+                  />
+                </FormField>
                 <button className={buttonClass("outline")} type="submit">
                   {t("Enable or replace rule", "تفعيل القاعدة أو استبدالها")}
                 </button>

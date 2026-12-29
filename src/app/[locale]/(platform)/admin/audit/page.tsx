@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
+import { auditActionLabel } from "@/features/platform/audit-action-label";
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { auditActorTypes, auditQuery, auditResultSchema, auditScopes } from "@/features/platform/audit-view-model";
 import { Link } from "@/i18n/navigation";
@@ -204,19 +205,24 @@ export default async function AuditPage({
                     ),
                     actor: c[event.actor_type],
                     action: (
-                      <>
-                        <code className="text-xs break-all" dir="ltr">
-                          {event.action}
-                        </code>
-                        {event.entity_type ? <p className="mt-1 text-xs text-muted">{event.entity_type}</p> : null}
-                      </>
+                      <div className="space-y-0.5">
+                        {auditActionLabel(event.action, locale) ? (
+                          <p className="font-medium">{auditActionLabel(event.action, locale)}</p>
+                        ) : null}
+                        <bdi className="block font-mono text-xs break-all text-muted">{event.action}</bdi>
+                      </div>
                     ),
                     organization: event.organization_name ?? (event.has_organization ? c.hiddenOrg : c.none),
                     details: (
-                      <OperationsInspectionSheet label={c.details} title={event.action}>
+                      <OperationsInspectionSheet
+                        label={c.details}
+                        title={auditActionLabel(event.action, locale) ?? event.action}
+                      >
                         <dl className="space-y-4 text-sm">
                           {(
                             [
+                              [c.action, event.action],
+                              [c.entity, event.entity_type],
                               [c.eventId, event.id],
                               [c.scope, platformLabel(event.scope)],
                               [c.actor, c[event.actor_type]],

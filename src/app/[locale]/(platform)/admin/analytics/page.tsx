@@ -5,7 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { BarChartView } from "@/components/charts";
 import { Card, CardHeader, ChartCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { fieldClass } from "@/components/ui/field-class";
+import { EmptyState } from "@/components/ui/feedback";
+import { FormField } from "@/components/ui/form-field";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { DropdownMenu, Tabs } from "@/components/ui/overlay";
 import {
   analyticsCurrencyCopy,
@@ -71,7 +74,8 @@ export default async function AnalyticsPage({
   const page = "/admin/analytics?" + analyticsReportQuery(pMonths, requestedCurrency);
   const currencyCopy = analyticsCurrencyCopy(locale);
   const supabase = await createClient();
-  const [analytics, moneyResult] = await Promise.all([
+  const [moduleNames, analytics, moneyResult] = await Promise.all([
+    supabase.from("modules").select("key,name_ar"),
     supabase.rpc("platform_analytics", { p_months: pMonths }),
     supabase.rpc("platform_analytics_currency", { p_months: pMonths, p_currency: requestedCurrency }),
   ]);
@@ -101,9 +105,10 @@ export default async function AnalyticsPage({
     "Low activity": c.riskActivity,
   };
   const monthly = scopedMonthly.map((m) => ({ ...m, month: month(m.month) }));
-  const adoption = [...a.module_adoption].sort(
-    (a, b) => b.active_organizations - a.active_organizations || a.name.localeCompare(b.name, locale),
-  );
+  const arabicNames = new Map(locale === "ar" ? moduleNames.data?.map((m) => [m.key, m.name_ar]) : []);
+  const adoption = a.module_adoption
+    .map((m) => ({ ...m, name: arabicNames.get(m.key) || m.name }))
+    .sort((a, b) => b.active_organizations - a.active_organizations || a.name.localeCompare(b.name, locale));
   const adoptionMax = adoption[0]?.active_organizations ?? 0;
   const ar = locale === "ar";
   const periodLabel = (n: number) => {
@@ -156,39 +161,40 @@ export default async function AnalyticsPage({
         }
       />
       <Card className="min-w-0 p-4 sm:p-5">
-        <form
-          method="get"
-          className="flex min-w-0 flex-wrap items-end gap-3 sm:gap-4"
-          aria-describedby="analytics-period-note"
-        >
-          <label className="min-w-0 flex-1 sm:max-w-56">
-            <span className="mb-1.5 block text-sm font-medium">{ar ? "فترة التقرير" : "Reporting period"}</span>
-            <select name="months" defaultValue={pMonths} className={fieldClass + " h-10 pe-8"}>
+        <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            <p className="mb-1.5 text-sm font-medium" aria-hidden>
+              {ar ? "فترة التقرير" : "Reporting period"}
+            </p>
+            <SegmentedGroup label={ar ? "فترة التقرير" : "Reporting period"}>
               {REPORT_MONTHS.map((n) => (
-                <option key={n} value={n}>
+                <SegmentLink
+                  key={n}
+                  href={"/admin/analytics?months=" + n + "&currency=" + currency}
+                  active={n === pMonths}
+                  scroll={false}
+                >
                   {periodLabel(n)}
-                </option>
+                </SegmentLink>
               ))}
-            </select>
-          </label>
+            </SegmentedGroup>
+          </div>
           {currencies.length > 1 ? (
-            <label className="min-w-0 sm:min-w-28">
-              <span className="mb-1.5 block text-sm font-medium">{currencyCopy.label}</span>
-              <select name="currency" defaultValue={currency} className={fieldClass + " h-10 pe-8"}>
-                {currencies.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <input type="hidden" name="currency" value={currency} />
-          )}
-          <Button type="submit" size="lg">
-            {ar ? "تطبيق" : "Apply"}
-          </Button>
-        </form>
+            <form method="get" className="flex min-w-0 items-end gap-2" aria-describedby="analytics-period-note">
+              <input type="hidden" name="months" value={pMonths} />
+              <FormField label={currencyCopy.label} className="min-w-28">
+                <Select
+                  name="currency"
+                  defaultValue={currency}
+                  options={currencies.map((code) => ({ value: code, label: code }))}
+                />
+              </FormField>
+              <Button type="submit" variant="outline" size="lg">
+                {ar ? "تطبيق" : "Apply"}
+              </Button>
+            </form>
+          ) : null}
+        </div>
         <p id="analytics-period-note" className="mt-3 text-sm leading-relaxed text-muted">
           {ar
             ? "يشمل الإجمالي والرسوم الشهر الحالي حتى اليوم. المقارنة أدناه تعرض شهرين مكتملين فقط."
@@ -282,23 +288,29 @@ export default async function AnalyticsPage({
           />
         </ChartCard>
         <ChartCard title={tx("stayOrLeave")} description={tx("stayOrLeaveHelp")}>
-          <BarChartView
-            data={monthly}
-            xKey="month"
-            wholeNumbers
-            color={2}
-            bars={[
-              { key: "renewals", label: t("renew") },
-              { key: "churn_events", label: t("cancelSubscription") },
-            ]}
-          />
-          <ReportData
-            label={c.chartData}
-            locale={locale}
-            columns={[tc("date"), t("renew"), t("cancelSubscription")]}
-            rows={monthly.map((m) => [m.month, m.renewals, m.churn_events])}
-            empty={tc("noData")}
-          />
+          {monthly.some((m) => m.renewals > 0 || m.churn_events > 0) ? (
+            <>
+              <BarChartView
+                data={monthly}
+                xKey="month"
+                wholeNumbers
+                color={2}
+                bars={[
+                  { key: "renewals", label: t("renew") },
+                  { key: "churn_events", label: t("cancelSubscription") },
+                ]}
+              />
+              <ReportData
+                label={c.chartData}
+                locale={locale}
+                columns={[tc("date"), t("renew"), t("cancelSubscription")]}
+                rows={monthly.map((m) => [m.month, m.renewals, m.churn_events])}
+                empty={tc("noData")}
+              />
+            </>
+          ) : (
+            <EmptyState title={tx("stayOrLeaveNone")} body={tx("stayOrLeaveNoneBody")} />
+          )}
         </ChartCard>
       </div>
       <section aria-label={tx("more")}>

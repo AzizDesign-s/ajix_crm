@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { WorkspaceUsageHistory } from "@/features/platform/workspace-usage-history";
 import { usageWorkspaceId } from "@/features/platform/workspace-usage-history-model";
 import { Database, UsersRound } from "lucide-react";
@@ -59,19 +60,30 @@ function QuotaValue({
   return (
     <div className="min-w-28 space-y-1 tabular-nums">
       <div>
-        {format(used)}
-        {max === null ? null : <span className="text-muted"> / {format(max)}</span>}
+        <bdi dir="ltr">
+          {format(used)}
+          {max === null ? null : <span className="text-muted"> / {format(max)}</span>}
+        </bdi>
       </div>
       {progress && max !== null ? (
         <div className="flex items-center gap-2 text-xs text-muted">
-          <meter
-            className="h-2 w-14"
-            min={0}
-            max={max}
-            value={progress.meterValue}
+          <div
+            role="meter"
             aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={max}
+            aria-valuenow={used}
             aria-valuetext={percent.format(progress.ratio)}
-          />
+            className="h-2 w-20 overflow-hidden rounded-full bg-surface-sunken"
+          >
+            <div
+              className={cn(
+                "h-full rounded-full",
+                progress.ratio >= 1 ? "bg-danger" : progress.ratio >= 0.8 ? "bg-warning" : "bg-action",
+              )}
+              style={{ width: Math.min(100, progress.ratio * 100) + "%" }}
+            />
+          </div>
           <span aria-hidden="true">{percent.format(progress.ratio)}</span>
         </div>
       ) : (
@@ -205,12 +217,15 @@ export default async function UsagePage({
             cells: {
               workspace: (
                 <>
-                  <Link href={"/admin/organizations/" + row.id} className="font-semibold hover:underline">
+                  <Link
+                    href={"/admin/organizations/" + row.id}
+                    className="flex min-h-6 items-center font-semibold hover:underline"
+                  >
                     {row.name}
                   </Link>
                   <Link
                     href={path + buildQueryString(sp, { workspace: row.id }) + "#workspace-history"}
-                    className="block text-xs text-primary hover:underline"
+                    className="flex min-h-6 items-center text-xs text-primary hover:underline"
                   >
                     {locale === "ar" ? "سجل مساحة العمل" : "Workspace history"}
                   </Link>
@@ -273,8 +288,8 @@ export default async function UsagePage({
         />
       )}
       {historyWorkspace.success ? <WorkspaceUsageHistory orgId={historyWorkspace.data} locale={locale} /> : null}
-      <section className="mt-6 grid min-w-0 gap-3" aria-label={c.historyTitle}>
-        <SectionHeader title={c.historyTitle} description={c.historyScope} className="mb-0" />
+      <section className="mt-8 grid min-w-0" aria-label={c.historyTitle}>
+        <SectionHeader title={c.historyTitle} description={c.historyScope} />
         {historyResult.error || !history.success ? (
           <ErrorState title={c.historyFailure} />
         ) : history.data.length === 0 ? (

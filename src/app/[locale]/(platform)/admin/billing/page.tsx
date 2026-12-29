@@ -185,8 +185,18 @@ export default async function BillingPage({
             label: locale === "ar" ? "إجمالي الفواتير" : "Total invoices",
             value: totalInvoices.error ? null : totalInvoices.count,
           },
-          { label: t("invoiceStatus.draft"), value: draftInvoices.error ? null : draftInvoices.count },
-          { label: t("invoiceStatus.paid"), value: paidInvoices.error ? null : paidInvoices.count },
+          {
+            label: t("invoiceStatus.draft"),
+            color: 1,
+            href: path + "?status=draft",
+            value: draftInvoices.error ? null : draftInvoices.count,
+          },
+          {
+            label: t("invoiceStatus.paid"),
+            color: 3,
+            href: path + "?status=paid",
+            value: paidInvoices.error ? null : paidInvoices.count,
+          },
         ]}
       />
       <Card className={!error ? "border-0 bg-transparent shadow-none" : undefined}>

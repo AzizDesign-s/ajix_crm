@@ -33,7 +33,9 @@ export async function PackageChangePanel({
           )}
           actions={
             <TwoFactorLink
-              next={subscription ? "/admin/subscriptions/" + subscription : "/app/settings/subscription"}
+              next={
+                subscription ? "/admin/subscriptions/" + subscription + "?view=requests" : "/app/settings/subscription"
+              }
             />
           }
         />

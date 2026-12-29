@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
+import { FormField } from "@/components/ui/form-field";
+import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
 import { updateDashboardPreviewRelease } from "./dashboard-preview-release-actions";
@@ -33,33 +35,26 @@ export function DashboardPreviewReleaseForm({
     <div className="space-y-4">
       <form action={submit} className="space-y-3">
         <input type="hidden" name="revision" value={policy.revision} />
-        <fieldset disabled={pending} className="space-y-3">
-          <label className="block text-sm">
-            {c.mode}
+        <fieldset disabled={pending} className="space-y-4">
+          <FormField label={c.mode}>
             <Select
               name="mode"
               value={mode}
               onChange={(e) => setMode(releaseMode.parse(e.target.value))}
               options={releaseModes.map((value) => ({ value, label: c.modes[value] }))}
             />
-          </label>
+          </FormField>
           {mode === "allowlist" ? (
-            <label className="block space-y-1 text-sm">
-              <span>{c.targets}</span>
-              <textarea
+            <FormField label={c.targets} hint={c.targetsHelp} required>
+              <Textarea
                 name="targets"
                 dir="ltr"
                 maxLength={2500}
-                required
                 defaultValue={policy.targets.join("\n")}
                 rows={3}
-                className="block w-full rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm"
-                aria-describedby="release-targets-help"
+                className="font-mono"
               />
-              <span id="release-targets-help" className="block text-xs text-muted">
-                {c.targetsHelp}
-              </span>
-            </label>
+            </FormField>
           ) : null}
           {mode === "all" ? (
             <label className="flex items-start gap-2 text-sm">

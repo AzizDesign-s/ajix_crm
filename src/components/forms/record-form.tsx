@@ -160,7 +160,15 @@ export function RecordForm({
   draftKey?: string;
   readOnly?: boolean;
   footer?: ReactNode;
-  platformLayout?: { title: string; description?: string; actions?: ReactNode; aside?: ReactNode; icon?: ReactNode };
+  platformLayout?: {
+    title: string;
+    description?: string;
+    actions?: ReactNode;
+    aside?: ReactNode;
+    icon?: ReactNode;
+    /** Shows the AJIX panel beside the form. Only for adding something new. */
+    buddy?: boolean;
+  };
 }) {
   const t = useTranslations("common");
   const router = useRouter();

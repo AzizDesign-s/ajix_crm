@@ -481,3 +481,7 @@ Layout only: 61 of 134 pages reviewed, 72 pending. No feature was removed and no
 ### Interface redesign, page rollout group 6 (29 December, branch `ui-update`)
 
 Layout only: 83 of 134 pages reviewed, 50 pending (platform administration, public and sign-in pages). No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.
+
+### Interface redesign, page rollout group 7 (29 December, branch `ui-update`)
+
+Mostly layout: 115 of 134 pages reviewed, 18 pending (public and sign-in pages). One small addition: the subscription page counts requests waiting for an answer. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.

@@ -147,11 +147,13 @@ export default async function IntegrationsPage({
           items={[
             {
               label: locale === "ar" ? "الخدمات المهيأة" : "Configured services",
+              color: 3,
               value: configured,
               caption: locale === "ar" ? "الإعداد لا يؤكد الاتصال" : "Configuration does not verify connectivity",
             },
             {
               label: locale === "ar" ? "الخدمات غير المهيأة" : "Not configured",
+              color: 1,
               value: settings.length - configured,
             },
             ...(tab !== "health" && !error

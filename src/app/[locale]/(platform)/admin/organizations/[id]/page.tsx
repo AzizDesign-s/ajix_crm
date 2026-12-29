@@ -193,47 +193,46 @@ export default async function OrganizationDetail({
             {t("purgeHint")} {formatDate(org.data_retention_until, locale)}
           </Alert>
         ) : null}
-        <Card className="overflow-hidden">
-          <dl className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
-            {canReadSubscriptions ? (
-              <OverviewFact
-                icon={<CreditCard />}
-                label={viewLabels.subscription}
-                value={subsError ? orgCopy.unavailable : (packageName ?? orgCopy.noSubscription)}
-              >
-                {currentSub && !subsError ? (
-                  <StatusBadge
-                    status={currentSub.status}
-                    label={t(("subStatus." + currentSub.status) as "subStatus.active")}
-                  />
-                ) : null}
-                <Link href={base + "?tab=subscription"} className="text-13 font-medium text-primary hover:underline">
-                  {viewLabels.viewPlan}
-                </Link>
-              </OverviewFact>
-            ) : null}
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {canReadSubscriptions ? (
             <OverviewFact
-              icon={<UsersRound />}
-              label={t("activeUsers")}
-              value={seats}
-              used={
-                activeMembers !== null && currentSub?.user_limit ? activeMembers / currentSub.user_limit : undefined
-              }
+              color={1}
+              icon={<CreditCard />}
+              label={viewLabels.subscription}
+              value={subsError ? orgCopy.unavailable : (packageName ?? orgCopy.noSubscription)}
             >
-              {members.error ? <span className="text-13 text-muted">{orgCopy.seatsError}</span> : null}
+              {currentSub && !subsError ? (
+                <StatusBadge
+                  status={currentSub.status}
+                  label={t(("subStatus." + currentSub.status) as "subStatus.active")}
+                />
+              ) : null}
+              <Link href={base + "?tab=subscription"} className="text-13 font-medium text-primary hover:underline">
+                {viewLabels.viewPlan}
+              </Link>
             </OverviewFact>
-            <OverviewFact
-              icon={<Database />}
-              label={t("storage")}
-              value={storage}
-              used={
-                currentSub?.storage_limit_mb
-                  ? org.storage_used_bytes / (currentSub.storage_limit_mb * 1048576)
-                  : undefined
-              }
-            />
-          </dl>
-        </Card>
+          ) : null}
+          <OverviewFact
+            color={2}
+            icon={<UsersRound />}
+            label={t("activeUsers")}
+            value={activeMembers === null ? seats : <bdi dir="ltr">{seats}</bdi>}
+            used={activeMembers !== null && currentSub?.user_limit ? activeMembers / currentSub.user_limit : undefined}
+          >
+            {members.error ? <span className="text-13 text-muted">{orgCopy.seatsError}</span> : null}
+          </OverviewFact>
+          <OverviewFact
+            color={4}
+            icon={<Database />}
+            label={t("storage")}
+            value={<bdi dir="ltr">{storage}</bdi>}
+            used={
+              currentSub?.storage_limit_mb
+                ? org.storage_used_bytes / (currentSub.storage_limit_mb * 1048576)
+                : undefined
+            }
+          />
+        </dl>
         <div className="grid min-w-0 items-start gap-5 sm:gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader

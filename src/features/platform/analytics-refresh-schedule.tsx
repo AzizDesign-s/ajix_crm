@@ -2,6 +2,9 @@ import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
+import { Figures } from "@/components/ui/figures";
+import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { analyticsDateRangeResult } from "@/features/platform/analytics-date-range";
 import { changeAnalyticsRefresh } from "@/features/platform/analytics-refresh-action";
@@ -64,7 +67,9 @@ export async function AnalyticsRefreshSchedule({
                 )}
               </Alert>
             ) : outcome === "saved" ? (
-              <p role="status">{label("Schedule updated.", "تم تحديث الجدول.")}</p>
+              <div role="status">
+                <Alert tone="success">{label("Schedule updated.", "تم تحديث الجدول.")}</Alert>
+              </div>
             ) : null}
             {current?.next_at ? (
               <p className="text-sm">
@@ -81,27 +86,19 @@ export async function AnalyticsRefreshSchedule({
               <p className="text-sm">{label("No schedule is active.", "لا يوجد جدول نشط.")}</p>
             )}
             <form action={formAction} className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-sm">
-                {label("Frequency", "التكرار")}
-                <select
+              <FormField label={label("Frequency", "التكرار")} className="min-w-0 basis-52">
+                <Select
                   name="frequency"
                   defaultValue={current?.frequency ?? "daily"}
-                  className="h-10 rounded-md border border-field bg-surface px-3"
-                >
-                  <option value="daily">{label("Daily", "يوميًا")}</option>
-                  <option value="weekly">{label("Weekly on Monday", "أسبوعيًا يوم الاثنين")}</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm">
-                {label("Currency", "العملة")}
-                <Input
-                  name="currency"
-                  defaultValue={current?.currency ?? "AED"}
-                  maxLength={3}
-                  pattern="[A-Z]{3}"
-                  required
+                  options={[
+                    { value: "daily", label: label("Daily", "يوميًا") },
+                    { value: "weekly", label: label("Weekly on Monday", "أسبوعيًا يوم الاثنين") },
+                  ]}
                 />
-              </label>
+              </FormField>
+              <FormField label={label("Currency", "العملة")} className="basis-28" required>
+                <Input name="currency" defaultValue={current?.currency ?? "AED"} maxLength={3} pattern="[A-Z]{3}" />
+              </FormField>
               <button name="mode" value="enable" type="submit" className={buttonClass("primary")}>
                 {label("Enable or renew schedule", "تفعيل الجدول أو تجديده")}
               </button>
@@ -120,24 +117,32 @@ export async function AnalyticsRefreshSchedule({
                   {(["current", "prior"] as const).map((period) => {
                     const row = current.last_result![period];
                     return (
-                      <dl className="rounded-md border border-border p-3 text-sm" key={period}>
-                        <dt className="font-medium">
+                      <section className="space-y-2" key={period}>
+                        <h3 className="text-sm font-medium">
                           {period === "current"
                             ? label("Reporting window", "فترة التقرير")
                             : label("Previous window", "الفترة السابقة")}
-                        </dt>
-                        <dd>
-                          <bdi>
+                          <bdi className="block text-xs font-normal text-muted">
                             {row.from} / {row.through}
                           </bdi>
-                        </dd>
-                        <dt>{label("New organizations", "المؤسسات الجديدة")}</dt>
-                        <dd>{formatNumber(row.new_organizations, locale)}</dd>
-                        <dt>{label("Invoiced", "المبالغ المفوترة")}</dt>
-                        <dd>{formatCurrency(row.invoiced, current.currency, locale)}</dd>
-                        <dt>{label("Collected", "المبالغ المحصّلة")}</dt>
-                        <dd>{formatCurrency(row.collected, current.currency, locale)}</dd>
-                      </dl>
+                        </h3>
+                        <Figures
+                          items={[
+                            {
+                              label: label("New organizations", "المؤسسات الجديدة"),
+                              value: formatNumber(row.new_organizations, locale),
+                            },
+                            {
+                              label: label("Invoiced", "المبالغ المفوترة"),
+                              value: formatCurrency(row.invoiced, current.currency, locale),
+                            },
+                            {
+                              label: label("Collected", "المبالغ المحصّلة"),
+                              value: formatCurrency(row.collected, current.currency, locale),
+                            },
+                          ]}
+                        />
+                      </section>
                     );
                   })}
                 </div>

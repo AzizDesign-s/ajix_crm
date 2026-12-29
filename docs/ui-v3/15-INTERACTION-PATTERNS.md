@@ -96,3 +96,15 @@
 - **Edit lead, deal, contact and company** use the same half page with the falcon as the add pages.
 - **Falcon and save bars**: on phones the falcon sits above a two-row save bar, so it never covers a button.
 - **Hidden text in a table heading** needs `relative` on the cell. Without it the text escapes the scrolling table and widens the page.
+
+## Page rollout, group 7: platform administration (29 December)
+
+- **List figures** are separate gradient cards. Where a figure matches a filter, pressing it narrows the list. Phones show two per row.
+- **Subscription** has four sections: overview, licences, requests and history. The Requests tab shows how many requests wait for an answer.
+- **Packages**: one "…" menu per row. Archive, make available and delete ask first and name the package.
+- **Audit log**: the action in words with its code beneath. In Arabic a code without known words is shown as the code only.
+- **Roles**: one row per area with View and Manage labels.
+- **Analytics**: the reporting period is one press. Module names follow the language.
+- **Payment comparison, refresh schedule, automation, releases**: form on one side, explanation or status on the other.
+- **New package and new announcement** use the half page with the falcon.
+- **Figures such as "1 / 5" and "2.0 GB"** sit in `<bdi dir="ltr">` so they do not turn around in Arabic.

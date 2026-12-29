@@ -2,9 +2,20 @@
 import { useActionState } from "react";
 import { CURRENCIES } from "@/config/site";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { ReconciliationState } from "@/features/platform/payment-reconciliation";
 import { compareStatementEntry } from "./actions";
 import { OptimusField } from "@/components/platform/optimus-field";
+
+const tones: Partial<Record<ReconciliationState["status"], "success" | "warning" | "info">> = {
+  confirmed: "success",
+  exact: "success",
+  already_confirmed: "info",
+  none: "warning",
+  ambiguous: "warning",
+};
 
 export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boolean }) {
   const tr = (en: string, arabic: string) => (ar ? arabic : en);
@@ -42,7 +53,6 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
       "عدة دفعات مسجلة متطابقة. راجع السجلات الأصلية قبل الاستنتاج.",
     ),
   };
-  const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm";
   return (
     <form action={action} className="space-y-5 p-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -51,21 +61,22 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
           help={tr("Use the exact number from the invoice.", "استخدم الرقم المطابق للفاتورة.")}
           required
         >
-          <input className={field} name="invoice" maxLength={120} required />
+          <Input name="invoice" maxLength={120} required />
         </OptimusField>
         <OptimusField
           label={tr("Currency", "العملة")}
           help={tr("Choose the currency of the statement entry.", "اختر عملة القيد في كشف الحساب.")}
           required
         >
-          <select className={field} name="currency" defaultValue="" required>
-            <option value="" disabled>
-              {tr("Select currency", "اختر العملة")}
-            </option>
-            {CURRENCIES.map((currency) => (
-              <option key={currency}>{currency}</option>
-            ))}
-          </select>
+          <Select
+            name="currency"
+            defaultValue=""
+            required
+            options={[
+              { value: "", label: tr("Select currency", "اختر العملة"), disabled: true },
+              ...CURRENCIES.map((currency) => ({ value: currency, label: currency })),
+            ]}
+          />
         </OptimusField>
         <OptimusField
           label={tr("Amount", "المبلغ")}
@@ -75,7 +86,7 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
           )}
           required
         >
-          <input className={field} dir="ltr" name="amount" inputMode="decimal" maxLength={16} required />
+          <Input dir="ltr" name="amount" inputMode="decimal" maxLength={16} required />
         </OptimusField>
         <OptimusField
           label={tr("Payment date", "تاريخ الدفع")}
@@ -85,7 +96,7 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
           )}
           required
         >
-          <input className={field} name="date" type="date" required />
+          <Input name="date" type="date" required />
         </OptimusField>
       </div>
       <Button type="submit" disabled={pending}>
@@ -108,7 +119,7 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
                 "استخدم الاسم الداخلي نفسه للحساب المصرفي نفسه، ولا تدخل رقم الحساب.",
               )}
             >
-              <input name="source" dir="ltr" maxLength={64} className={field} />
+              <Input name="source" dir="ltr" maxLength={64} />
             </OptimusField>
             <OptimusField
               label={tr("Immutable statement line ID", "المعرّف الثابت لسطر كشف الحساب")}
@@ -117,10 +128,10 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
                 "استخدم معرّف المعاملة أو معرّف الكشف الأصلي مع رقم السطر. أعد استخدام المعرّف نفسه عند المحاولة مجدداً.",
               )}
             >
-              <input name="line" dir="ltr" maxLength={96} className={field} />
+              <Input name="line" dir="ltr" maxLength={96} />
             </OptimusField>
           </div>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="reviewed" />
             {tr("I checked this line against the original statement.", "راجعت هذا السطر في كشف الحساب الأصلي.")}
           </label>
@@ -129,9 +140,13 @@ export function ReconcileForm({ ar, canConfirm }: { ar: boolean; canConfirm: boo
           </Button>
         </fieldset>
       ) : null}
-      <p role="status" className="text-sm">
-        {pending ? tr("Comparing…", "جارٍ المقارنة…") : messages[state.status]}
-      </p>
+      <div role="status" className="empty:hidden">
+        {pending ? (
+          <p className="text-sm text-muted">{tr("Comparing…", "جارٍ المقارنة…")}</p>
+        ) : state.status === "idle" ? null : (
+          <Alert tone={tones[state.status] ?? "danger"}>{messages[state.status]}</Alert>
+        )}
+      </div>
     </form>
   );
 }

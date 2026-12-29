@@ -121,8 +121,17 @@ export default async function ModulesPage({
           locale={locale}
           items={[
             { label: t("modules"), value: modules.length },
-            { label: c.required, value: modules.filter((m) => m.category === "system").length },
-            { label: c.available, value: modules.filter((m) => m.category !== "system" && m.is_available).length },
+            {
+              label: c.required,
+              href: "/admin/modules?status=required",
+              color: 4,
+              value: modules.filter((m) => m.category === "system").length,
+            },
+            {
+              label: c.available,
+              color: 3,
+              value: modules.filter((m) => m.category !== "system" && m.is_available).length,
+            },
           ]}
         />
       ) : null}

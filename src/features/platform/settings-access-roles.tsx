@@ -6,7 +6,7 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { createClient } from "@/lib/supabase/server";
-import { accessRoleText, settingsAccessCopy } from "./settings-access-copy";
+import { accessRoleText, permissionSummary, settingsAccessCopy } from "./settings-access-copy";
 
 /** Read-only inventory; staff role mutation remains under its existing permission gate. */
 export default async function SettingsAccessRoles({ locale }: { locale: string }) {
@@ -45,28 +45,42 @@ export default async function SettingsAccessRoles({ locale }: { locale: string }
           <EmptyState title={copy.noRoles} />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="gap-5 space-y-5 lg:columns-2">
           {(roles.data ?? []).map((role) => {
             const text = accessRoleText(role, locale);
             const permissions = (grants.data ?? []).filter((grant) => grant.role_id === role.id);
             return (
-              <Card key={role.id}>
+              <Card key={role.id} className="break-inside-avoid">
                 <CardHeader
                   title={text.name}
                   description={text.description}
                   actions={role.is_system ? <Badge>{copy.system}</Badge> : undefined}
                 />
-                <CardBody className="flex flex-wrap gap-1.5">
+                <CardBody>
                   {permissions.length ? (
-                    permissions.map((grant) => (
-                      <Badge
-                        key={grant.permission_key}
-                        tone={grant.permission_key === "platform.all" ? "violet" : "slate"}
-                        title={details.get(grant.permission_key) ?? undefined}
-                      >
-                        <bdi>{grant.permission_key}</bdi>
-                      </Badge>
-                    ))
+                    <dl className="divide-y divide-border text-sm">
+                      {permissionSummary(
+                        permissions.map((grant) => grant.permission_key),
+                        locale,
+                      ).map(({ area, items }) => (
+                        <div key={area} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+                          <dt className="font-medium">{area}</dt>
+                          <dd className="flex flex-wrap gap-1.5">
+                            {items.map((item) => (
+                              <Badge
+                                key={item.key}
+                                tone={
+                                  item.key.endsWith(".read") ? "slate" : item.key === "platform.all" ? "violet" : "blue"
+                                }
+                                title={details.get(item.key) ?? undefined}
+                              >
+                                {item.label}
+                              </Badge>
+                            ))}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   ) : (
                     <p className="text-sm text-muted">{copy.noPermissions}</p>
                   )}
