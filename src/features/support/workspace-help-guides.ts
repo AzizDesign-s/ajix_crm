@@ -21,6 +21,16 @@ const guides = [
   { id: "support", href: "/app/support", permission: null },
 ] as const;
 
+export type HelpGuideId = (typeof guides)[number]["id"];
+
+/** How the guides are laid out: what to open first, then daily selling, planning and administration. */
+export const helpGuideSections: { key: "begin" | "sell" | "plan" | "manage"; ids: HelpGuideId[] }[] = [
+  { key: "begin", ids: ["gettingStarted", "profile", "support"] },
+  { key: "sell", ids: ["leads", "contacts", "companies", "deals", "quotations", "products"] },
+  { key: "plan", ids: ["activities", "calendar", "marketing", "automation", "reports"] },
+  { key: "manage", ids: ["employees", "roles", "subscription"] },
+];
+
 export function workspaceHelpGuides(ctx: WorkspaceContext) {
   if (ctx.accessLevel === "none") return [];
   return guides.filter(

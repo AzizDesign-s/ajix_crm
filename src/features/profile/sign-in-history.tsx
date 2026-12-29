@@ -16,13 +16,13 @@ export async function SignInHistory({ locale, timezone = "UTC" }: { locale: stri
       <CardHeader title={t("historyTitle")} description={t("historyDescription")} />
       <CardBody>
         {rows.data.length ? (
-          <ul className="max-h-96 divide-y divide-border overflow-y-auto">
+          <ul className="max-h-96 divide-y divide-border overflow-y-auto" tabIndex={0} aria-label={t("historyTitle")}>
             {rows.data.map((row) => (
-              <li key={row.at + row.ip} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+              <li key={row.at + row.ip} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <span className="flex flex-wrap items-center gap-2">
                   <bdi>{row.device ?? t("unknownDevice")}</bdi>
                   {row.current ? <Badge tone="green">{t("current")}</Badge> : null}
-                  {row.new_device ? <Badge>{t("newDevice")}</Badge> : null}
+                  {row.new_device ? <Badge tone="amber">{t("newDevice")}</Badge> : null}
                 </span>
                 <span className="text-xs text-muted">
                   {formatDateTime(row.at, locale, timezone)}

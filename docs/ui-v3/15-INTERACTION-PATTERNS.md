@@ -85,3 +85,14 @@
 - **Totals** on campaigns and the marketing report appear only when every row is loaded.
 - **Billing**: invoices first, reminders and billing contact beside them. One invoice opens as its own view with figures, a paid bar, items and payments.
 - Long notes sit under a fold ("What automations can and cannot do", "How these numbers are counted").
+
+## Page rollout, group 6: branches, roles, security, profile, help and record forms (29 December)
+
+- **Branches**: one card per branch with its figures, manager, address and hours. Adding opens the half-page form (`?new=branch`); editing and placing an employee open a side panel.
+- **Roles**: cards instead of a table. Comparing two roles starts with one sentence that says how much differs, then each module on its own fold.
+- **Security**: "Your account" and "This workspace" are separate sections.
+- **Profile** (`profile-sections.tsx`): a menu beside the page shows which section you are in. It also brings a linked section into view when the page loads after the link was followed.
+- **Help**: guides grouped by the work they are for; common questions below. **Support**: a new ticket opens the half-page form (`?new=`).
+- **Edit lead, deal, contact and company** use the same half page with the falcon as the add pages.
+- **Falcon and save bars**: on phones the falcon sits above a two-row save bar, so it never covers a button.
+- **Hidden text in a table heading** needs `relative` on the cell. Without it the text escapes the scrolling table and widens the page.

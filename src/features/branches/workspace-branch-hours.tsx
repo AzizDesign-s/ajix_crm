@@ -2,8 +2,11 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
+import { Disclosure } from "@/components/ui/disclosure";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/overlay";
 import { branchHours } from "./workspace-branch-hours-model";
@@ -12,13 +15,11 @@ const week = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export function WorkspaceBranchHours({
   id,
   revision,
-  timezone,
   raw,
   writable,
 }: {
   id: string;
   revision: string;
-  timezone: string;
   raw: unknown;
   writable: boolean;
 }) {
@@ -52,13 +53,15 @@ export function WorkspaceBranchHours({
       }),
     );
   return (
-    <div className="w-full space-y-2 border-t border-border pt-3">
-      <p className="text-xs font-medium">{t("title")}</p>
-      <p className="text-xs text-muted">{t("timezone", { timezone })}</p>
+    <div className="w-full space-y-1.5">
+      <p className="flex items-center gap-2 text-sm font-medium">
+        <Clock className="size-4 text-muted" aria-hidden />
+        {t("title")}
+      </p>
       {raw === null ? (
-        <p className="text-xs text-muted">{t("inherited")}</p>
+        <p className="ps-6 text-sm text-muted">{t("inherited")}</p>
       ) : schedule ? (
-        <p className="text-xs text-muted">
+        <p className="ps-6 text-sm text-muted">
           <bdi>
             {schedule.start} - {schedule.end}
           </bdi>{" "}
@@ -74,9 +77,8 @@ export function WorkspaceBranchHours({
         </p>
       )}
       {writable ? (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium">{t("configure")}</summary>
-          <p className="my-2 text-xs text-muted">{t("description")}</p>
+        <Disclosure label={t("configure")}>
+          <p className="mb-3 text-xs text-muted">{t("description")}</p>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -101,8 +103,7 @@ export function WorkspaceBranchHours({
               </div>
             </fieldset>
             <div className="grid grid-cols-2 gap-2">
-              <label className="text-xs">
-                {daysCopy("opening")}
+              <FormField label={daysCopy("opening")}>
                 <Input
                   type="time"
                   value={start}
@@ -110,11 +111,10 @@ export function WorkspaceBranchHours({
                   disabled={pending}
                   onChange={(e) => setStart(e.target.value)}
                 />
-              </label>
-              <label className="text-xs">
-                {daysCopy("closing")}
+              </FormField>
+              <FormField label={daysCopy("closing")}>
                 <Input type="time" value={end} required disabled={pending} onChange={(e) => setEnd(e.target.value)} />
-              </label>
+              </FormField>
             </div>
             <Button type="submit" loading={pending} size="sm">
               {t("save")}
@@ -145,7 +145,7 @@ export function WorkspaceBranchHours({
               {t(status)}
             </p>
           ) : null}
-        </details>
+        </Disclosure>
       ) : null}
     </div>
   );

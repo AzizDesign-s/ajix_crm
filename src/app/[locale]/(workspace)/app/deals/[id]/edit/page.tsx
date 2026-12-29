@@ -41,7 +41,7 @@ export default async function EditDealPage({ params }: { params: Promise<{ local
   }
   return (
     <OptimusCreateFrame
-      className="mx-auto max-w-5xl"
+      buddy
       title={t("edit")}
       breadcrumbs={
         <Breadcrumb

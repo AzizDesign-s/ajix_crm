@@ -1,5 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { Archive, ArchiveRestore, Clock, Pencil } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +20,10 @@ const actionLabels = {
   "workspace.branch_restored": "restored",
   "workspace.branch_hours_updated": "hours",
 } as const;
+
+const actionIcons = { saved: Pencil, archived: Archive, restored: ArchiveRestore, hours: Clock } as const;
+/** How many changes show before the rest are folded away. */
+const LATEST = 5;
 
 export async function WorkspaceBranchHistory({
   ctx,
@@ -44,6 +50,38 @@ export async function WorkspaceBranchHistory({
     .limit(BRANCH_HISTORY_LIMIT + 1);
   const snapshot = error ? null : branchHistorySnapshot(data);
   const names = new Map(branches.map((branch) => [branch.id, branch.name]));
+  type Row = NonNullable<typeof snapshot>["rows"][number];
+  const list = (rows: Row[]) => (
+    <ol className="space-y-1">
+      {rows.map((row) => {
+        const Icon = actionIcons[actionLabels[row.action]];
+        return (
+          <li key={row.id} className="flex min-w-0 items-start gap-3 rounded-lg py-2">
+            <span
+              aria-hidden
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-muted text-muted [&_svg]:size-4"
+            >
+              <Icon />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+              <p className="min-w-0 text-sm break-words">
+                <span className="font-medium">{t(actionLabels[row.action])}</span>
+                {" · "}
+                <bdi>{names.get(row.entity_id) ?? t("former")}</bdi>
+              </p>
+              <p className="text-xs text-muted">
+                {copy[row.actor_type]}
+                {" · "}
+                <time dateTime={row.created_at}>
+                  {formatDateTime(row.created_at, locale, ctx.organization.timezone)}
+                </time>
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
   return (
     <Card className="min-w-0">
       <CardHeader title={t("title")} description={t("description")} />
@@ -54,21 +92,15 @@ export async function WorkspaceBranchHistory({
           <EmptyState title={t("empty")} />
         ) : (
           <>
-            {snapshot.limited && <p className="text-xs text-muted">{t("limited", { count: BRANCH_HISTORY_LIMIT })}</p>}
-            <ul className="divide-y divide-border">
-              {snapshot.rows.map((row) => (
-                <li key={row.id} className="flex min-w-0 flex-wrap items-start justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">{t(actionLabels[row.action])}</p>
-                    <p className="text-sm break-words">{names.get(row.entity_id) ?? t("former")}</p>
-                    <p className="text-xs text-muted">{copy[row.actor_type]}</p>
-                  </div>
-                  <time dateTime={row.created_at} className="text-xs text-muted">
-                    {formatDateTime(row.created_at, locale, ctx.organization.timezone)}
-                  </time>
-                </li>
-              ))}
-            </ul>
+            {list(snapshot.rows.slice(0, LATEST))}
+            {snapshot.rows.length > LATEST ? (
+              <Disclosure label={t("earlier", { count: snapshot.rows.length - LATEST })}>
+                {list(snapshot.rows.slice(LATEST))}
+                {snapshot.limited && (
+                  <p className="text-xs text-muted">{t("limited", { count: BRANCH_HISTORY_LIMIT })}</p>
+                )}
+              </Disclosure>
+            ) : null}
           </>
         )}
       </CardBody>

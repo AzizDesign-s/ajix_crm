@@ -43,7 +43,7 @@ export async function WorkspaceWelcomeCard({
     );
   }
   return (
-    <Card className="mt-5">
+    <Card>
       <CardHeader
         title={
           <span className="flex items-center gap-2">

@@ -1,14 +1,16 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardBody } from "@/components/ui/card";
 import { EmptyState, ErrorState, Alert } from "@/components/ui/feedback";
 import { buttonClass } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { FormField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/select";
 import { accessFieldName, permissionName } from "@/features/roles/access-names";
 import { comparableRoles, compareRoleConfiguration } from "@/features/roles/workspace-role-comparison";
-import { Link } from "@/i18n/navigation";
 import { go } from "@/lib/auth/redirect";
 import { getAccessSummary } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/workspace";
@@ -49,7 +51,7 @@ function Matrix({ rows, left, right, label }: { rows: Row[]; left: string; right
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr key={row.key}>
-              <th scope="row" className="px-4 py-2 text-start font-medium">
+              <th scope="row" className="w-1/2 px-4 py-2.5 text-start font-medium">
                 <span className="block">{row.name}</span>
                 <code dir="ltr" className="text-2xs font-normal break-all text-subtle">
                   {row.key}
@@ -120,21 +122,14 @@ export default async function WorkspaceRoleComparison({
     detail && detail.every((r) => !r.error) && a && b
       ? compareRoleConfiguration(a, b, detail[1].data ?? [], ctx.modules, !showAll)
       : null;
+  const actionCount = matrix ? [...matrix.groups.values()].reduce((sum, group) => sum + group.actions.length, 0) : 0;
   const names = new Map(
     (detail?.[2].data ?? []).map((m) => [m.key, locale === "ar" && m.name_ar ? m.name_ar : m.name]),
   );
   return (
     <>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Link href="/app/roles" className={buttonClass("outline", "sm")}>
-            {t("back")}
-          </Link>
-        }
-      />
-      <Card>
+      <PageHeader title={t("title")} description={t("description")} />
+      <Card className="mb-5">
         <CardHeader title={t("chooseRoles")} description={t("limits")} />
         <CardBody>
           {index.error ? (
@@ -142,29 +137,24 @@ export default async function WorkspaceRoleComparison({
           ) : roles.length < 2 ? (
             <EmptyState title={t("notEnough")} />
           ) : (
-            <form method="get" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("leftRole")}
+            <form method="get" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+              <FormField label={t("leftRole")} required className="min-w-0">
                 <Select
                   name="left"
-                  required
                   placeholder={t("choose")}
                   options={options}
                   defaultValue={left.success && ids.has(left.data) ? left.data : ""}
                 />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("rightRole")}
+              </FormField>
+              <FormField label={t("rightRole")} required className="min-w-0">
                 <Select
                   name="right"
-                  required
                   placeholder={t("choose")}
                   options={options}
                   defaultValue={right.success && ids.has(right.data) ? right.data : ""}
                 />
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("view")}
+              </FormField>
+              <FormField label={t("view")} className="min-w-0">
                 <Select
                   name="mode"
                   defaultValue={showAll ? "all" : "diff"}
@@ -173,7 +163,7 @@ export default async function WorkspaceRoleComparison({
                     { value: "all", label: t("all") },
                   ]}
                 />
-              </label>
+              </FormField>
               <button className={buttonClass("primary")} type="submit">
                 {t("compare")}
               </button>
@@ -184,15 +174,17 @@ export default async function WorkspaceRoleComparison({
       {requested && !valid ? <Alert tone="warning">{t("invalid")}</Alert> : null}
       {valid && !matrix ? <ErrorState title={t("loadError")} /> : null}
       {matrix && a && b ? (
-        <div className="space-y-4">
-          <Alert>{t("context")}</Alert>
+        <div className="space-y-5">
           <Card>
-            <CardHeader title={t("orders")} />
-            <CardBody>
-              <dl className="grid gap-2 sm:grid-cols-2">
+            <CardHeader
+              title={t("orders")}
+              description={showAll ? undefined : t("found", { actions: actionCount, fields: matrix.fields.length })}
+            />
+            <CardBody className="space-y-3">
+              <dl className="grid gap-3 sm:grid-cols-2">
                 {[a, b].map((r) => (
-                  <div key={r.id}>
-                    <dt className="font-medium">
+                  <div key={r.id} className="min-w-0 rounded-lg bg-surface-muted px-4 py-3">
+                    <dt className="text-base font-semibold break-words">
                       <bdi>{r.name}</bdi>
                     </dt>
                     <dd className="text-sm text-muted">
@@ -202,6 +194,9 @@ export default async function WorkspaceRoleComparison({
                   </div>
                 ))}
               </dl>
+              <Disclosure label={t("contextLabel")}>
+                <p className="max-w-[70ch] text-sm text-muted">{t("context")}</p>
+              </Disclosure>
             </CardBody>
           </Card>
           <Card>
@@ -214,11 +209,18 @@ export default async function WorkspaceRoleComparison({
                   <details
                     key={module}
                     open={matrix.groups.size === 1}
-                    className="overflow-hidden rounded-lg border border-border"
+                    className="group/module overflow-hidden rounded-lg border border-border"
                   >
-                    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-                      <bdi>{names.get(module) ?? module}</bdi>{" "}
-                      <Badge>{group.active ? t("enabled") : t("disabled")}</Badge>
+                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-sm font-semibold hover:bg-surface-muted">
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted transition-transform group-open/module:rotate-90 rtl:rotate-180 rtl:group-open/module:rotate-90"
+                      />
+                      <bdi>{names.get(module) ?? module}</bdi>
+                      {group.active ? null : <Badge tone="amber">{t("disabled")}</Badge>}
+                      <span className="ms-auto text-13 font-normal text-muted">
+                        {t("actionCount", { count: group.actions.length })}
+                      </span>
                     </summary>
                     <Matrix
                       label={t("action")}

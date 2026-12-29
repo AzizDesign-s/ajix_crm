@@ -1,9 +1,9 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { GitCompareArrows, Plus, ShieldCheck } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { ArrowRight, Crown, Plus, ShieldCheck, UserRoundCog, Users } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, StatCard } from "@/components/ui/card";
 import { AdminListToolbar } from "@/components/platform/admin-list-controls";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { first, type SearchParams } from "@/lib/list-params";
@@ -11,9 +11,9 @@ import { filterWorkspaceRoles } from "@/features/roles/workspace-role-search";
 
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
-import { getAccessSummary } from "@/lib/auth/session";
-import { can, canWrite } from "@/lib/permissions";
+import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { formatNumber } from "@/lib/utils";
 
 export async function generateMetadata() {
   const t = await getTranslations("roles");
@@ -23,13 +23,12 @@ export async function generateMetadata() {
 export default async function RolesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("roles.read");
   const t = await getTranslations("roles");
-  const tr = await getTranslations("workspaceRoleComparison");
+  const locale = await getLocale();
   const tc = await getTranslations("common");
   const archive = await getTranslations("workspaceRoleArchive");
   const search = await searchParams;
   const q = (first(search.q) ?? "").trim().slice(0, 100);
   const archived = first(search.status) === "archived";
-  const canCompare = can(ctx, "roles.manage") && (await getAccessSummary())?.aal === "aal2";
   const supabase = await createClient();
   const [{ data: roles, error: rolesError }, { data: memberships, error: membershipsError }] = await Promise.all([
     supabase
@@ -49,28 +48,52 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
     (roles ?? []).filter((r) => Boolean(r.archived_at) === archived),
     q,
   );
+  const current = (roles ?? []).filter((r) => !r.archived_at);
+  const custom = current.filter((r) => !r.is_system).length;
+  const people = memberships && !membershipsError ? memberships.length : null;
   return (
-    <>
+    <div className="space-y-5">
       <PageHeader
         title={t("title")}
         description={t("delegationNote")}
         actions={
-          <>
-            {canCompare ? (
-              <Link href="/app/roles/compare" className={buttonClass("outline", "sm")}>
-                <GitCompareArrows />
-                {tr("title")}
-              </Link>
-            ) : null}
-            {canWrite(ctx, "roles.manage") ? (
-              <Link href="/app/roles/new" className={buttonClass("primary")}>
-                <Plus />
-                {t("new")}
-              </Link>
-            ) : null}
-          </>
+          canWrite(ctx, "roles.manage") ? (
+            <Link href="/app/roles/new" className={buttonClass("primary")}>
+              <Plus aria-hidden />
+              {t("new")}
+            </Link>
+          ) : null
         }
       />
+      {rolesError || !roles ? null : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <StatCard
+            color="progress"
+            icon={<ShieldCheck />}
+            label={archive("active")}
+            value={formatNumber(current.length, locale)}
+            hint={t("customCount", { count: custom })}
+          />
+          {people !== null ? (
+            <StatCard
+              color="people"
+              icon={<Users />}
+              label={t("activePeople")}
+              value={formatNumber(people, locale)}
+              hint={t("activePeopleHint")}
+              detail={{
+                name: t("activePeople"),
+                measure: t("activePeople"),
+                shape: "parts",
+                explanation: t("activePeopleHint"),
+                points: current
+                  .map((r) => ({ label: r.name, value: counts.get(r.id) ?? 0 }))
+                  .filter((point) => point.value > 0),
+              }}
+            />
+          ) : null}
+        </div>
+      )}
       <Card>
         <AdminListToolbar
           searchPlaceholder={t("searchRoles")}
@@ -100,37 +123,61 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
             }
           />
         ) : (
-          <ul className="divide-y divide-border">
-            {visible.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/app/roles/${r.id}`}
-                  className="group flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-muted/50 sm:flex-nowrap sm:px-6"
-                >
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                    <ShieldCheck className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                      {r.name}
-                      {r.archived_at ? <Badge>{archive("archivedBadge")}</Badge> : null}
-                      {r.is_system ? <Badge>{t("system")}</Badge> : null}
-                      {r.is_superuser ? <Badge tone="indigo">{t("superuser")}</Badge> : null}
+          <ul className="grid gap-4 p-4 sm:p-5 md:grid-cols-2 2xl:grid-cols-3">
+            {visible.map((r) => {
+              const Icon = r.is_superuser ? Crown : r.is_system ? ShieldCheck : UserRoundCog;
+              const permissions = (r.role_permissions as unknown as { count: number }[])[0]?.count ?? 0;
+              return (
+                <li key={r.id} className="min-w-0">
+                  <Link
+                    href={`/app/roles/${r.id}`}
+                    className="group flex h-full min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-5 transition-[border-color,box-shadow,translate] hover:-translate-y-0.5 hover:border-field hover:shadow-md motion-reduce:hover:translate-y-0"
+                  >
+                    <span className="flex items-start gap-3">
+                      <span
+                        aria-hidden
+                        className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-soft-foreground [&_svg]:size-5"
+                      >
+                        <Icon />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base leading-6 font-semibold break-words">
+                          <bdi>{r.name}</bdi>
+                        </span>
+                        <span className="mt-1 flex flex-wrap gap-1.5">
+                          {r.archived_at ? <Badge>{archive("archivedBadge")}</Badge> : null}
+                          <Badge>{r.is_system ? t("system") : t("custom")}</Badge>
+                          {r.is_superuser ? <Badge tone="indigo">{t("superuser")}</Badge> : null}
+                        </span>
+                      </span>
+                      <ArrowRight
+                        aria-hidden
+                        className="mt-1 size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                      />
                     </span>
-                    <span className="block truncate text-xs text-muted">{r.description}</span>
-                  </span>
-                  <span className="ms-auto text-xs text-muted">
-                    {t("rank")} {r.rank} ·{" "}
-                    {membershipsError || !memberships
-                      ? t("memberCountUnavailable")
-                      : t("members", { count: counts.get(r.id) ?? 0 })}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    {r.description ? (
+                      <span className="line-clamp-2 text-sm text-muted">
+                        <bdi>{r.description}</bdi>
+                      </span>
+                    ) : null}
+                    <span className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-13 text-muted">
+                      <span>
+                        {membershipsError || !memberships
+                          ? t("memberCountUnavailable")
+                          : t("members", { count: counts.get(r.id) ?? 0 })}
+                      </span>
+                      <span>{r.is_superuser ? t("allActions") : t("allowedActions", { count: permissions })}</span>
+                      <span className="ms-auto tabular-nums">
+                        {t("rank")} {formatNumber(r.rank, locale)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
-    </>
+    </div>
   );
 }

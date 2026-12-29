@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordInput } from "@/components/ui/input";
@@ -36,7 +36,6 @@ export function SecurityCard({
   const [fieldErrors, setFieldErrors] = useState<ReturnType<typeof passwordFieldErrorKeys>>({});
   return (
     <Card>
-      <CardHeader title={t("security")} />
       <CardBody className="space-y-6">
         <form
           className="grid gap-3 sm:grid-cols-2"

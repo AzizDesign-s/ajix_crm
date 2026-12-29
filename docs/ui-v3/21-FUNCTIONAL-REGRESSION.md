@@ -111,3 +111,15 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Accessibility rules: no findings on these pages or the five campaign side panels, in light, dark and Arabic. The single-invoice view was looked at but not checked by the rules.
 - Tests changed, not the app: create steps open the new form page, campaign steps use the row menu and side panel, the dry run chooses a priority instead of typing it. Expected values are the same. The refusal check for a standard user now also tries the new form address.
 - Not repeated: other journeys, database tests (no database change), page sweep.
+
+## Page rollout, group 6: branches, roles, security, profile, help and record forms (29 December)
+
+- Unit tests: 1,041 of 1,041. The last change after that run was one layout class on two table headings.
+- Desktop journeys on the final build: quotations, team and click. On earlier builds of the same day: branches, roles, support, personal, security, guide, settings, onboarding, preferences, access, forms, shell, leads, deals and directory.
+- Phone journeys on the final build: quotations and team. Earlier the same day: branches, roles, support, personal, security and click.
+- Found and fixed while checking: Preferences in the account menu opened the profile at the top instead of at the preferences; guided setup and deal editing were wider than a 320 px phone; the falcon covered "Save draft" on a phone; the quote editor and employee table had an unnamed column heading; a first fix for that heading widened the page and was corrected; a locked quote gave no way back to the quote.
+- Access and forms each failed once beside other journeys and passed alone. They share sign-ins and seats with the others.
+- Accessibility rules: no findings on these pages after the fixes, in light, dark and Arabic. The branch edit and place-an-employee panels were used in the journey, not checked by the rules.
+- Tests changed, not the app: create steps open the new form pages; the Arabic member count expects "عضو واحد"; on phones the language is changed from the account menu, where it is.
+- `/app/landing` has no screen. It only redirects, which the preferences journey covers.
+- Not repeated: database tests (no database change), page sweep.

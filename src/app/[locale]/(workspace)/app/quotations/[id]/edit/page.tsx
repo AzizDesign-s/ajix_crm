@@ -1,7 +1,9 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
+import { Link } from "@/i18n/navigation";
 import { siteConfig } from "@/config/site";
 import { priceListAccess } from "@/features/products/price-list-model";
 import {
@@ -66,7 +68,16 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
         ]}
       />
       {!editable ? (
-        <Alert tone="warning">{t("locked")}</Alert>
+        <Alert
+          tone="warning"
+          action={
+            <Link href={"/app/quotations/" + id} className={buttonClass("outline")}>
+              {t("openQuotation")}
+            </Link>
+          }
+        >
+          {t("locked")}
+        </Alert>
       ) : (
         <QuotationBuilder
           priceListsAvailable={priceListAccess(ctx).view}

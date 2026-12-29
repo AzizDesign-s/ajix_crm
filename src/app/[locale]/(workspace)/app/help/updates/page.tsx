@@ -2,7 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader, LinkTabs } from "@/components/ui/page-header";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import {
   productUpdateKind,
   productUpdatesSchema,
@@ -15,6 +16,7 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { formatDateTime } from "@/lib/utils";
 
 const pageSize = 10;
+const tones = { general: "slate", maintenance: "amber", subscription: "blue", feature: "green" } as const;
 const path = "/app/help/updates";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: productUpdatesCopy((await params).locale).title };
@@ -45,23 +47,14 @@ export default async function ProductUpdates({
   const date = (v: string) => formatDateTime(v, locale, ctx.organization.timezone);
   return (
     <>
-      <PageHeader
-        title={copy.title}
-        description={copy.description}
-        actions={
-          <Link href="/app/help" className={buttonClass("outline", "sm")}>
-            {copy.back}
-          </Link>
-        }
-      />
-      <LinkTabs
-        active={kind ?? "all"}
-        className="mb-4 flex-wrap"
-        tabs={[
-          { key: "all", label: copy.all, href: path },
-          ...productUpdateKind.options.map((key) => ({ key, label: copy.kinds[key], href: path + "?kind=" + key })),
-        ]}
-      />
+      <PageHeader title={copy.title} description={copy.description} />
+      <SegmentedGroup label={copy.all} className="mb-3">
+        {[undefined, ...productUpdateKind.options].map((key) => (
+          <SegmentLink key={key ?? "all"} active={kind === key} href={path + (key ? "?kind=" + key : "")}>
+            {key ? copy.kinds[key] : copy.all}
+          </SegmentLink>
+        ))}
+      </SegmentedGroup>
       <p className="mb-4 text-sm text-muted">{copy.authored}</p>
       {result.error || !rows.success ? (
         <ErrorState title={copy.failed} />
@@ -70,7 +63,7 @@ export default async function ProductUpdates({
           {!rows.data.length ? (
             <EmptyState title={copy.empty} />
           ) : (
-            <div className="grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-4">
               {rows.data.slice(0, pageSize).map((row) => (
                 <Card key={row.id} className="min-w-0">
                   <CardHeader
@@ -78,14 +71,14 @@ export default async function ProductUpdates({
                     title={<bdi className="break-words">{row.title}</bdi>}
                     actions={
                       <div className="flex flex-wrap gap-2">
-                        <Badge>{copy.kinds[row.kind]}</Badge>
+                        <Badge tone={tones[row.kind]}>{copy.kinds[row.kind]}</Badge>
                         <Badge>{copy[row.audience]}</Badge>
                       </div>
                     }
                   />
                   <CardBody className="space-y-2">
-                    <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-                      {row.body}
+                    <p className="max-w-[75ch] text-sm leading-relaxed break-words whitespace-pre-wrap">
+                      <bdi>{row.body}</bdi>
                     </p>
                     <p className="text-xs text-muted">
                       {copy.starts}: <time dateTime={row.starts_at}>{date(row.starts_at)}</time>

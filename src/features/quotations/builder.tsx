@@ -334,7 +334,9 @@ export function QuotationBuilder({
                 <th scope="col" className="w-32 px-3 py-2 text-end font-medium">
                   {t("lineTotal")}
                 </th>
-                <th scope="col" className="w-10" />
+                <th scope="col" className="relative w-10">
+                  <span className="sr-only">{tc("actions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

@@ -1,8 +1,10 @@
-import { Badge } from "@/components/ui/badge";
+import { LifeBuoy } from "lucide-react";
+import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { PageHeader, DescriptionList, LinkTabs } from "@/components/ui/page-header";
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
+import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import {
   grantHistory,
   grantHistoryStatus,
@@ -49,26 +51,20 @@ export default async function SupportGrantHistory({
         title={c.title}
         description={c.description}
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Link className={buttonClass("outline", "sm")} href="/app/security">
-              {c.back}
+          canManage ? (
+            <Link className={buttonClass("outline", "sm")} href="/app/settings/support-access">
+              {c.manage}
             </Link>
-            {canManage ? (
-              <Link className={buttonClass("outline", "sm")} href="/app/settings/support-access">
-                {c.manage}
-              </Link>
-            ) : null}
-          </div>
+          ) : null
         }
       />
-      <LinkTabs
-        className="mb-4 flex-wrap"
-        active={status ?? "all"}
-        tabs={[
-          { key: "all", label: c.all, href: path },
-          ...grantHistoryStatus.options.map((key) => ({ key, label: c.status[key], href: path + "?status=" + key })),
-        ]}
-      />
+      <SegmentedGroup label={c.all} className="mb-4">
+        {[undefined, ...grantHistoryStatus.options].map((key) => (
+          <SegmentLink key={key ?? "all"} active={status === key} href={path + (key ? "?status=" + key : "")}>
+            {key ? c.status[key] : c.all}
+          </SegmentLink>
+        ))}
+      </SegmentedGroup>
       <Card>
         <CardHeader title={c.heading} description={c.expiresHint} />
         {!rows.success || result.error ? (
@@ -78,11 +74,25 @@ export default async function SupportGrantHistory({
             {rows.data.length === 0 ? (
               <EmptyState title={c.empty} />
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="space-y-4">
                 {rows.data.slice(0, 30).map((row) => (
-                  <li className="space-y-3 py-4" key={row.id}>
-                    <Badge>{c.status[row.status]}</Badge>
+                  <li className="space-y-4 rounded-xl border border-border p-5" key={row.id}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="grid size-9 place-items-center rounded-lg bg-surface-muted text-muted [&_svg]:size-4"
+                      >
+                        <LifeBuoy />
+                      </span>
+                      <StatusBadge
+                        status={row.status}
+                        label={c.status[row.status]}
+                        tone={row.status === "expired" ? "slate" : undefined}
+                      />
+                      <span className="text-13 text-muted">{time(row.requested_at)}</span>
+                    </div>
                     <DescriptionList
+                      columns={3}
                       items={[
                         { label: c.requested, value: time(row.requested_at) },
                         ...(row.decided_at ? [{ label: c.decided, value: time(row.decided_at) }] : []),

@@ -26,28 +26,30 @@ export default async function ProfilePage() {
     personalFormats(),
   ]);
   return (
-    <div className="mx-auto max-w-6xl min-w-0 [&>div]:items-start [&>div]:gap-5 [&>header]:rounded-xl [&>header]:border [&>header]:bg-surface [&>header]:p-5 sm:[&>header]:p-6">
-      <ProfileView mfaNext="/app/profile" />
-      <section className="mt-5">
-        <OwnJobCard locale={locale} />
-      </section>
-      <section id="preferences" className="mt-5 scroll-mt-20">
-        <AppearancePreferencesForm locale={locale} />
-      </section>
-      <section className="mt-5">
-        <FormatPreferencesForm saved={formats} workspace={workspaceFormats(ctx.settings)} />
-      </section>
-      <section className="mt-5">
-        <DisplayCopyCard />
-      </section>
-      <p className="my-5">
+    <ProfileView
+      mfaNext="/app/profile"
+      job={<OwnJobCard locale={locale} />}
+      securityLink={
         <Link href="/app/security" className={buttonClass("outline", "sm")}>
           <ShieldCheck aria-hidden />
           {security("title")}
         </Link>
-      </p>
-      <WorkspaceWelcomeCard />
-      <WorkspaceLandingSettings />
-    </div>
+      }
+      display={
+        <>
+          <div id="preferences" className="scroll-mt-24">
+            <AppearancePreferencesForm locale={locale} />
+          </div>
+          <FormatPreferencesForm saved={formats} workspace={workspaceFormats(ctx.settings)} />
+          <DisplayCopyCard />
+        </>
+      }
+      start={
+        <>
+          <WorkspaceLandingSettings />
+          <WorkspaceWelcomeCard />
+        </>
+      }
+    />
   );
 }

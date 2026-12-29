@@ -38,7 +38,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ local
 
   return (
     <OptimusCreateFrame
-      className="mx-auto max-w-5xl"
+      buddy
       title={t("edit")}
       breadcrumbs={
         <Breadcrumb

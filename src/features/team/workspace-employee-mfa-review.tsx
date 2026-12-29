@@ -2,6 +2,7 @@ import { getLocale } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
+import { Figures, Meter } from "@/components/ui/figures";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { can, canWrite, scopeOf, type WorkspaceContext } from "@/lib/permissions";
@@ -47,20 +48,17 @@ export async function WorkspaceEmployeeMfaReview({ ctx, member }: { ctx: Workspa
           </Badge>
         ) : (
           <>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {(
-                [
-                  [t("Active members", "الأعضاء النشطون"), data.total],
-                  [t("Verified factor", "عامل تحقق معتمد"), data.verified],
-                  [t("No verified factor", "دون عامل تحقق معتمد"), data.without_verified],
-                ] as const
-              ).map(([label, count]) => (
-                <div key={label} className="rounded-lg border border-border p-3">
-                  <dt className="text-sm text-muted">{label}</dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">{number.format(count)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Figures
+              items={[
+                { label: t("Active members", "الأعضاء النشطون"), value: number.format(data.total) },
+                { label: t("Verified factor", "عامل تحقق معتمد"), value: number.format(data.verified) },
+                { label: t("No verified factor", "دون عامل تحقق معتمد"), value: number.format(data.without_verified) },
+              ]}
+            />
+            <Meter
+              label={t("Members with a verified factor", "أعضاء لديهم عامل تحقق معتمد")}
+              percent={data.total ? (data.verified / data.total) * 100 : 0}
+            />
             <Link href="/app/team" className={buttonClass("outline", "sm")}>
               {t("Review employee details", "مراجعة تفاصيل الموظفين")}
             </Link>

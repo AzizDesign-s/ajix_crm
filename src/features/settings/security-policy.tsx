@@ -3,6 +3,7 @@ import { TwoFactorLink } from "@/components/shared/two-factor-link";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Alert } from "@/components/ui/feedback";
 import { memberNameMap } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
@@ -73,8 +74,7 @@ export async function WorkspaceSecurityPolicy({
               )
             ) : null}
             {policy.history ? (
-              <details className="text-sm">
-                <summary className="cursor-pointer font-medium">{t("history")}</summary>
+              <Disclosure label={t("history")} className="text-sm">
                 {policy.history.length ? (
                   <ul className="mt-2 divide-y divide-border">
                     {policy.history.map((item) => (
@@ -92,7 +92,7 @@ export async function WorkspaceSecurityPolicy({
                 ) : (
                   <p className="mt-2 text-muted">{t("noHistory")}</p>
                 )}
-              </details>
+              </Disclosure>
             ) : null}
           </>
         )}

@@ -39,9 +39,10 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ lo
   }
   const { updated_at: _loadedTimestamp, addresses: _addresses, ...standard } = company;
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <WorkspaceDirectoryFrame
         mode="form"
+        buddy
         title={t("edit")}
         breadcrumbs={[
           { label: tn("companies"), href: "/app/companies" },

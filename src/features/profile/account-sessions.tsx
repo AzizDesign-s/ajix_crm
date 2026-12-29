@@ -1,3 +1,4 @@
+import { Monitor, Smartphone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -18,12 +19,18 @@ export async function AccountSessions({ locale, timezone = "UTC" }: { locale: st
     <Card>
       <CardHeader title={t("title")} description={t("description")} />
       <CardBody className="space-y-3">
-        <ul className="max-h-96 divide-y divide-border overflow-y-auto">
+        <ul className="max-h-96 divide-y divide-border overflow-y-auto" tabIndex={0} aria-label={t("title")}>
           {parsed.data.sessions.map((s) => {
             const device = s.device ?? t("unknownDevice");
             return (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <div className="min-w-0 space-y-1">
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-muted text-muted [&_svg]:size-4"
+                >
+                  {/iphone|android|ipad|mobile/i.test(device) ? <Smartphone /> : <Monitor />}
+                </span>
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <bdi>{device}</bdi>
                     {s.current ? <Badge tone="green">{t("current")}</Badge> : null}

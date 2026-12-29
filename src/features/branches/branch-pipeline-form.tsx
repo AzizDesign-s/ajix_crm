@@ -25,7 +25,7 @@ export function BranchPipelineForm({
   const [next, setNext] = useState(current);
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="flex min-w-0 flex-wrap items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         void run(() => saveBranchPipeline({ branch, pipeline: next || null }));
@@ -40,7 +40,7 @@ export function BranchPipelineForm({
           onChange={(event) => setNext(event.target.value)}
         />
       </FormField>
-      <Button type="submit" size="sm" loading={pending} disabled={next === current}>
+      <Button type="submit" variant="outline" loading={pending} disabled={next === current}>
         {tc("save")}
       </Button>
     </form>

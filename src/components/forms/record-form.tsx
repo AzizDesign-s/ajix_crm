@@ -529,7 +529,7 @@ export function RecordForm({
                 title={section.title ?? platformLayout.title}
                 description={section.description}
               >
-                <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
               </OptimusCreateSection>
             ),
           )}
@@ -564,7 +564,7 @@ export function RecordForm({
                 {section.description ? <p className="mt-0.5 text-xs text-muted">{section.description}</p> : null}
               </div>
             ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
           </fieldset>
         ),
       )}

@@ -331,7 +331,10 @@
       "edit": "Editable rule",
       "default": "No saved rule",
       "superuser": "Administrator bypass"
-    }
+    },
+    "found": "{actions, plural, =0 {No action differs} one {# action differs} other {# actions differ}} and {fields, plural, =0 {no field rule differs} one {# field rule differs} other {# field rules differ}}.",
+    "contextLabel": "What this comparison does not show",
+    "actionCount": "{count, plural, one {# action} other {# actions}}"
   },
   "workspaceModuleAvailability": {
     "title": "Module availability",
@@ -457,22 +460,16 @@
     "pageLimit": "This directory shows up to {limit} documents. Open the CRM record to find older attachments."
   },
   "workspaceBranches": {
-    "leadCountsTitle": "Active leads by branch",
     "leadCountsHint": "Counts use your existing Leads access and explicit branch associations only. Deleted, archived and converted leads are excluded.",
     "leadCountsOwn": "Leads you own",
     "leadCountsTeam": "Your team’s Leads access",
     "leadCountsAll": "Workspace Leads access",
-    "leadCountsUnassigned": "Visible active leads without a branch: {count, number}",
     "leadCountsLimit": "Showing counts for the first 100 branches.",
     "leadCountsUnavailable": "Lead counts are currently unavailable.",
-    "leadCount": "{count, plural, =0 {No visible active leads} one {# visible active lead} other {# visible active leads}}",
-    "membershipSummary": "Active branch memberships",
     "membershipHelp": "Counts include active memberships you can see under your team access. Branch assignments do not change CRM record access.",
     "membershipOwn": "Your membership only",
     "membershipTeam": "Your team visibility",
     "membershipAll": "Workspace visibility",
-    "membershipUnassigned": "Visible active memberships without a branch: {count}",
-    "membershipCount": "{count, plural, =0 {No visible active members} one {# visible active member} other {# visible active members}}",
     "membershipLimited": "Counts are available for the first 100 branches.",
     "membershipUnavailable": "Branch membership counts could not be loaded.",
     "title": "Branches",
@@ -503,7 +500,18 @@
     "invalid": "Check the branch details.",
     "failed": "The branch change could not be saved. Check the current assignment and branch status.",
     "unavailable": "Branch management is not available in this environment.",
-    "saved": "Branch change saved."
+    "saved": "Branch change saved.",
+    "members": "Active members",
+    "leads": "Active leads",
+    "activeBranches": "Active branches",
+    "archivedCount": "{count, plural, =0 {None archived} one {# archived} other {# archived}}",
+    "placedMembers": "Members in a branch",
+    "placedLeads": "Leads in a branch",
+    "withoutBranch": "{count, plural, =0 {None without a branch} other {# without a branch}}",
+    "howCounted": "How these numbers are counted",
+    "placeEmployee": "Place an employee",
+    "codeHint": "A short code, such as DXB-01",
+    "emptyBody": "Add your first branch to place employees, set its hours and choose its pipeline."
   },
   "workspaceHelp": {
     "title": "Help Center",
@@ -864,6 +872,13 @@
         "title": "Roles and permissions",
         "body": "Decide what each role may see and change, including individual fields. You cannot give a role more access than you have."
       }
+    },
+    "sections": {
+      "begin": "Start here",
+      "sell": "Sell",
+      "plan": "Plan and follow up",
+      "manage": "Manage the workspace",
+      "answers": "Common questions"
     }
   },
   "ownerTransfer": {
@@ -2460,7 +2475,8 @@
     },
     "noItems": "Add at least one line item.",
     "vatNote": "VAT is calculated per line. Zero-rated, exempt and out-of-scope items carry no VAT.",
-    "documentTitle": "Quotation"
+    "documentTitle": "Quotation",
+    "openQuotation": "Open quotation"
   },
   "activities": {
     "seriesHint": "Repeats are created now in {timezone}, not sent as reminders. Up to 52 additional dates; empty end date means 90 days.",
@@ -3087,11 +3103,17 @@
     "fieldRead": "Read only",
     "fieldEdit": "Editable",
     "delegationNote": "You can only grant permissions you hold, at or below your own scope.",
-    "members": "{count} members",
+    "members": "{count, plural, =0 {No members} one {# member} other {# members}}",
     "findPermission": "Find a permission",
     "noMatchingPermissions": "No permissions match your search.",
     "grantedCount": "{granted} of {total} granted",
-    "allowed": "Allowed"
+    "allowed": "Allowed",
+    "custom": "Custom",
+    "customCount": "{count, plural, =0 {No custom roles yet} one {# custom role} other {# custom roles}}",
+    "activePeople": "Active members",
+    "activePeopleHint": "Each person has one role in this workspace.",
+    "allActions": "All actions",
+    "allowedActions": "{count, plural, =0 {No actions allowed} one {# action allowed} other {# actions allowed}}"
   },
   "workspaceBusinessProfile": {
     "title": "Business and legal profile",
@@ -3858,7 +3880,11 @@
     "audit": "Workspace audit history",
     "auditHint": "Shows recorded workspace changes, not login events.",
     "openAudit": "Open workspace audit",
-    "count": "{count, number}"
+    "count": "{count, number}",
+    "yourAccount": "Your account",
+    "yourAccountHint": "Where you are signed in, and when you signed in.",
+    "thisWorkspace": "This workspace",
+    "thisWorkspaceHint": "Rules and reviews that protect everyone here."
   },
   "workspaceDashboardDealAverages": {
     "size": "Average won deal size",
@@ -4084,7 +4110,15 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
-    }
+    },
+    "sections": "Profile sections",
+    "personalHint": "Your name, photo and contact details.",
+    "securityHint": "Your password, two-factor authentication and sessions.",
+    "display": "Display",
+    "displayHint": "Colours, text size, dates and numbers. Only you see these choices.",
+    "startSection": "Start page",
+    "startHint": "What opens when you sign in, and your welcome checklist.",
+    "contactDetails": "Name and contact"
   },
   "support": {
     "title": "Help & Support",
@@ -4114,7 +4148,11 @@
       "closed": "Closed"
     },
     "accessNote": "AJIX support can only view your workspace data after an administrator approves a time-limited access request.",
-    "manageAccess": "Review access requests"
+    "manageAccess": "Review access requests",
+    "description": "Follow your requests to the AJIX team, or send a new one.",
+    "newTicketHint": "Tell us what happened and what you expected. Never include passwords.",
+    "emptyTitle": "No tickets yet",
+    "emptyBody": "When you ask for help, your ticket and every reply stay here."
   },
   "admin": {
     "dashboardTitle": "Platform overview",
@@ -4285,7 +4323,8 @@
     "moduleUnavailableTitle": "{module} is not available",
     "moduleUnavailableBody": "This module is not included in your plan or has been turned off by your administrator.",
     "goHome": "Go to dashboard",
-    "manageModules": "Manage modules"
+    "manageModules": "Manage modules",
+    "areaUnavailableTitle": "This area is not available"
   },
   "validation": {
     "required": "This field is required",
@@ -5015,7 +5054,6 @@
   },
   "workspaceBranchHours": {
     "title": "Branch working hours",
-    "timezone": "Local time zone: {timezone}",
     "inherited": "Uses organization default working hours.",
     "configure": "Configure branch hours",
     "description": "Set a same-day weekly schedule in this branch’s local time. Existing appointments and jobs will not be rescheduled.",
@@ -5050,7 +5088,8 @@
     "archived": "Branch archived",
     "restored": "Branch restored",
     "hours": "Business hours updated",
-    "former": "Former or unavailable branch"
+    "former": "Former or unavailable branch",
+    "earlier": "{count, plural, one {# earlier change} other {# earlier changes}}"
   },
   "workspaceCompanyAddresses": {
     "primary": "Primary address",

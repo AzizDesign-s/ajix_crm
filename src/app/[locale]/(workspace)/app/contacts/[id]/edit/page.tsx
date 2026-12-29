@@ -57,9 +57,10 @@ export default async function EditContactPage({ params }: { params: Promise<{ lo
     return saveContact(payload, id, expectedUpdatedAt);
   }
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <WorkspaceDirectoryFrame
         mode="form"
+        buddy
         title={t("edit")}
         breadcrumbs={[
           { label: tn("contacts"), href: "/app/contacts" },

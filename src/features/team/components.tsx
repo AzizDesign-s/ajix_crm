@@ -307,7 +307,9 @@ export function MembersTable({
               <th scope="col" className="px-4 py-2 text-start font-medium">
                 {t("joined")}
               </th>
-              <th scope="col" className="w-12" />
+              <th scope="col" className="relative w-12">
+                <span className="sr-only">{tc("actions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">

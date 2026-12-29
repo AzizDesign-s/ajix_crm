@@ -30,13 +30,18 @@ export async function BranchPipelinesCard({
             {t("unavailable")}
           </p>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {active.map((branch) => {
               const pipeline = pipelines.find((p) => p.id === saved.branches[branch.id]);
               return (
-                <li key={branch.id} className="flex flex-wrap items-end justify-between gap-3 py-3">
+                <li
+                  key={branch.id}
+                  className="flex min-w-0 flex-wrap items-end justify-between gap-3 rounded-lg border border-border p-4"
+                >
                   <div className="min-w-0">
-                    <p className="font-medium break-words">{branch.name}</p>
+                    <p className="font-medium break-words">
+                      <bdi>{branch.name}</bdi>
+                    </p>
                     {pipeline ? (
                       <Link
                         href={"/app/deals/board?pipeline=" + pipeline.id}

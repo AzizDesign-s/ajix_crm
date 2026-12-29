@@ -34,7 +34,7 @@ export async function WorkspacePublishedHelp({
   const parsed = resultSchema.safeParse(result.data);
   const titleText = t("Published help articles", "مقالات المساعدة المنشورة");
   return (
-    <Card className="mt-4 min-w-0">
+    <Card className="min-w-0">
       <CardHeader title={titleText} />
       {result.error || !parsed.success ? (
         <ErrorState title={t("Help articles are currently unavailable.", "مقالات المساعدة غير متاحة حاليًا.")} />

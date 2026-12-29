@@ -417,6 +417,10 @@ body:has(.action-dock, [data-save-bar]) .floating-guide {
   inset-block-end: calc(var(--float-gap) * 2 + 3.75rem);
 }
 @media (max-width: 40rem) {
+  /* Save bars wrap to two rows on phones. */
+  body:has(.action-dock, [data-save-bar]) .floating-guide {
+    inset-block-end: calc(var(--float-gap) * 2 + 7.5rem);
+  }
   .guide-perch {
     inline-size: 3.25rem;
     block-size: 3.25rem;

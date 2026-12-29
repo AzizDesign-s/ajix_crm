@@ -9,11 +9,14 @@ export function WorkspaceSetupStepActions({
   state,
   optional,
   canReview,
+  emphasis,
 }: {
   step: string;
   state: "reviewed" | "skipped" | "pending";
   optional: boolean;
   canReview: boolean;
+  /** Only the step to do next stands out. */
+  emphasis: boolean;
 }) {
   const t = useTranslations("workspaceSetup");
   const { run, pending } = useAction();
@@ -33,6 +36,7 @@ export function WorkspaceSetupStepActions({
       {canReview ? (
         <Button
           size="sm"
+          variant={emphasis ? "primary" : "secondary"}
           loading={pending}
           onClick={() => void run(() => saveWorkspaceSetup({ step, state: "reviewed" }))}
         >
@@ -42,7 +46,7 @@ export function WorkspaceSetupStepActions({
       {optional ? (
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           disabled={pending}
           onClick={() => void run(() => saveWorkspaceSetup({ step, state: "skipped" }))}
         >
