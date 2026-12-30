@@ -487,3 +487,7 @@ Local test copy only. The last 18 public and sign-in entries redesigned; three r
 ### Full check of the finished interface redesign (29–30 December, branch `ui-update`)
 
 Local test copy only. Passed: 1,044 unit tests, types, lint, translations (6,220 keys); database main suite 192 passed and 263 skipped, plus the separate suites the GitHub check runs; all 55 desktop journeys and 53 of 55 phone journeys, some only when repeated alone (the other two contain desktop-only steps); 1,376 page opens for 8 people without a server error; 87 accessibility scan groups without findings, which is not a conformance claim. One layout fault in lists with wrapped text was found and fixed. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.
+
+### Improvements from the QA report (30 December, branch `testing`)
+
+Local test copy only. All 46 points of `docs/testing/QA-REPORT.md` changed and viewed again. Passed: 1,052 unit tests, types, lint, format, translations (6,312 keys), production build; database main suite 201 passed and 263 skipped, plus the separate suites; 31 groups of signed-in desktop checks (513 steps), some only after updating the check to the new screens or repeating it alone. Two faults found on the way were fixed. Phone versions of the older checks were not repeated. Limits are listed in the report.

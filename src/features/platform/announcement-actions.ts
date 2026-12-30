@@ -19,7 +19,7 @@ export async function saveAnnouncementDraft(values: Record<string, unknown>, dra
       ? unwrap(
           await db
             .from("platform_announcements")
-            .select("starts_at")
+            .select("*")
             .eq("id", id.parse(draftId))
             .eq("is_published", false)
             .single(),
@@ -35,6 +35,9 @@ export async function saveAnnouncementDraft(values: Record<string, unknown>, dra
     const row = {
       ...data,
       starts_at,
+      // Undefined keys are not sent, so a database without the Arabic columns still accepts English-only notices.
+      title_ar: data.title_ar || (draftId && "title_ar" in (previous ?? {}) ? null : undefined),
+      body_ar: data.body_ar || (draftId && "body_ar" in (previous ?? {}) ? null : undefined),
       ends_at: data.ends_at ?? null,
       organization_id: data.audience === "organization" ? data.organization_id : null,
     };

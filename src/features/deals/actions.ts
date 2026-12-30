@@ -55,6 +55,12 @@ const moveSchema = z.object({
   lostNotes: z.string().max(2000).optional(),
 });
 
+const winSchema = z.object({
+  dealId: z.string().uuid(),
+  stageId: z.string().uuid(),
+  value: z.coerce.number().min(0).max(999999999999).multipleOf(0.01),
+});
+
 export async function moveDealStage(
   dealId: string,
   stageId: string,
@@ -75,6 +81,32 @@ export async function moveDealStage(
           p_lost_notes: data.lostNotes ?? null,
         }),
         "moveDealStage",
+      ),
+    );
+    revalidatePath(`/[locale]/app/deals/${dealId}`, "page");
+    return result as { status: string };
+  }, "Deal updated");
+}
+
+/** Marks a deal as won, first correcting its value when the agreed amount is different. */
+export async function winDeal(
+  dealId: string,
+  stageId: string,
+  finalValue: number | string,
+  currentValue?: number | null,
+) {
+  const value = Number(finalValue);
+  if (currentValue !== undefined && Number(currentValue ?? 0) === value) return moveDealStage(dealId, stageId);
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    if (!canWrite(ctx, "deals.update")) throw new ActionError("You do not have permission to move deals.", "forbidden");
+    await assertActiveWorkspaceRecord("deals", dealId);
+    const data = parseInput(winSchema, { dealId, stageId, value: finalValue });
+    const supabase = await createClient();
+    const result = await withStageRequirementMessage(async () =>
+      unwrap(
+        await supabase.rpc("win_deal", { p_deal_id: data.dealId, p_stage_id: data.stageId, p_value: data.value }),
+        "winDeal",
       ),
     );
     revalidatePath(`/[locale]/app/deals/${dealId}`, "page");

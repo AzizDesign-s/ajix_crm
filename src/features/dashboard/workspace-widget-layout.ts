@@ -186,3 +186,28 @@ export function dashboardFocusedWidget(
 export function dashboardPreviewCanApply(draft: { scope: string; base: string }, scope: string, current: string) {
   return draft.scope === scope && draft.base === current;
 }
+
+/** The numbers most people look at every day. The other cards stay one press away. */
+const starterCards = [
+  "newLeads",
+  "conversionRate",
+  "pipelineValue",
+  "wonValue",
+  "pendingApproval",
+  "awaitingCustomer",
+  "upcomingActivities",
+  "overdueTasks",
+];
+const starterHidden = ["lead-conversion", "directory-metrics", "subscription-capacity"];
+
+/** What a person sees before choosing a layout: eight number cards at most, then the main panels. */
+export function starterLayout(widgets: readonly { id: string; cards?: readonly { id: string }[] }[]): WidgetLayout {
+  const order = widgets.map(({ id }) => id).filter((id) => !isOptionalPanel(id));
+  const options = Object.fromEntries(
+    widgets.flatMap(({ id, cards }) => {
+      const skip = (cards ?? []).map((card) => card.id).filter((card) => !starterCards.includes(card));
+      return skip.length && skip.length < (cards ?? []).length ? [[id, { skip: skip.slice(0, 12) }]] : [];
+    }),
+  );
+  return { order, hidden: starterHidden.filter((id) => order.includes(id)), options };
+}

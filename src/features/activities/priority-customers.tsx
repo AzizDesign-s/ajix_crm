@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { ErrorState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 import { can, hasModule, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -22,14 +22,13 @@ export async function PriorityCustomers({ ctx }: { ctx: WorkspaceContext }) {
   const { data, error } = await db.rpc("workspace_starred_customers", { p_org: org });
   const starred = starredCustomers.safeParse(error ? null : data);
   const rows = starred.success ? starred.data.filter((row) => kinds.includes(row.kind as never)) : [];
+  if (starred.success && !rows.length) return null;
   return (
     <Card>
       <CardHeader title={t("title")} description={t("description", { limit: LIMIT })} />
       <CardBody>
         {!starred.success ? (
           <ErrorState title={t("unavailable")} />
-        ) : !rows.length ? (
-          <EmptyState compact title={t("empty")} />
         ) : (
           <ul className="divide-y divide-border">
             {rows.map((row) => (

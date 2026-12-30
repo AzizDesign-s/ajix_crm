@@ -1,4 +1,4 @@
-import { History, TrendingUp, UserRound } from "lucide-react";
+import { History, ShieldCheck, TrendingUp, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { DescriptionList, PageHeader } from "@/components/ui/page-header";
 import { WorkspaceEmployeeRecordSummary } from "@/features/team/workspace-employee-record-summary";
@@ -9,7 +9,7 @@ import { z } from "zod";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { WorkspaceReportingManager } from "@/features/team/workspace-reporting-manager";
 import { WorkspaceRestrictedMemberRevoke } from "@/features/team/workspace-restricted-member-revoke";
 import { WorkspaceEmployeeWorkload } from "@/features/team/workspace-employee-workload";
@@ -18,6 +18,7 @@ import { WorkspaceEmployeeMfaReview } from "@/features/team/workspace-employee-m
 import { WorkspaceEmployeeDirectoryDetails } from "@/features/team/workspace-employee-directory-details";
 import { can, canWrite, scopeOf } from "@/lib/permissions";
 import { Link } from "@/i18n/navigation";
+import { getAccessSummary } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,7 @@ export default async function EmployeeDirectoryDetail({ params }: { params: Prom
     : null;
   const projected = row.safeParse(result?.error ? null : result?.data);
   const employee = projected.success ? projected.data : null;
+  const needsTwoStep = !employee && canWrite(ctx, "team.manage") && (await getAccessSummary())?.aal !== "aal2";
   const rolePreviewLabel = await getTranslations("workspaceEffectiveRole");
   // Follow the existing role screen only for a currently readable Full role.
   // This is the role definition, not an assertion of employee-specific grants.
@@ -182,7 +184,20 @@ export default async function EmployeeDirectoryDetail({ params }: { params: Prom
         }
       />
       {!employee ? (
-        <ErrorState title={t("unavailable")} />
+        needsTwoStep ? (
+          <EmptyState
+            icon={<ShieldCheck />}
+            title={t("twoStepTitle")}
+            body={t("twoStepBody")}
+            action={
+              <Link href="/app/profile#security" className={buttonClass("primary")}>
+                {t("twoStepAction")}
+              </Link>
+            }
+          />
+        ) : (
+          <ErrorState title={t("unavailable")} />
+        )
       ) : (
         <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">

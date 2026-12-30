@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { billingRegisterFilters, billingRegisterQuery } from "@/features/platform/billing-register";
+import {
+  billingRegisterFilters,
+  billingRegisterQuery,
+  billingSearchCustomers,
+} from "@/features/platform/billing-register";
 import { decidePlatformAccess } from "@/lib/auth/platform-decision";
 import { getAccessSummary } from "@/lib/auth/session";
 import { toCsv } from "@/lib/csv";
@@ -30,7 +34,8 @@ export async function GET(request: Request) {
   if ((input.get("status") && !filters.status) || (input.get("aging") && !filters.aging))
     return jsonError(400, "invalid_filter", "Invalid billing filters", requestId);
   const db = await createClient();
-  const { data, count, error } = await billingRegisterQuery(db, filters, false).range(0, maxRows - 1);
+  const customers = await billingSearchCustomers(db, filters);
+  const { data, count, error } = await billingRegisterQuery(db, filters, false, customers).range(0, maxRows - 1);
   if (error || !data || count === null)
     return jsonError(500, "failed", "Could not build the billing export", requestId);
   if (count > maxRows || count !== data.length)

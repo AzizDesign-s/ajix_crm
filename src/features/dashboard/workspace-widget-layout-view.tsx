@@ -38,6 +38,7 @@ import {
   dashboardFocusedWidget,
   isOptionalPanel,
   panelBase,
+  starterLayout,
   panelCopyId,
   panelSettings,
   plainPanels,
@@ -80,6 +81,7 @@ export function WorkspaceWidgetLayout({
   scope,
   groups,
   defaultLayout = null,
+  starter = false,
   days,
   version,
   people,
@@ -90,6 +92,8 @@ export function WorkspaceWidgetLayout({
   groups: readonly Group[];
   /** The chosen default, used until this browser has a layout of its own. */
   defaultLayout?: WidgetLayout | null;
+  /** Begin with a short dashboard for people who have not chosen a layout. */
+  starter?: boolean;
   /** The period chosen for the whole dashboard. */
   days: number;
   /** Changes whenever the page fetched its data again. */
@@ -100,10 +104,10 @@ export function WorkspaceWidgetLayout({
   canExport: boolean;
 }) {
   const stored = useSyncExternalStore(subscribe, () => read(scope), serverSnapshot);
-  const raw = stored || (defaultLayout ? JSON.stringify(defaultLayout) : "");
   const tp = useTranslations("workspacePresets");
   const [presetsOpen, setPresetsOpen] = useState(false);
   const t = useTranslations("dashboard");
+  const ts = useTranslations("dashboardStart");
   const tc = useTranslations("common");
   const tw = useTranslations("dashboardWidth");
   const td = useTranslations("dashboardPreviewEdit");
@@ -122,6 +126,14 @@ export function WorkspaceWidgetLayout({
   const widgets = new Map(
     [...groups.flatMap((group) => group.widgets), ...optional].map((widget) => [widget.id, widget]),
   );
+  const canStart = starter && !defaultLayout;
+  const raw =
+    stored ||
+    (defaultLayout
+      ? JSON.stringify(defaultLayout)
+      : canStart
+        ? JSON.stringify(starterLayout([...widgets.values()]))
+        : "");
   const permitted = [...widgets.keys()];
   const standard = permitted.filter((id) => !isOptionalPanel(id));
   const tl = useTranslations("panelLibrary");
@@ -271,9 +283,7 @@ export function WorkspaceWidgetLayout({
             </Button>
           </div>
         </div>
-        <div
-          className={hasCardGrid(focused) ? "grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" : "min-w-0"}
-        >
+        <div className={hasCardGrid(focused) ? "grid min-w-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" : "min-w-0"}>
           {render(focused)}
         </div>
       </section>
@@ -308,6 +318,16 @@ export function WorkspaceWidgetLayout({
               {tf("expand")}
             </Button>
           </form>
+        ) : null}
+        {!editing && canStart && (!stored || original) ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => persist(stored ? "" : JSON.stringify({ order: standard, hidden: [] }))}
+          >
+            {ts(stored ? "showFew" : "showAll")}
+          </Button>
         ) : null}
         {!editing ? (
           <Button type="button" variant="outline" size="sm" onClick={() => setPresetsOpen(true)}>
@@ -628,7 +648,7 @@ export function WorkspaceWidgetLayout({
               <div
                 key={id}
                 className={
-                  (hasCardGrid(id) ? "grid min-w-0 grid-cols-1 content-start gap-4 sm:grid-cols-2" : "min-w-0") +
+                  (hasCardGrid(id) ? "grid min-w-0 grid-cols-2 content-start gap-3 sm:gap-4" : "min-w-0") +
                   (wide.includes(id) ? " lg:col-span-2" : "")
                 }
               >

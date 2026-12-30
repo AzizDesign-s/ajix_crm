@@ -199,7 +199,7 @@ export default async function TeamPage({
           </>
         }
       />
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 items-start gap-5">
         <div className="min-w-0 space-y-5">
           <Card className="min-w-0 overflow-hidden">
             <CardHeader title={t("members")} />
@@ -345,7 +345,7 @@ export default async function TeamPage({
                 .filter(
                   (person) =>
                     person.user_id === ctx.userId ||
-                    (verifiedManager &&
+                    (canManage &&
                       (roleById.get(person.role_id)?.rank ?? 0) < myRank &&
                       canActOnRecord(
                         ctx,
@@ -404,7 +404,7 @@ export default async function TeamPage({
           ) : null}
           <WorkspaceInvitationHistory ctx={ctx} verified={verifiedManager} locale={locale} roles={roleById} />
         </div>
-        <div className="space-y-5">
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
           <WorkspaceUnitWorkload ctx={ctx} locale={locale} />
           <WorkspaceDepartments
             departments={

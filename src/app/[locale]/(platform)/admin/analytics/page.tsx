@@ -74,9 +74,10 @@ export default async function AnalyticsPage({
   const page = "/admin/analytics?" + analyticsReportQuery(pMonths, requestedCurrency);
   const currencyCopy = analyticsCurrencyCopy(locale);
   const supabase = await createClient();
-  const [moduleNames, analytics, moneyResult] = await Promise.all([
+  const [moduleNames, analytics, usage, moneyResult] = await Promise.all([
     supabase.from("modules").select("key,name_ar"),
     supabase.rpc("platform_analytics", { p_months: pMonths }),
+    supabase.rpc("platform_module_usage"),
     supabase.rpc("platform_analytics_currency", { p_months: pMonths, p_currency: requestedCurrency }),
   ]);
   const a = analytics.data as Analytics | null;
@@ -109,7 +110,12 @@ export default async function AnalyticsPage({
   const adoption = a.module_adoption
     .map((m) => ({ ...m, name: arabicNames.get(m.key) || m.name }))
     .sort((a, b) => b.active_organizations - a.active_organizations || a.name.localeCompare(b.name, locale));
-  const adoptionMax = adoption[0]?.active_organizations ?? 0;
+  const used = usage.error ? null : (usage.data as Record<string, { customers: number; records: number }> | null);
+  // With real use available, show who works in each module, not who merely has it switched on.
+  const modules = (used ? adoption.filter((item) => used[item.key]) : adoption)
+    .map((item) => ({ ...item, users: used?.[item.key]?.customers ?? item.active_organizations }))
+    .sort((a, b) => b.users - a.users || a.name.localeCompare(b.name, locale));
+  const adoptionMax = Math.max(1, ...modules.map((item) => (used ? item.active_organizations : item.users)));
   const ar = locale === "ar";
   const periodLabel = (n: number) => {
     const number = formatNumber(n, locale);
@@ -255,23 +261,25 @@ export default async function AnalyticsPage({
       <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
         <ChartCard
           title={t("moduleAdoption")}
-          description={c.adoption}
-          actions={<OptimusChartHelp name={t("moduleAdoption")} explanation={c.adoption} />}
+          description={used ? tx("realUse") : c.adoption}
+          actions={<OptimusChartHelp name={t("moduleAdoption")} explanation={used ? tx("realUseHelp") : c.adoption} />}
         >
-          {adoption.length ? (
+          {modules.length ? (
             <ol className="grid gap-3">
-              {adoption.slice(0, 8).map((item) => (
+              {modules.slice(0, 10).map((item) => (
                 <li key={item.key} className="grid gap-1.5">
                   <div className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="min-w-0 font-medium">{item.name}</span>
                     <span className="shrink-0 text-muted tabular-nums">
-                      {tx("usedBy", { count: item.active_organizations })}
+                      {used
+                        ? tx("usedOf", { used: item.users, total: item.active_organizations })
+                        : tx("usedBy", { count: item.users })}
                     </span>
                   </div>
                   <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-muted">
                     <div
                       className="h-full rounded-full bg-chart-3"
-                      style={{ width: (adoptionMax > 0 ? (item.active_organizations / adoptionMax) * 100 : 0) + "%" }}
+                      style={{ width: Math.min(100, (item.users / adoptionMax) * 100) + "%" }}
                     />
                   </div>
                 </li>
@@ -282,8 +290,14 @@ export default async function AnalyticsPage({
             label={c.chartData}
             title={t("moduleAdoption")}
             locale={locale}
-            columns={[tc("name"), t("totalOrgs")]}
-            rows={adoption.map((item) => [item.name, item.active_organizations])}
+            columns={
+              used ? [tc("name"), tx("usingNow"), tx("recordsAdded"), tx("switchedOn")] : [tc("name"), t("totalOrgs")]
+            }
+            rows={modules.map((item) =>
+              used
+                ? [item.name, item.users, used[item.key]?.records ?? 0, item.active_organizations]
+                : [item.name, item.users],
+            )}
             empty={tc("noData")}
           />
         </ChartCard>

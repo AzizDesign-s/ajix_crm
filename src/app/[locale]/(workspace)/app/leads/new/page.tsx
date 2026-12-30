@@ -52,7 +52,12 @@ export default async function NewLeadPage({
       {copy.state === "ready" ? <Alert>{(await getTranslations("recordPager"))("copyNote")}</Alert> : null}
       <RecordForm
         schema="lead"
-        sections={sections}
+        sections={
+          // Copied details must be seen, so a copy starts with every field open.
+          copy.state === "ready"
+            ? sections.map((part) => ({ ...part, fields: part.fields.map((field) => ({ ...field, more: false })) }))
+            : sections
+        }
         defaultValues={{
           priority: "medium",
           currency: ctx.organization.currency,
@@ -63,6 +68,7 @@ export default async function NewLeadPage({
         action={create}
         submitLabel={tc("create")}
         allowCreateAnother
+        matches
         draftKey={copy.state === "ready" ? undefined : `${ctx.organization.id}:${ctx.userId}:leads`}
         redirectTo="/app/leads/:id"
         cancelHref="/app/leads"

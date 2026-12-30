@@ -23,7 +23,7 @@ import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { createTicket } from "@/features/support/actions";
 import { TicketThread } from "@/features/support/ticket-thread";
 import { Link } from "@/i18n/navigation";
-import { canWrite } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
@@ -64,8 +64,9 @@ export default async function SupportPage({
           workspace={{
             organization: ctx.organization.id,
             user: ctx.userId,
-            canManage: canWrite(ctx, "settings.manage"),
-            writable: ctx.accessLevel === "write",
+            // An expired customer can still talk to AJIX, for example about renewing.
+            canManage: can(ctx, "settings.manage"),
+            writable: ctx.accessLevel !== "none",
           }}
           threadParams={sp}
           backHref={listHref}

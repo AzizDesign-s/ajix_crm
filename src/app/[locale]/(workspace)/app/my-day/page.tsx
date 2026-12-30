@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { ErrorState, EmptyState } from "@/components/ui/feedback";
 import { buttonClass } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/page-header";
 import { first, type SearchParams } from "@/lib/list-params";
+import { CompleteTick } from "@/features/activities/activity-actions";
 import { MyDayOverview } from "@/features/activities/my-day-overview";
 import { PriorityCustomers } from "@/features/activities/priority-customers";
 import { dayGreeting, myDayBounds, upcomingDeadlineBounds } from "@/features/activities/my-day";
@@ -118,80 +121,84 @@ export default async function MyDay({
     recentlyUpdated,
     recentlyAssigned,
   ]);
-  type Result = {
-    data: { id: string; subject: string; due_at: string | null }[] | null;
-    count: number | null;
-    error: unknown;
+  type Row = { id: string; subject: string; due_at: string | null };
+  type Result = { data: Row[] | null; count: number | null; error: unknown };
+  const listed = new Set(
+    [overdue, today, upcoming, noDue].flatMap((result) => (result.data ?? []).map((row) => row.id)),
+  );
+  const without = (result: Result | null): Result | null => {
+    if (!result || result.error) return result;
+    const data = (result.data ?? []).filter((row) => !listed.has(row.id));
+    data.forEach((row) => listed.add(row.id));
+    return { data, count: null, error: null };
   };
-  type Panel = { title: string; result: Result; href?: string; late?: boolean };
-  const entries = (result: Result, href?: string, late?: boolean) =>
+  const justAssigned = new Set((recentAssignments?.data ?? []).map((row) => row.id));
+  // One activity appears once: what is due comes first, and only the rest is repeated under a later heading.
+  const assigned = without(recentAssignments);
+  const updated = without(recentUpdates);
+  const canFinish = canWrite(ctx, "activities.update") && fieldAccess(ctx, "activity", "status") === "edit";
+  const filled = (result: Result | null) => Boolean(result && (result.error || result.data?.length));
+  const entries = (result: Result, options: { href?: string; late?: boolean; closed?: boolean } = {}) =>
     result.error ? (
       <ErrorState title={t("loadError")} />
-    ) : !result.data?.length ? (
-      <EmptyState compact title={t("empty")} />
     ) : (
       <>
-        <ul className="-my-2 divide-y divide-border">
-          {result.data.map((row) => (
-            <li key={row.id} className="flex flex-col gap-x-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between">
-              <Link
-                href={`/app/activities/${row.id}`}
-                className="min-w-0 text-sm font-medium break-words hover:text-primary focus-visible:underline"
-              >
-                {row.subject}
-              </Link>
-              {row.due_at ? (
-                <time
-                  className={cn("shrink-0 text-13 tabular-nums", late ? "text-danger" : "text-muted")}
-                  dateTime={row.due_at}
-                >
-                  {formatDateTime(row.due_at, locale, ctx.organization.timezone)}
-                </time>
-              ) : null}
+        <ul className="divide-y divide-border">
+          {(result.data ?? []).map((row) => (
+            <li key={row.id} className="flex items-start gap-x-2 py-2">
+              {canFinish && !options.closed ? <CompleteTick id={row.id} subject={row.subject} /> : null}
+              <div className="flex min-w-0 flex-1 flex-col gap-x-4 py-1 sm:flex-row sm:items-baseline sm:justify-between">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link
+                    href={`/app/activities/${row.id}`}
+                    className="min-w-0 text-sm font-medium break-words hover:text-primary focus-visible:underline"
+                  >
+                    <bdi>{row.subject}</bdi>
+                  </Link>
+                  {!options.closed && justAssigned.has(row.id) ? <Badge tone="blue">{t("newForYou")}</Badge> : null}
+                </span>
+                {row.due_at ? (
+                  <time
+                    className={cn("shrink-0 text-13 tabular-nums", options.late ? "text-danger" : "text-muted")}
+                    dateTime={row.due_at}
+                  >
+                    {formatDateTime(row.due_at, locale, ctx.organization.timezone)}
+                  </time>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
         {(result.count ?? 0) > limit ? (
-          <p className="mt-4 text-13 text-muted">{t(href ? "more" : "recentLatest", { limit })}</p>
+          <p className="mt-2 text-13 text-muted">{t(options.href ? "more" : "recentLatest", { limit })}</p>
         ) : null}
       </>
     );
-  const list = ({ title, result, href, late }: Panel) => (
-    <Card key={title}>
-      <CardHeader
-        title={title}
-        description={result.error || result.count === null ? undefined : t("count", { count: result.count })}
-        actions={
-          href ? (
-            <Link href={href} className={buttonClass("ghost", "sm")}>
+  const section = (
+    title: string,
+    result: Result | null,
+    options: { href?: string; late?: boolean; closed?: boolean } = {},
+  ) =>
+    result && filled(result) ? (
+      <section key={title} className="px-5 py-4">
+        <div className="mb-1 flex min-h-9 flex-wrap items-center justify-between gap-x-3">
+          <h2 className={cn("text-sm font-semibold", options.late && "text-danger")}>
+            {title}
+            {result.error || result.count === null ? null : (
+              <span className="ms-2 font-normal text-muted">{result.count}</span>
+            )}
+          </h2>
+          {options.href ? (
+            <Link href={options.href} className={buttonClass("ghost", "sm")}>
               {t("viewAll")}
             </Link>
-          ) : undefined
-        }
-      />
-      <CardBody>{entries(result, href, late)}</CardBody>
-    </Card>
-  );
-  // What needs doing now comes first; history and undated work follow.
-  const late: Panel = {
-    title: t("overdue"),
-    result: overdue,
-    href: "/app/activities?who=mine&due=overdue",
-    late: true,
-  };
-  const focus: Panel[] = [
-    ...(overdue.error || overdue.count ? [late] : []),
-    { title: t("today"), result: today, href: "/app/activities?who=mine&due=today" },
-  ];
-  const later: Panel[] = [
-    ...(overdue.error || overdue.count ? [] : [late]),
-    { title: t("noDueTasks"), result: noDue, href: "/app/activities?who=mine&view=tasks&due=no-date" },
-    ...(recentAssignments ? [{ title: t("recentAssignments"), result: recentAssignments }] : []),
-    ...(recentUpdates ? [{ title: t("recentUpdates"), result: recentUpdates }] : []),
-    ...(completedToday
-      ? [{ title: t("completedToday"), result: completedToday, href: "/app/activities?who=mine&due=completed-today" }]
-      : []),
-  ];
+          ) : null}
+        </div>
+        {entries(result, options)}
+      </section>
+    ) : null;
+  const waiting = [overdue, today, noDue, assigned].some(filled);
+  const history = [completedToday, updated].some(filled);
   return (
     <OptimusCreateFrame
       hero
@@ -242,11 +249,19 @@ export default async function MyDay({
       ) : null}
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
-          {focus.map(list)}
-          <Card>
-            <CardHeader
-              title={t("upcoming")}
-              actions={
+          <Card className="divide-y divide-border">
+            {waiting ? null : (
+              <div className="px-5 py-4">
+                <EmptyState compact title={t("allDone")} />
+              </div>
+            )}
+            {section(t("overdue"), overdue, { href: "/app/activities?who=mine&due=overdue", late: true })}
+            {section(t("today"), today, { href: "/app/activities?who=mine&due=today" })}
+            {section(t("noDueTasks"), noDue, { href: "/app/activities?who=mine&view=tasks&due=no-date" })}
+            {section(t("recentAssignments"), assigned)}
+            <section className="px-5 py-4">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
+                <h2 className="text-sm font-semibold">{t("upcoming")}</h2>
                 <LinkTabs
                   className="-my-2 mb-0 border-b-0"
                   active={range}
@@ -255,11 +270,25 @@ export default async function MyDay({
                     { key: "week", label: t("nextSeven"), href: "/app/my-day?upcoming=week" },
                   ]}
                 />
-              }
-            />
-            <CardBody>{entries(upcoming, "/app/activities?who=mine&due=" + range)}</CardBody>
+              </div>
+              {filled(upcoming) ? (
+                entries(upcoming, { href: "/app/activities?who=mine&due=" + range })
+              ) : (
+                <p className="py-2 text-sm text-muted">{t("empty")}</p>
+              )}
+            </section>
           </Card>
-          <div className="grid gap-4 lg:grid-cols-2">{later.map(list)}</div>
+          {history ? (
+            <Disclosure label={t("history")}>
+              <Card className="divide-y divide-border">
+                {section(t("completedToday"), completedToday, {
+                  href: "/app/activities?who=mine&due=completed-today",
+                  closed: true,
+                })}
+                {section(t("recentUpdates"), updated)}
+              </Card>
+            </Disclosure>
+          ) : null}
         </div>
         <div className="min-w-0 space-y-4">
           <MyDayOverview ctx={ctx} locale={locale} />

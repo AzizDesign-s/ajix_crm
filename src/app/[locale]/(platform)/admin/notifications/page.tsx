@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { notificationText } from "@/features/shell/notification-title";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
 import { notificationPreferencesCopy } from "@/features/platform/notification-preferences-copy";
@@ -42,8 +43,8 @@ export default async function PlatformNotificationsPage({ params }: { params: Pr
           <ul className="divide-y divide-border">
             {rows.map((n) => (
               <li key={n.id} className={cn("px-5 py-3", !n.read_at && "bg-primary-soft/30")}>
-                <p className={cn("text-sm", !n.read_at && "font-semibold")}>{n.title}</p>
-                {n.body ? <p className="text-xs text-muted">{n.body}</p> : null}
+                <p className={cn("text-sm", !n.read_at && "font-semibold")}>{notificationText(n.title, locale)}</p>
+                {n.body ? <p className="text-xs text-muted">{notificationText(n.body, locale)}</p> : null}
                 <p className="text-2xs text-muted">{formatDateTime(n.created_at, locale)}</p>
               </li>
             ))}

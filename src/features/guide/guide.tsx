@@ -1,14 +1,16 @@
 "use client";
 
 import { ChevronRight, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppearancePreference } from "@/components/appearance-preferences-runtime";
 import { Falcon, type FalconMood } from "@/components/motion/falcon";
 import { buttonClass } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
+import { WORK_SAVED } from "@/hooks/use-action";
 import { cn } from "@/lib/utils";
-import { factsForPage, guideBriefSchema, newsArrived, type GuideBrief, type GuideFact } from "./guide-model";
+import { notificationText } from "@/features/shell/notification-title";
+import { factsForPage, guideBriefSchema, guideStep, newsArrived, type GuideBrief, type GuideFact } from "./guide-model";
 
 const REFRESH_MS = 60_000;
 const SPEAK_MS = 9_000;
@@ -79,6 +81,17 @@ export function GuideProvider({
       clearInterval(timer);
     };
   }, [hidden, load]);
+  // Finished work must not be offered again: look once more right after something was saved.
+  useEffect(() => {
+    if (hidden) return;
+    const controller = new AbortController();
+    const again = () => void load(controller.signal);
+    window.addEventListener(WORK_SAVED, again);
+    return () => {
+      controller.abort();
+      window.removeEventListener(WORK_SAVED, again);
+    };
+  }, [hidden, load]);
   const value = useMemo<Guide>(
     () => ({
       brief,
@@ -99,7 +112,13 @@ function GuideMessage({ guide, className }: { guide: Guide; className?: string }
   const t = useTranslations("guide");
   const [index, setIndex] = useState(0);
   const { facts } = guide;
+  const locale = useLocale();
+  const pathname = usePathname();
   const current = facts[index % Math.max(1, facts.length)];
+  const step = current ? guideStep(current, pathname) : null;
+  const words = step?.next
+    ? t("nextTask", { task: current!.next!.text })
+    : notificationText(current?.text ?? null, locale);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
       <p className="min-w-0 flex-1 basis-40 text-13 leading-5" aria-live="polite">
@@ -108,7 +127,7 @@ function GuideMessage({ guide, className }: { guide: Guide; className?: string }
             <span className="font-semibold">
               {t(`facts.${current.kind}`, { count: current.count, plus: current.more ? "+" : "" })}
             </span>
-            {current.text ? <span className="block [overflow-wrap:anywhere] text-muted">{current.text}</span> : null}
+            {words ? <span className="block [overflow-wrap:anywhere] text-muted">{words}</span> : null}
           </>
         ) : (
           t(guide.brief ? "clear" : "checking")
@@ -116,9 +135,11 @@ function GuideMessage({ guide, className }: { guide: Guide; className?: string }
       </p>
       {current ? (
         <span className="flex items-center gap-1">
-          <Link href={current.href} className={buttonClass("outline", "xs")}>
-            {t(`open.${current.kind}`)}
-          </Link>
+          {step ? (
+            <Link href={step.href} className={buttonClass("outline", "xs")}>
+              {t(step.next ? "openNext" : `open.${current.kind}`)}
+            </Link>
+          ) : null}
           {facts.length > 1 ? (
             <button
               type="button"
@@ -149,7 +170,10 @@ export function HeroGuideNote() {
   return <GuideMessage guide={guide} className="hero-note mt-2 w-fit max-w-full" />;
 }
 
-/** The same falcon on every other page, in the corner, with a message when there is one worth giving. */
+/** Someone filling in a form is left alone: the falcon waits until it is asked. */
+const formOpen = () => Boolean(document.querySelector("#main :is(form textarea, .action-dock, [data-save-bar])"));
+
+/** The same falcon on every other page, in the top bar so it never lies over the work. */
 export function FloatingGuide() {
   const t = useTranslations("guide");
   const guide = useGuide();
@@ -169,9 +193,17 @@ export function FloatingGuide() {
     } catch {
       return;
     }
-    const timer = setTimeout(() => setOpen(true), 600);
+    const timer = setTimeout(() => {
+      if (!formOpen()) setOpen(true);
+    }, 600);
     return () => clearTimeout(timer);
   }, [ready, cueId]);
+  // The next page starts with it closed.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOpen(false);
+  }
   useEffect(() => {
     if (!open || held) return;
     const timer = setTimeout(() => setOpen(false), SPEAK_MS);

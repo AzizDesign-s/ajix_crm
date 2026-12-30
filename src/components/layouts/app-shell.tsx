@@ -64,6 +64,7 @@ import { clearDrafts } from "@/components/forms/record-draft";
 import { filterNavigation } from "./navigation-filter";
 import { WorkspaceNavigationGroup } from "./workspace-navigation-group";
 import { workspaceParentRoute } from "./workspace-shell-controls-model";
+import { notificationText } from "@/features/shell/notification-title";
 import { navigationBadgeText, type NavigationBadges } from "@/features/shell/workspace-navigation-badges-model";
 
 export type ShellNotification = {
@@ -388,9 +389,11 @@ function NotificationCenter({
                 {!n.read_at ? (
                   <span className="me-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden />
                 ) : null}
-                {n.title}
+                {notificationText(n.title, locale)}
               </p>
-              {n.body ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{n.body}</p> : null}
+              {n.body ? (
+                <p className="mt-0.5 line-clamp-2 text-xs text-muted">{notificationText(n.body, locale)}</p>
+              ) : null}
               <p className="mt-1 text-2xs text-subtle">
                 <RelativeTime value={n.created_at} locale={locale} />
               </p>
@@ -789,6 +792,7 @@ export function AppShell({
                   items={quickCreate.map((q) => ({ label: q.label, href: `/${locale}${q.href}` }))}
                 />
               ) : null}
+              <FloatingGuide />
               {platformChrome ? <PlatformStatus /> : null}
               <NotificationCenter
                 notifications={notifications}
@@ -896,7 +900,6 @@ export function AppShell({
           switchWorkspace={switchOrg}
           settingsEntries={settingsEntries}
         />
-        <FloatingGuide />
       </div>
     </GuideProvider>
   );

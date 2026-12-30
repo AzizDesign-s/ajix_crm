@@ -14,13 +14,14 @@ import { OptimusTable } from "@/components/platform/optimus-table";
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { countMetricDays, metricDayWindow } from "@/features/platform/list-kpi-chart";
 import { subscriptionDeadline, subscriptionDeadlineOptions } from "@/features/platform/subscription-deadlines";
+import { subscriptionKeyDate } from "@/features/platform/customer-state";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { buildQueryString, escapeSearch, first, parseListParams, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { redirect } from "next/navigation";
 
 const path = "/admin/subscriptions";
@@ -96,7 +97,7 @@ export default async function SubscriptionsPage({
   let query = db
     .from("subscriptions")
     .select(
-      "id,organization_id,status,billing_cycle,price,currency,current_period_end,trial_ends_at,grace_ends_at," +
+      "id,organization_id,updated_at,status,billing_cycle,price,currency,current_period_end,trial_ends_at,grace_ends_at,suspended_at,cancelled_at," +
         relation +
         ",package_versions(version,packages!package_versions_package_id_fkey(name))",
       { count: "exact" },
@@ -282,9 +283,7 @@ export default async function SubscriptionsPage({
               ]}
               labels={commercialTableLabels(locale, c.noSubscriptions)}
               rows={rows.map((s) => {
-                const trial = s.status === "trialing" && s.trial_ends_at;
-                const grace = s.status === "grace" && s.grace_ends_at;
-                const date = trial || grace || s.current_period_end;
+                const date = subscriptionKeyDate(s, locale);
                 const href = path + "/" + s.id;
                 return {
                   key: s.id,
@@ -311,11 +310,9 @@ export default async function SubscriptionsPage({
                     ),
                     date: (
                       <>
-                        {date ? formatDate(date, locale) : "—"}
+                        {date?.value ?? "—"}
                         {date ? (
-                          <p className="text-xs text-muted">
-                            {trial ? c.trialEnds : grace ? c.graceEnds : c.periodEnds}
-                          </p>
+                          <p className={date.ended ? "text-xs text-danger" : "text-xs text-muted"}>{date.label}</p>
                         ) : null}
                       </>
                     ),

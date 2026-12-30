@@ -7,7 +7,7 @@ const utcDate = z.iso.date();
 function isDate(value: string): boolean {
   return !value.startsWith("0000-") && utcDate.safeParse(value).success;
 }
-const auditFilterKeys = ["scope", "actor_type", "from", "to", "q", "organization_id"] as const;
+const auditFilterKeys = ["scope", "actor_type", "from", "to", "q", "organization_id", "automatic"] as const;
 const auditQueryKeys = [...auditFilterKeys, "page", "size", "sort", "dir"] as const;
 
 export function auditQuery(input: SearchParams | URLSearchParams) {
@@ -37,6 +37,7 @@ export function auditQuery(input: SearchParams | URLSearchParams) {
   const invalidFilters =
     auditFilterKeys.some((key) => key !== "organization_id" && Array.isArray(params[key])) ||
     Boolean((first(params.scope) && !scope) || (first(params.actor_type) && !actor));
+  const showAutomatic = first(params.automatic) === "show" || Boolean(actor && actor !== "user" && actor !== "support");
   const invalidDate = Boolean((start && !isDate(start)) || (end && !isDate(end)) || (start && end && start > end));
   return {
     list,
@@ -45,11 +46,13 @@ export function auditQuery(input: SearchParams | URLSearchParams) {
     invalidFilters,
     start: start.slice(0, 10),
     end: end.slice(0, 10),
+    showAutomatic,
     filtered: Boolean(scope || actor || start || end || list.q),
     rpcParameters: {
       scope,
       organization_id: organizationId.success && !invalidOrganization ? organizationId.data : null,
       actor_type: actor,
+      automatic: showAutomatic ? null : ("hide" as const),
       q: list.q,
       from: start || null,
       to: end || null,

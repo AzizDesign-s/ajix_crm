@@ -57,9 +57,30 @@ async function workspaceBrief(ctx: WorkspaceContext): Promise<GuideBrief> {
       "/app/leads",
     );
   };
-  const [news, today, badges] = await Promise.all([
+  const nextTask = async () => {
+    if (
+      !can(ctx, "activities.read") ||
+      !["subject", "due_at", "status", "owner_id"].every((f) => fieldAccess(ctx, "activity", f) !== "hidden")
+    )
+      return undefined;
+    const { data } = await db
+      .from("activities")
+      .select("id, subject")
+      .eq("organization_id", org)
+      .eq("owner_id", ctx.userId)
+      .in("status", ["open", "in_progress"])
+      .is("deleted_at", null)
+      .lt("due_at", myDayBounds(ctx.organization.timezone).end)
+      .order("due_at")
+      .order("id")
+      .limit(1);
+    const row = data?.[0];
+    return row ? { text: String(row.subject).slice(0, 300), href: "/app/activities/" + row.id } : undefined;
+  };
+  const [news, today, next, badges] = await Promise.all([
     notice(),
     leads(),
+    nextTask(),
     readWorkspaceNavigationBadges(ctx, authorizedWorkspaceNavigation(ctx)),
   ]);
   const { myDay, approvalInbox } = badges;
@@ -67,7 +88,7 @@ async function workspaceBrief(ctx: WorkspaceContext): Promise<GuideBrief> {
     unread: news.unread,
     facts: [
       ...news.facts,
-      ...(myDay ? [{ kind: "due" as const, count: myDay.count, href: "/app/my-day" }] : []),
+      ...(myDay ? [{ kind: "due" as const, count: myDay.count, href: "/app/my-day", next }] : []),
       ...(approvalInbox
         ? [
             {

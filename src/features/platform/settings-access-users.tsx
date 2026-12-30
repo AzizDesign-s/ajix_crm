@@ -59,7 +59,7 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
             description={
               locale === "ar"
                 ? "تغييرات الوصول تتطلب مصادقة ثنائية. إيقاف الحساب يمنع الوصول إلى المنصة، لكنه لا يلغي جلسات مزود الهوية."
-                : "Access changes require MFA. Deactivation blocks platform access; it does not revoke identity-provider sessions."
+                : "Access changes require two-step sign-in. Deactivation blocks platform access; it does not revoke identity-provider sessions."
             }
           />
           {users.error || roles.error || profiles.error ? (

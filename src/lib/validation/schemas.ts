@@ -263,6 +263,15 @@ export const convertLeadSchema = z
   .refine((v) => v.company_mode !== "existing" || Boolean(v.company_id), {
     message: "Select a company",
     path: ["company_id"],
+  })
+  // Without these two the forecast counts a deal of nothing, due never.
+  .refine((v) => !v.create_deal || Number(v.deal_value) > 0, {
+    message: "This field is required",
+    path: ["deal_value"],
+  })
+  .refine((v) => !v.create_deal || Boolean(v.expected_close_date), {
+    message: "This field is required",
+    path: ["expected_close_date"],
   });
 
 /* ------------------------------ Organization ------------------------------ */
@@ -565,6 +574,8 @@ export const paymentSchema = z.object({
 export const announcementSchema = z.object({
   title: requiredText(160),
   body: requiredText(5000),
+  title_ar: text(160),
+  body_ar: text(5000),
   kind: z.enum(["general", "maintenance", "subscription", "feature"]),
   audience: z.enum(["global", "organization"]),
   organization_id: uuid,

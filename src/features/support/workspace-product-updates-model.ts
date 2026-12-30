@@ -7,6 +7,8 @@ export const productUpdatesSchema = z
         id: z.uuid(),
         title: z.string().max(160),
         body: z.string().max(5000),
+        title_ar: z.string().max(160).nullish(),
+        body_ar: z.string().max(5000).nullish(),
         kind: productUpdateKind,
         audience: z.enum(["global", "organization"]),
         starts_at: z.iso.datetime({ offset: true }),
@@ -16,6 +18,15 @@ export const productUpdatesSchema = z
       .strict(),
   )
   .max(21);
+/** The Arabic text for Arabic readers when it was written, otherwise the English text. */
+export function productUpdateText(
+  row: { title: string; body: string; title_ar?: string | null; body_ar?: string | null },
+  locale: string,
+) {
+  const ar = locale === "ar";
+  return { title: (ar && row.title_ar) || row.title, body: (ar && row.body_ar) || row.body };
+}
+
 export function productUpdatesCopy(locale: string) {
   const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   return {
@@ -25,8 +36,8 @@ export function productUpdatesCopy(locale: string) {
       "إعلانات المنتج والصيانة والاشتراك الحالية لمساحة العمل هذه.",
     ),
     authored: t(
-      "Announcements are shown in the language they were published in. Expired announcements are not shown.",
-      "تظهر الإعلانات باللغة التي نُشرت بها، ولا تظهر الإعلانات المنتهية.",
+      "Announcements without an Arabic text are shown in English. Expired announcements are not shown.",
+      "تظهر الإعلانات التي لا يوجد لها نص عربي بالإنجليزية، ولا تظهر الإعلانات المنتهية.",
     ),
     all: t("All updates", "كل التحديثات"),
     empty: t("No current announcements here.", "لا توجد إعلانات حالية هنا."),

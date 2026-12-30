@@ -312,8 +312,8 @@ export function QuotationBuilder({
             {errors.items}
           </Alert>
         ) : null}
-        <div role="region" aria-label={t("lineItems")} tabIndex={0} className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+        <div role="region" aria-label={t("lineItems")} tabIndex={0} className="@container overflow-x-auto">
+          <table className="line-editor w-full text-sm">
             <thead className="bg-surface-muted text-13 text-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 text-start font-medium">
@@ -364,9 +364,10 @@ export function QuotationBuilder({
                 const err = (f: string) => errors[`items.${index}.${f}`];
                 return (
                   <tr key={item.key} className="align-top">
-                    <td className="px-3 py-2">
+                    <td data-cell="item" className="px-3 py-2">
                       <Input
                         aria-label={`${t("item")} ${index + 1}`}
+                        placeholder={t("item")}
                         value={item.name}
                         onChange={(e) => update(item.key, { name: e.target.value })}
                         aria-invalid={Boolean(err("name")) || undefined}
@@ -380,7 +381,7 @@ export function QuotationBuilder({
                         aria-label={`${tc("description")} ${index + 1}`}
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label={t("quantity")} className="px-2 py-2">
                       <Input
                         type="number"
                         min="0.001"
@@ -398,7 +399,7 @@ export function QuotationBuilder({
                         aria-label={`${tp("unit")} ${index + 1}`}
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label={t("unitPrice")} className="px-2 py-2">
                       <Input
                         type="number"
                         min="0"
@@ -439,7 +440,7 @@ export function QuotationBuilder({
                         />
                       ) : null}
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label={t("discount")} className="px-2 py-2">
                       <Input
                         type="number"
                         min="0"
@@ -453,7 +454,7 @@ export function QuotationBuilder({
                       />
                       {discountTooHigh ? <p className="mt-1 text-xs text-danger">≤ {item.max_discount}%</p> : null}
                     </td>
-                    <td className="px-2 py-2">
+                    <td data-label={tp("taxCategory")} className="px-2 py-2">
                       <Select
                         value={item.tax_category}
                         onChange={(e) => update(item.key, { tax_category: e.target.value as TaxCategory })}
@@ -473,13 +474,17 @@ export function QuotationBuilder({
                         />
                       ) : null}
                     </td>
-                    <td className="tabular px-3 py-2 text-end font-medium">
+                    <td
+                      data-cell="total"
+                      data-label={t("lineTotal")}
+                      className="tabular px-3 py-2 text-end font-medium"
+                    >
                       {line ? money(line.total) : "—"}
                       {line && Number(line.tax) ? (
                         <p className="text-xs font-normal text-muted">+ {money(line.tax)}</p>
                       ) : null}
                     </td>
-                    <td className="py-2 pe-2">
+                    <td data-cell="remove" className="py-2 pe-2">
                       <Button
                         size="icon-sm"
                         variant="ghost"

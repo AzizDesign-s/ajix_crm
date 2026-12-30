@@ -32,6 +32,12 @@ import { formatDateTime, formatNumber } from "@/lib/utils";
 
 const path = "/admin/announcements";
 type JoinedOrg = { name: string } | null;
+const announcementFormValues = (row: Record<string, unknown>) =>
+  Object.fromEntries(
+    ["title", "body", "title_ar", "body_ar", "kind", "audience", "organization_id", "starts_at", "ends_at"].map(
+      (key) => [key, row[key]],
+    ),
+  );
 
 export async function generateMetadata() {
   const t = await getTranslations("nav");
@@ -62,12 +68,7 @@ export default async function AnnouncementsPage({
   const editing = requested && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(requested) ? requested : undefined;
   const db = await createClient();
   const editor = editing
-    ? db
-        .from("platform_announcements")
-        .select("id,title,body,kind,audience,organization_id,starts_at,ends_at")
-        .eq("id", editing)
-        .eq("is_published", false)
-        .maybeSingle()
+    ? db.from("platform_announcements").select("*").eq("id", editing).eq("is_published", false).maybeSingle()
     : null;
   const now = new Date();
   let q = db
@@ -158,6 +159,8 @@ export default async function AnnouncementsPage({
             fields: [
               { name: "title", label: c.title, required: true, span: 2 },
               { name: "body", label: c.body, type: "textarea", required: true, span: 2 },
+              { name: "title_ar", label: c.titleAr, hint: c.arabicHint, span: 2 },
+              { name: "body_ar", label: c.bodyAr, type: "textarea", span: 2 },
               {
                 name: "kind",
                 label: t("kind"),
@@ -188,7 +191,7 @@ export default async function AnnouncementsPage({
             ],
           },
         ]}
-        defaultValues={editingDraft ?? { kind: "general", audience: "global" }}
+        defaultValues={editingDraft ? announcementFormValues(editingDraft) : { kind: "general", audience: "global" }}
         action={save}
         redirectTo={listHref}
         cancelHref={listHref}

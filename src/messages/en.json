@@ -126,7 +126,7 @@
     "enabled": "Private comments opt-in recorded.",
     "revoked": "Private comments opt-in revoked.",
     "unchanged": "No change was needed.",
-    "unavailable": "Could not review this Lite assignment. Confirm platform access and MFA.",
+    "unavailable": "Could not review this Lite assignment. Confirm platform access and two-step sign-in.",
     "conflict": "The membership, terms or review changed. Review the current assignment again."
   },
   "dashboardPreviewEdit": {
@@ -235,7 +235,7 @@
   "profileOtherSessions": {
     "title": "Sign out other sessions",
     "hint": "Request sign-out for your other AJIX sessions while keeping this one.",
-    "verifyButton": "Verify with MFA to continue",
+    "verifyButton": "Verify with two-step sign-in to continue",
     "confirmBody": "This affects your own AJIX account across all workspaces and the platform, not just this workspace. Your current session is kept. Other sessions will need to sign in again.",
     "expiry": "Existing access tokens on other sessions may still work until they expire. This does not affect other people’s accounts.",
     "confirm": "Confirm other-session sign-out",
@@ -460,7 +460,7 @@
     "pageLimit": "This directory shows up to {limit} documents. Open the CRM record to find older attachments."
   },
   "workspaceBranches": {
-    "leadCountsHint": "Counts use your existing Leads access and explicit branch associations only. Deleted, archived and converted leads are excluded.",
+    "leadCountsHint": "A lead counts for the branch chosen on it. When no branch is chosen, it counts for the branch of the person who owns it. Deleted, archived and converted leads are left out.",
     "leadCountsOwn": "Leads you own",
     "leadCountsTeam": "Your team’s Leads access",
     "leadCountsAll": "Workspace Leads access",
@@ -511,7 +511,8 @@
     "howCounted": "How these numbers are counted",
     "placeEmployee": "Place an employee",
     "codeHint": "A short code, such as DXB-01",
-    "emptyBody": "Add your first branch to place employees, set its hours and choose its pipeline."
+    "emptyBody": "Add your first branch to place employees, set its hours and choose its pipeline.",
+    "ownerLeads": "{count, plural, one {# of them counts through its owner’s branch} other {# of them count through their owner’s branch}}"
   },
   "workspaceHelp": {
     "title": "Help Center",
@@ -580,7 +581,7 @@
             "description": "Review your current session and authorized workspace access information.",
             "session": "Current session",
             "sessionHint": "This assurance describes the session you are using now, not enrollment on another device.",
-            "aal2": "MFA verified in this session",
+            "aal2": "Signed in with two steps",
             "aal1": "First-factor session",
             "unknown": "Session assurance unavailable",
             "notInventory": "This view does not list other devices, sessions, or sign-in attempts.",
@@ -650,8 +651,8 @@
             "unchanged": "The target was already set.",
             "stale": "The workspace month or currency changed. Refresh and try again.",
             "invalid": "Enter a positive amount with up to two decimals.",
-            "failed": "Could not save the target. Check access and MFA.",
-            "allocateUnavailable": "Allocation needs verified MFA and an eligible employee in your scope."
+            "failed": "Could not save the target. Check access and two-step sign-in.",
+            "allocateUnavailable": "Allocation needs two-step sign-in and an eligible employee in your scope."
           },
           "workspaceEmployeeDetail": {
             "title": "Employee details",
@@ -715,7 +716,7 @@
         "description": "Review your current session and authorized workspace access information.",
         "session": "Current session",
         "sessionHint": "This assurance describes the session you are using now, not enrollment on another device.",
-        "aal2": "MFA verified in this session",
+        "aal2": "Signed in with two steps",
         "aal1": "First-factor session",
         "unknown": "Session assurance unavailable",
         "notInventory": "This view does not list other devices, sessions, or sign-in attempts.",
@@ -785,8 +786,8 @@
         "unchanged": "The target was already set.",
         "stale": "The workspace month or currency changed. Refresh and try again.",
         "invalid": "Enter a positive amount with up to two decimals.",
-        "failed": "Could not save the target. Check access and MFA.",
-        "allocateUnavailable": "Allocation needs verified MFA and an eligible employee in your scope."
+        "failed": "Could not save the target. Check access and two-step sign-in.",
+        "allocateUnavailable": "Allocation needs two-step sign-in and an eligible employee in your scope."
       },
       "workspaceEmployeeDetail": {
         "title": "Employee details",
@@ -838,7 +839,7 @@
       "profile": {
         "workspacePhotoUnavailable": "Profile photos are unavailable in this environment. Your existing profile remains usable.",
         "title": "Personal profile",
-        "body": "Manage your own profile and preferences. Use MFA and review your access settings where available."
+        "body": "Manage your own profile and preferences. Use two-step sign-in and review your access settings where available."
       },
       "support": {
         "title": "Support tickets",
@@ -884,7 +885,7 @@
   "ownerTransfer": {
     "title": "Transfer workspace ownership",
     "description": "The ownership designation changes, not either person's role or license. Choose another eligible administrator.",
-    "mfaRequired": "Verify multi-factor authentication before transferring ownership.",
+    "mfaRequired": "Use your two-step sign-in before transferring ownership.",
     "unavailable": "Ownership transfer is not available in this environment yet.",
     "noCandidates": "Invite or activate another Full-license organization administrator before transferring ownership.",
     "target": "New owner",
@@ -912,7 +913,10 @@
     "more": "Showing the first {limit}. Open Activities for the rest.",
     "recentAssignments": "Assigned to you by someone else (last 7 days)",
     "recentLatest": "Showing the latest {limit}.",
-    "upcoming": "Upcoming"
+    "upcoming": "Upcoming",
+    "newForYou": "New for you",
+    "allDone": "Nothing is waiting for you. Good work.",
+    "history": "Done today and recent changes"
   },
   "common": {
     "tablePinColumn": "Freeze {column} at the end",
@@ -1087,7 +1091,8 @@
     "moreFilters": "More filters",
     "dismiss": "Dismiss",
     "readMore": "Read more",
-    "exportMenu": "Export"
+    "exportMenu": "Export",
+    "moreDetails": "More details ({count, plural, one {# optional field} other {# optional fields}})"
   },
   "priority": {
     "low": "Low",
@@ -1285,7 +1290,8 @@
     "deals": "My deals won or lost by others",
     "invitations": "Invitations accepted",
     "usage": "Storage use",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "moreLikeThis": "{count, plural, one {# more like this} other {# more like this}}"
   },
   "workspaceKanban": {
     "restrictedTitle": "Board unavailable for this role",
@@ -2220,7 +2226,12 @@
     "duplicateWarning": "Possible duplicate: {count} matching records",
     "campaign": "Campaign",
     "utm": "UTM parameters",
-    "kanbanHint": "Drag cards between columns, or use the status menu on a card. Converted status is set by conversion only."
+    "kanbanHint": "Drag cards between columns, or use the status menu on a card. Converted status is set by conversion only.",
+    "whatsappSame": "WhatsApp is the same as the phone",
+    "dealValueHint": "An estimate is fine. You can change it later.",
+    "dealValueNeeded": "Enter the expected value of this deal.",
+    "dealDateNeeded": "Choose when you expect to close it.",
+    "whatsappFromPhone": "using the phone number"
   },
   "duplicates": {
     "previewMerge": "Preview merge",
@@ -2381,7 +2392,12 @@
       "other": "Other"
     },
     "kanbanHint": "Drag a card to another stage, or use the move menu on the card for keyboard access.",
-    "noProducts": "No products on this deal yet."
+    "noProducts": "No products on this deal yet.",
+    "wonTitle": "Mark this deal as won",
+    "finalValue": "Final value",
+    "finalValueHint": "The amount the customer agreed to. Your won total uses it.",
+    "finalValueNeeded": "Enter the final value.",
+    "wonSaved": "Deal won. Use Reopen if this was a mistake."
   },
   "pipelines": {
     "expectedCloseDateEntry": "Expected close date is checked when a deal enters this stage, including creation and reopening. Existing deals are unchanged.",
@@ -2514,7 +2530,9 @@
     "noItems": "Add at least one line item.",
     "vatNote": "VAT is calculated per line. Zero-rated, exempt and out-of-scope items carry no VAT.",
     "documentTitle": "Quotation",
-    "openQuotation": "Open quotation"
+    "openQuotation": "Open quotation",
+    "approveTitle": "Approve this quotation?",
+    "approveBody": "The price is locked and the quotation can be sent to the customer. To change it later, someone has to make a new version."
   },
   "activities": {
     "seriesHint": "Repeats are created now in {timezone}, not sent as reminders. Up to 52 additional dates; empty end date means 90 days.",
@@ -2945,9 +2963,9 @@
     "chooseRecipient": "Choose an active full-license member",
     "confirm": "I confirm reassignment and deactivation for this member.",
     "completed": "Reassignment and deactivation completed.",
-    "completionFailed": "No changes were saved. Confirm MFA, eligibility, ownership and any unresolved work.",
+    "completionFailed": "No changes were saved. Confirm two-step sign-in, eligibility, ownership and any unresolved work.",
     "noRecipient": "No eligible full-license receiving member is available.",
-    "mfaNeeded": "Verify MFA to use atomic reassignment and deactivation.",
+    "mfaNeeded": "Sign in with two steps to use atomic reassignment and deactivation.",
     "title": "Offboarding preview",
     "description": "Check visible ownership before making separate membership or reassignment changes.",
     "member": "Active team member",
@@ -3543,7 +3561,7 @@
       "unsupported": "Email, provider and unrecognized workflow actions are not supported for schedule drafts.",
       "invalid": "Choose a valid local time and weekday.",
       "limit": "This workflow reached the 12-draft limit.",
-      "unavailable": "Schedule drafts require an authorized write role and a verified MFA session.",
+      "unavailable": "Schedule drafts require an authorized write role and two-step sign-in.",
       "cadence": "Frequency",
       "daily": "Daily",
       "weekly": "Weekly",
@@ -3599,7 +3617,7 @@
     "runs": "Runs",
     "lastRun": "Last run",
     "maxRuns": "Max runs per hour",
-    "loopNote": "Automations cannot trigger more than 3 levels deep and never run custom code. Generic activation requires current administrator MFA and lasts 30 days. Only notifications, follow-up tasks, priority changes and adding an existing workspace tag on your own active leads are supported. Other rules remain drafts; previously active rules without reviewed activation will not execute. Disable and re-enable a supported rule to renew.",
+    "loopNote": "Automations cannot trigger more than 3 levels deep and never run custom code. Generic activation requires an administrator signed in with two steps and lasts 30 days. Only notifications, follow-up tasks, priority changes and adding an existing workspace tag on your own active leads are supported. Other rules remain drafts; previously active rules without reviewed activation will not execute. Disable and re-enable a supported rule to renew.",
     "triggers": {
       "lead": {
         "created": "Lead is created",
@@ -3768,7 +3786,7 @@
         "description": "Review your current session and authorized workspace access information.",
         "session": "Current session",
         "sessionHint": "This assurance describes the session you are using now, not enrollment on another device.",
-        "aal2": "MFA verified in this session",
+        "aal2": "Signed in with two steps",
         "aal1": "First-factor session",
         "unknown": "Session assurance unavailable",
         "notInventory": "This view does not list other devices, sessions, or sign-in attempts.",
@@ -3838,8 +3856,8 @@
         "unchanged": "The target was already set.",
         "stale": "The workspace month or currency changed. Refresh and try again.",
         "invalid": "Enter a positive amount with up to two decimals.",
-        "failed": "Could not save the target. Check access and MFA.",
-        "allocateUnavailable": "Allocation needs verified MFA and an eligible employee in your scope."
+        "failed": "Could not save the target. Check access and two-step sign-in.",
+        "allocateUnavailable": "Allocation needs two-step sign-in and an eligible employee in your scope."
       },
       "workspaceEmployeeDetail": {
         "title": "Employee details",
@@ -3903,7 +3921,7 @@
     "description": "Review your current session and authorized workspace access information.",
     "session": "Current session",
     "sessionHint": "This assurance describes the session you are using now, not enrollment on another device.",
-    "aal2": "MFA verified in this session",
+    "aal2": "Signed in with two steps",
     "aal1": "First-factor session",
     "unknown": "Session assurance unavailable",
     "notInventory": "This view does not list other devices, sessions, or sign-in attempts.",
@@ -4066,8 +4084,8 @@
     "unchanged": "The target was already set.",
     "stale": "The workspace month or currency changed. Refresh and try again.",
     "invalid": "Enter a positive amount with up to two decimals.",
-    "failed": "Could not save the target. Check access and MFA.",
-    "allocateUnavailable": "Allocation needs verified MFA and an eligible employee in your scope."
+    "failed": "Could not save the target. Check access and two-step sign-in.",
+    "allocateUnavailable": "Allocation needs two-step sign-in and an eligible employee in your scope."
   },
   "workspaceEmployeeDirectoryDetails": {
     "title": "Employee directory details",
@@ -4109,7 +4127,10 @@
     "metrics": "Performance metrics",
     "metricsUnavailable": "Performance metrics are not shown in employee profiles. This view does not display contact or session details.",
     "profile": "Open My Profile",
-    "view": "View employee details"
+    "view": "View employee details",
+    "twoStepTitle": "Turn on two-step sign-in to open employee details",
+    "twoStepBody": "Employee details include private information, so managers open them only after signing in with two steps.",
+    "twoStepAction": "Set it up"
   },
   "workspaceDataManagement": {
     "tools": "Import and export",
@@ -4320,7 +4341,7 @@
     },
     "inviteStaff": "Invite staff member",
     "platformRole": "Platform role",
-    "mfaRequired": "MFA required",
+    "mfaRequired": "Two-step sign-in required",
     "permissions": "Permissions",
     "announcementNew": "New announcement",
     "audience": "Audience",
@@ -4397,7 +4418,7 @@
     "progress": "{reviewed} reviewed · {skipped} skipped · {total} steps",
     "requiredReviewed": "Required steps reviewed",
     "requiredPending": "Required review pending",
-    "note": "This is a shared checklist of administrator reviews, not automatic proof that setup is complete. It does not activate a workspace, change billing, or send invitations.",
+    "note": "Steps you have already done in the workspace are ticked for you. Tick the rest after you check them. This list does not change your plan or send invitations.",
     "optional": "Optional",
     "required": "Required",
     "reviewed": "Reviewed",
@@ -4425,7 +4446,8 @@
     "integrations": "Lead capture and integrations",
     "integrationsHint": "Review the integrations you want to enable. No external connection is made here.",
     "review": "Final setup review",
-    "reviewHint": "Confirm required settings have been reviewed. This does not change subscription or workspace status."
+    "reviewHint": "Confirm required settings have been reviewed. This does not change subscription or workspace status.",
+    "automatic": "Done"
   },
   "workspaceSafeCreate": {
     "title": "Create: {area}",
@@ -4852,9 +4874,9 @@
     }
   },
   "workspaceEmployeeWorkload": {
-    "viewPending": "View pending tasks",
-    "title": "Task workload",
-    "description": "Currently assigned open tasks and tasks completed in the last 30 calendar days. Only tasks you are authorized to view contribute.",
+    "viewPending": "View pending work",
+    "title": "Workload",
+    "description": "Tasks, calls, meetings and follow-ups assigned now, and those completed in the last 30 days. Only work you may view is counted.",
     "pending": "Pending",
     "overdue": "Overdue",
     "completed": "Completed (30 days)",
@@ -5042,14 +5064,18 @@
   "workspaceSecurityAlerts": {
     "title": "Security alerts",
     "description": "Current account and authorized organization security items that need review.",
-    "personal": "Your current session is not MFA-verified. Review your account security.",
+    "personal": "You have not signed in with two steps yet. Turn it on to protect your account.",
     "unknownSession": "Current session assurance is unavailable.",
     "support": "{count, plural, one {# pending support access request} other {# pending support access requests}}",
-    "mfa": "{count, plural, one {# active member has no verified MFA factor recorded} other {# active members have no verified MFA factor recorded}}",
+    "mfa": "{count, plural, one {# person has not turned on two-step sign-in} other {# people have not turned on two-step sign-in}}",
     "unavailable": "Some authorized security checks are unavailable. Review the Security Center.",
     "clear": "No actionable items in the available security checks.",
     "profile": "Review account security",
-    "review": "Review security center"
+    "review": "Review security center",
+    "turnOn": "Turn on two-step sign-in",
+    "turnOnHint": "Your password alone protects this account. A code from your phone keeps others out even if they learn it.",
+    "turnOnButton": "Turn it on",
+    "later": "Later"
   },
   "workspaceTeamLifecycle": {
     "edit": "Edit team",
@@ -5071,7 +5097,7 @@
   "workspaceUnitWorkload": {
     "teamGroup": "Team",
     "title": "Team and department workload",
-    "description": "Open and overdue tasks and tasks completed in the last 30 organization-local days, for active Full members within your authorized scope.",
+    "description": "Open, overdue and completed work of every kind (tasks, calls, meetings and follow-ups) in the last 30 days, for active full members you may see.",
     "all": "Organization scope",
     "team": "Your assigned team scope",
     "department": "Department",
@@ -5235,7 +5261,10 @@
     "target": "Sales target this month",
     "noTarget": "No target set for this month.",
     "targetProgress": "{achieved} won of {target}",
-    "restricted": "Restricted"
+    "restricted": "Restricted",
+    "goals": "My goals",
+    "goalProgress": "{achieved} of {target}",
+    "goalUntil": "Until {date}"
   },
   "personalPerformanceDetails": {
     "unavailable": "More detailed measures are not available for this workspace yet.",
@@ -7152,7 +7181,8 @@
     "theFileExtensionDoesNotMatchItsType": "The file extension does not match its type.",
     "use110UppercaseLettersDigitsOr": "Use 1–10 uppercase letters, digits or -",
     "enterTheNumericFacebookPageId": "Enter the numeric Facebook Page ID",
-    "lowercaseLettersDigitsAndHyphens263": "Lowercase letters, digits and hyphens (2–63)"
+    "lowercaseLettersDigitsAndHyphens263": "Lowercase letters, digits and hyphens (2–63)",
+    "pleaseSignInAgain": "Please sign in again."
   },
   "charts": {
     "series": "Show or hide series",
@@ -7192,7 +7222,13 @@
     "customers": "Customers to watch",
     "moneyDetails": "Payments and packages",
     "stayOrLeaveNone": "No renewals or cancellations yet",
-    "stayOrLeaveNoneBody": "The first subscription that renews or is cancelled in this period will appear here."
+    "stayOrLeaveNoneBody": "The first subscription that renews or is cancelled in this period will appear here.",
+    "realUse": "Customers who added something in the last 30 days",
+    "realUseHelp": "A customer counts when someone added at least one record in this module in the last 30 days. The second number is how many customers have the module switched on.",
+    "usedOf": "{used} of {total, plural, one {# customer} other {# customers}}",
+    "usingNow": "Using it now",
+    "recordsAdded": "Records added in 30 days",
+    "switchedOn": "Switched on"
   },
   "displayOptions": {
     "title": "Dashboard and sidebar",
@@ -7239,7 +7275,9 @@
     "close": "Close message",
     "hide": "Hide the falcon",
     "openWaiting": "{count, plural, one {Falcon guide, 1 message} other {Falcon guide, # messages}}",
-    "openClear": "Falcon guide, nothing waiting"
+    "openClear": "Falcon guide, nothing waiting",
+    "nextTask": "Next: {task}",
+    "openNext": "Open the next task"
   },
   "createBuddy": {
     "start": "Let's add it",
@@ -7276,5 +7314,73 @@
     "requestsIntro": "What this customer has asked to change. Answering a request does not change their plan or billing.",
     "openOrganization": "Open organization",
     "storageLimit": "Storage limit"
+  },
+  "closedWorkspace": {
+    "state": {
+      "suspended": "This workspace is suspended",
+      "archived": "This workspace is archived",
+      "cancelled": "The subscription was cancelled",
+      "none": "There is no subscription yet"
+    },
+    "unpaid": "Unpaid invoices",
+    "due": "Due {date}",
+    "conversation": "Your messages ({number})",
+    "you": "You",
+    "ajix": "AJIX support",
+    "message": "Contact AJIX",
+    "messageHint": "Tell us what you need. We answer here and your data stays safe.",
+    "send": "Send message",
+    "sent": "Message sent to AJIX",
+    "tooShort": "Write a few words first."
+  },
+  "dashboardStart": {
+    "title": "What to do first",
+    "body": "Your workspace has no records yet. Take these steps in order and the numbers below will fill in.",
+    "setup": "Check your company details",
+    "setupHint": "Name, logo, tax and working hours.",
+    "team": "Invite your team",
+    "teamHint": "Each person gets their own sign-in.",
+    "lead": "Add your first lead",
+    "leadHint": "A person or company that may buy from you.",
+    "import": "Bring in an existing list",
+    "importHint": "Upload your customers from an Excel or CSV file.",
+    "showAll": "Show all numbers and panels",
+    "showFew": "Show the short version",
+    "scope": {
+      "own": "Mine",
+      "team": "My team",
+      "all": "Everyone"
+    }
+  },
+  "generalSettingsParts": {
+    "company": "Company",
+    "legal": "Legal details",
+    "formats": "Dates and numbers",
+    "hours": "Working hours",
+    "quotations": "Tax and quotations",
+    "design": "Quotation design",
+    "ownership": "Ownership and history"
+  },
+  "activityActions": {
+    "complete": "Mark as done",
+    "completeNamed": "Mark as done: {subject}",
+    "done": "Done. Good work.",
+    "reopen": "Reopen",
+    "reopened": "Opened again",
+    "reschedule": "Reschedule",
+    "rescheduleTitle": "Choose a new due date",
+    "editTitle": "Edit activity",
+    "moved": "New due date saved",
+    "chooseDate": "Choose a date and time.",
+    "inDays": "{count, plural, one {Tomorrow} other {In # days}}",
+    "changedMeanwhile": "Someone changed this activity while you were editing, or you can no longer change it. Refresh the page and try again."
+  },
+  "leadMatches": {
+    "title": "This may already be in your CRM",
+    "lead": "Lead",
+    "contact": "Contact",
+    "sameEmail": "same email",
+    "samePhone": "same phone",
+    "help": "Open it to check. You can still save this lead if it is a different person."
   }
 }

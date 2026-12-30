@@ -13,6 +13,7 @@ import {
   DashboardOptionalSection,
 } from "@/features/platform/dashboard-customization";
 import { DashboardActionCenter } from "@/features/platform/dashboard-action-center";
+import { auditActionLabel } from "@/features/platform/audit-action-label";
 import { reportingCopy } from "@/features/platform/reporting-copy";
 import { reportMonthLabel } from "@/features/platform/reporting";
 import { canPlatform } from "@/lib/permissions";
@@ -33,7 +34,14 @@ type Dash = {
   storage: { used_bytes: number; top: { id: string; name: string; storage_used_bytes: number }[] };
   activity: Record<string, number>;
   health: Record<string, number>;
-  recent_actions: { id: string; action: string; created_at: string }[];
+  recent_actions: {
+    id: string;
+    action: string;
+    created_at: string;
+    actor?: string | null;
+    organization?: string | null;
+    organization_id?: string | null;
+  }[];
 };
 
 export async function generateMetadata() {
@@ -89,6 +97,9 @@ export default async function AdminDashboard({
   const subscriptionsHelp = ar
     ? "\u0639\u062f\u062f \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a \u0627\u0644\u062d\u0627\u0644\u064a\u0629 \u062d\u0633\u0628 \u0627\u0644\u062d\u0627\u0644\u0629. \u0644\u0627 \u062a\u0634\u0645\u0644 \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a \u0627\u0644\u0645\u0644\u063a\u0627\u0629 \u0623\u0648 \u0627\u0644\u0645\u0646\u062a\u0647\u064a\u0629."
     : "Current subscriptions grouped by status. Ended or cancelled subscriptions are excluded; the date filter does not change this snapshot.";
+  const activityLabels: Record<string, string> = ar
+    ? { leads_created: "عملاء محتملون جدد", deals_created: "صفقات جديدة", quotations_created: "عروض أسعار جديدة" }
+    : { leads_created: "New leads", deals_created: "New deals", quotations_created: "New quotations" };
   const allActivity = ar
     ? "\u0639\u0631\u0636 \u0633\u062c\u0644 \u0627\u0644\u062a\u062f\u0642\u064a\u0642"
     : "Open the audit log";
@@ -319,7 +330,7 @@ export default async function AdminDashboard({
               <ul className="divide-y divide-border text-sm">
                 {Object.entries(d.activity).map(([k, v]) => (
                   <li key={k} className="flex justify-between px-5 py-2">
-                    <span className="text-muted">{k.replace(/_/g, " ")}</span>
+                    <span className="text-muted">{activityLabels[k] ?? k.replaceAll("_", " ")}</span>
                     <span className="tabular">{formatNumber(v, locale)}</span>
                   </li>
                 ))}
@@ -340,9 +351,26 @@ export default async function AdminDashboard({
                     ) : null}
                     {d.recent_actions.slice(0, 5).map((a) => (
                       <li key={a.id} className="px-5 py-2">
-                        <span className="font-medium [overflow-wrap:anywhere]">{a.action}</span>
-
-                        <span className="block text-13 text-muted">{formatDateTime(a.created_at, locale)}</span>
+                        <span className="font-medium [overflow-wrap:anywhere]">
+                          {auditActionLabel(a.action, locale) ?? a.action}
+                        </span>
+                        {a.organization ? (
+                          <span className="block text-13">
+                            {a.organization_id && canPlatform(access, "organizations.read") ? (
+                              <Link
+                                href={"/admin/organizations/" + a.organization_id}
+                                className="text-primary hover:underline"
+                              >
+                                <bdi>{a.organization}</bdi>
+                              </Link>
+                            ) : (
+                              <bdi>{a.organization}</bdi>
+                            )}
+                          </span>
+                        ) : null}
+                        <span className="block text-13 text-muted">
+                          <bdi>{a.actor ?? (ar ? "النظام" : "System")}</bdi> · {formatDateTime(a.created_at, locale)}
+                        </span>
                       </li>
                     ))}
                   </ul>

@@ -12,6 +12,7 @@ import { PageHeader, LinkTabs } from "@/components/ui/page-header";
 import { AdminListPagination } from "@/components/platform/admin-list-controls";
 import { Disclosure } from "@/components/ui/disclosure";
 import { NotificationIcon } from "@/features/shell/notification-icon";
+import { groupNotices, notificationText } from "@/features/shell/notification-title";
 import { MarkAllReadButton, MarkOneReadButton } from "@/features/shell/notification-actions";
 import {
   workspaceNotificationCategory,
@@ -166,44 +167,74 @@ export default async function NotificationsPage({
                   {day === today ? tc("today") : day}
                 </h2>
                 <ul className="divide-y divide-border">
-                  {list.map((n) => {
-                    const presentation = (
-                      <>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className={cn("min-w-0 text-sm break-words", !n.read_at ? "font-semibold" : "text-muted")}>
-                            <bdi>{n.title}</bdi>
-                          </p>
-                          {!n.read_at ? <span className="sr-only">{c("unread")}</span> : null}
-                          <Badge>{c(workspaceNotificationCategory(n.type))}</Badge>
+                  {groupNotices(list).map(({ row: first, more }) => {
+                    const notice = (n: (typeof list)[number]) => {
+                      const presentation = (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p
+                              className={cn("min-w-0 text-sm break-words", !n.read_at ? "font-semibold" : "text-muted")}
+                            >
+                              <bdi>{notificationText(n.title, locale)}</bdi>
+                            </p>
+                            {!n.read_at ? <span className="sr-only">{c("unread")}</span> : null}
+                            <Badge>{c(workspaceNotificationCategory(n.type))}</Badge>
+                          </div>
+                          {n.body ? (
+                            <p className="text-sm break-words text-muted">
+                              <bdi>{notificationText(n.body, locale)}</bdi>
+                            </p>
+                          ) : null}
+                          <time className="mt-1 block text-xs text-muted" dateTime={n.created_at}>
+                            {formatDateTime(n.created_at, locale, ctx.organization.timezone)}
+                          </time>
+                        </>
+                      );
+                      return (
+                        <div
+                          key={n.id}
+                          className={cn(
+                            "flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:flex-nowrap sm:px-5",
+                            n.link && "transition-colors hover:bg-surface-muted/50",
+                          )}
+                        >
+                          <NotificationIcon category={workspaceNotificationCategory(n.type)} unread={!n.read_at} />
+                          {n.link ? (
+                            <Link href={n.link} className="block min-w-0 flex-1 rounded-md">
+                              {presentation}
+                            </Link>
+                          ) : (
+                            <div className="min-w-0 flex-1">{presentation}</div>
+                          )}
+                          {!n.read_at ? (
+                            <MarkOneReadButton
+                              id={n.id}
+                              title={notificationText(n.title, locale)}
+                              organizationId={ctx.organization.id}
+                            />
+                          ) : null}
                         </div>
-                        {n.body ? (
-                          <p className="text-sm break-words text-muted">
-                            <bdi>{n.body}</bdi>
-                          </p>
-                        ) : null}
-                        <time className="mt-1 block text-xs text-muted" dateTime={n.created_at}>
-                          {formatDateTime(n.created_at, locale, ctx.organization.timezone)}
-                        </time>
-                      </>
-                    );
+                      );
+                    };
                     return (
-                      <li
-                        key={n.id}
-                        className={cn(
-                          "flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:flex-nowrap sm:px-5",
-                          n.link && "transition-colors hover:bg-surface-muted/50",
-                        )}
-                      >
-                        <NotificationIcon category={workspaceNotificationCategory(n.type)} unread={!n.read_at} />
-                        {n.link ? (
-                          <Link href={n.link} className="block min-w-0 flex-1 rounded-md">
-                            {presentation}
-                          </Link>
-                        ) : (
-                          <div className="min-w-0 flex-1">{presentation}</div>
-                        )}
-                        {!n.read_at ? (
-                          <MarkOneReadButton id={n.id} title={n.title} organizationId={ctx.organization.id} />
+                      <li key={first.id}>
+                        {notice(first)}
+                        {more.length ? (
+                          <Disclosure
+                            className="px-3 pb-3 sm:px-4"
+                            label={
+                              c("moreLikeThis", { count: more.length }) +
+                              (more.some((n) => !n.read_at)
+                                ? " · " + t("unread", { count: more.filter((n) => !n.read_at).length })
+                                : "")
+                            }
+                          >
+                            <ul className="divide-y divide-border rounded-xl border border-border">
+                              {more.map((n) => (
+                                <li key={n.id}>{notice(n)}</li>
+                              ))}
+                            </ul>
+                          </Disclosure>
                         ) : null}
                       </li>
                     );

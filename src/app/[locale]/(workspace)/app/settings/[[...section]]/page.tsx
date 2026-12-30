@@ -64,6 +64,8 @@ import { can, canWrite, hasModule } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
+const GENERAL_PARTS = ["company", "legal", "formats", "hours", "quotations", "design", "ownership"] as const;
+
 export async function generateMetadata() {
   const t = await getTranslations("settings");
   return { title: t("title") };
@@ -98,6 +100,9 @@ export default async function SettingsPage({
   let body: React.ReactNode = null;
 
   if (key === "general") {
+    const asked = first((await searchParams).part);
+    const part = GENERAL_PARTS.find((name) => name === asked) ?? "company";
+    const tg = await getTranslations("generalSettingsParts");
     const holidayResponse = await supabase.rpc("workspace_read_holidays", { p_org: orgId });
     const holidays = holidayRows.safeParse(holidayResponse.error ? null : holidayResponse.data);
     const [{ data: org }, { data: settings, error: settingsError }] = await Promise.all([
@@ -133,148 +138,165 @@ export default async function SettingsPage({
     }
     body = (
       <div className="space-y-4">
-        <nav aria-label={t("onThisPage")} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13">
-          <span className="text-muted">{t("onThisPage")}</span>
-          {(
-            [
-              ["profile", "general"],
-              ["regional", "localization"],
-              ["quotations", "quotationSettings"],
-              ["ownership", "ownership"],
-            ] as const
-          ).map(([id, label]) => (
-            <a key={id} href={"#" + id} className="rounded-sm py-1 font-medium text-primary hover:underline">
-              {t(label)}
-            </a>
-          ))}
-        </nav>
-        <section id="profile" aria-label={t("general")} className="scroll-mt-20 space-y-4">
-          <Card>
-            <CardHeader title={t("logo")} />
-            <CardBody>
-              <LogoUploader logoUrl={logoUrl} disabled={!writable} />
-              <div className="mt-4 border-t border-border pt-4">
-                <DescriptionList
-                  columns={1}
-                  items={[
+        <LinkTabs
+          active={part}
+          tabs={GENERAL_PARTS.map((name) => ({
+            key: name,
+            label: tg(name),
+            href: "/app/settings/general" + (name === "company" ? "" : "?part=" + name),
+          }))}
+        />
+        {part === "company" ? (
+          <section aria-label={tg("company")} className="space-y-4">
+            <Card>
+              <CardHeader title={t("logo")} />
+              <CardBody>
+                <LogoUploader logoUrl={logoUrl} disabled={!writable} />
+                <div className="mt-4 border-t border-border pt-4">
+                  <DescriptionList
+                    columns={1}
+                    items={[
+                      {
+                        label: t("organizationId"),
+                        value: <bdi className="break-all tabular-nums">{orgId}</bdi>,
+                      },
+                    ]}
+                  />
+                </div>
+              </CardBody>
+            </Card>
+            <RecordForm
+              schema="organization"
+              readOnly={!writable}
+              sections={[
+                {
+                  title: t("general"),
+                  fields: [
+                    { name: "name", label: t("organizationName"), required: true, span: 2 },
+                    { name: "industry", label: tco("industry") },
+                    { name: "website", label: tc("website"), type: "url" },
+                    { name: "contact_name", label: tc("name") },
+                    { name: "contact_email", label: tc("email"), type: "email" },
+                    { name: "contact_phone", label: tc("phone"), type: "tel" },
+                    { name: "tax_registration_number", label: tco("trn") },
+                    { name: "address", label: tc("address"), span: 2 },
+                    { name: "city", label: tc("city") },
                     {
-                      label: t("organizationId"),
-                      value: <bdi className="break-all tabular-nums">{orgId}</bdi>,
+                      name: "timezone",
+                      label: t("timezone"),
+                      type: "select",
+                      required: true,
+                      options: TIMEZONES.map((z) => ({ value: z, label: z })),
                     },
-                  ]}
-                />
-              </div>
-            </CardBody>
-          </Card>
-          <RecordForm
-            schema="organization"
-            readOnly={!writable}
-            sections={[
-              {
-                title: t("general"),
-                fields: [
-                  { name: "name", label: t("organizationName"), required: true, span: 2 },
-                  { name: "industry", label: tco("industry") },
-                  { name: "website", label: tc("website"), type: "url" },
-                  { name: "contact_name", label: tc("name") },
-                  { name: "contact_email", label: tc("email"), type: "email" },
-                  { name: "contact_phone", label: tc("phone"), type: "tel" },
-                  { name: "tax_registration_number", label: tco("trn") },
-                  { name: "address", label: tc("address"), span: 2 },
-                  { name: "city", label: tc("city") },
-                  {
-                    name: "timezone",
-                    label: t("timezone"),
-                    type: "select",
-                    required: true,
-                    options: TIMEZONES.map((z) => ({ value: z, label: z })),
-                  },
-                  {
-                    name: "currency",
-                    label: tc("currency"),
-                    type: "select",
-                    required: true,
-                    options: CURRENCIES.map((c) => ({ value: c, label: c })),
-                  },
-                  {
-                    name: "default_locale",
-                    label: t("defaultLanguage"),
-                    type: "select",
-                    required: true,
-                    options: [
-                      { value: "en", label: "English" },
-                      { value: "ar", label: "العربية" },
-                    ],
-                  },
-                ],
-              },
-            ]}
-            defaultValues={org ?? {}}
-            action={saveProfile}
-            submitLabel={tc("saveChanges")}
-          />
-          <WorkspaceBusinessProfile
-            data={privateBusinessProfile.success ? privateBusinessProfile.data : null}
-            writable={writable}
-          />
-        </section>
-        <section id="regional" aria-label={t("localization")} className="scroll-mt-20 space-y-4">
-          <DisplayFormatsForm initial={workspaceFormats(ctx.settings)} disabled={!writable} />
-          {settingsError || !settings ? (
-            <Alert tone="danger">{(await getTranslations("workspaceBusinessHours"))("loadError")}</Alert>
-          ) : (
-            <OrganizationSettingsForm
-              disabled={!writable}
-              timezone={tz}
-              businessDays={
-                Array.isArray(bh.days)
-                  ? bh.days.filter(
-                      (day): day is number => typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6,
-                    )
-                  : [0, 1, 2, 3, 4]
-              }
-              initial={{
-                fiscal_year_start_month: settings?.fiscal_year_start_month ?? 1,
-                date_format: settings?.date_format ?? "dd/MM/yyyy",
-                vat_enabled: Boolean(ts.vat_enabled ?? true),
-                default_rate: Number(ts.default_rate ?? 5),
-                tax_label: String(ts.tax_label ?? "VAT"),
-                approval_required: Boolean(qs.approval_required ?? true),
-                validity_days: Number(qs.validity_days ?? 30),
-                prefix: String(qs.prefix ?? "QT"),
-                default_terms: String(qs.default_terms ?? ""),
-                business_start: String(bh.start ?? "09:00"),
-                business_end: String(bh.end ?? "18:00"),
-              }}
+                    {
+                      name: "currency",
+                      label: tc("currency"),
+                      type: "select",
+                      required: true,
+                      options: CURRENCIES.map((c) => ({ value: c, label: c })),
+                    },
+                    {
+                      name: "default_locale",
+                      label: t("defaultLanguage"),
+                      type: "select",
+                      required: true,
+                      options: [
+                        { value: "en", label: "English" },
+                        { value: "ar", label: "العربية" },
+                      ],
+                    },
+                  ],
+                },
+              ]}
+              defaultValues={org ?? {}}
+              action={saveProfile}
+              submitLabel={tc("saveChanges")}
             />
-          )}
-          <WorkspaceHolidays
-            rows={holidays.success ? holidays.data : null}
-            writable={writable && canWrite(ctx, "settings.manage")}
-          />
-        </section>
-        <section id="quotations" aria-label={t("quotationSettings")} className="scroll-mt-20 space-y-4">
-          <DiscountApprovalSection organizationId={orgId} writable={writable} />
-          <QuotationNumberSection organizationId={orgId} writable={writable} />
-          {settings ? (
-            <QuotationDesignSettings
-              key={JSON.stringify(ctx.settings.quotation_settings?.design ?? null)}
-              design={quotationDesign(ctx.settings.quotation_settings?.design)}
+          </section>
+        ) : null}
+        {part === "legal" ? (
+          <section aria-label={tg("legal")} className="space-y-4">
+            <WorkspaceBusinessProfile
+              data={privateBusinessProfile.success ? privateBusinessProfile.data : null}
+              writable={writable}
+            />
+          </section>
+        ) : null}
+        {part === "formats" ? (
+          <section aria-label={tg("formats")} className="space-y-4">
+            <DisplayFormatsForm initial={workspaceFormats(ctx.settings)} disabled={!writable} />
+          </section>
+        ) : null}
+        {part === "hours" || part === "quotations" ? (
+          <section aria-label={tg(part)} className="space-y-4">
+            {settingsError || !settings ? (
+              <Alert tone="danger">{(await getTranslations("workspaceBusinessHours"))("loadError")}</Alert>
+            ) : (
+              <OrganizationSettingsForm
+                key={part}
+                part={part}
+                disabled={!writable}
+                timezone={tz}
+                businessDays={
+                  Array.isArray(bh.days)
+                    ? bh.days.filter(
+                        (day): day is number =>
+                          typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6,
+                      )
+                    : [0, 1, 2, 3, 4]
+                }
+                initial={{
+                  fiscal_year_start_month: settings?.fiscal_year_start_month ?? 1,
+                  date_format: settings?.date_format ?? "dd/MM/yyyy",
+                  vat_enabled: Boolean(ts.vat_enabled ?? true),
+                  default_rate: Number(ts.default_rate ?? 5),
+                  tax_label: String(ts.tax_label ?? "VAT"),
+                  approval_required: Boolean(qs.approval_required ?? true),
+                  validity_days: Number(qs.validity_days ?? 30),
+                  prefix: String(qs.prefix ?? "QT"),
+                  default_terms: String(qs.default_terms ?? ""),
+                  business_start: String(bh.start ?? "09:00"),
+                  business_end: String(bh.end ?? "18:00"),
+                }}
+              />
+            )}
+            {part === "hours" ? (
+              <WorkspaceHolidays
+                rows={holidays.success ? holidays.data : null}
+                writable={writable && canWrite(ctx, "settings.manage")}
+              />
+            ) : null}
+          </section>
+        ) : null}
+        {part === "design" ? (
+          <section aria-label={tg("design")} className="space-y-4">
+            <DiscountApprovalSection organizationId={orgId} writable={writable} />
+            <QuotationNumberSection organizationId={orgId} writable={writable} />
+            {settings ? (
+              <QuotationDesignSettings
+                key={JSON.stringify(ctx.settings.quotation_settings?.design ?? null)}
+                design={quotationDesign(ctx.settings.quotation_settings?.design)}
+                writable={writable && canWrite(ctx, "quotations.manage")}
+              />
+            ) : null}
+            <QuoteTermsSettingsSection
+              organizationId={orgId}
               writable={writable && canWrite(ctx, "quotations.manage")}
             />
-          ) : null}
-          <QuoteTermsSettingsSection organizationId={orgId} writable={writable && canWrite(ctx, "quotations.manage")} />
-        </section>
-        <section id="ownership" aria-label={t("ownership")} className="scroll-mt-20 space-y-4">
-          {canTransferOwner ? (
-            <WorkspaceOwnerTransfer
-              options={Array.isArray(ownerOptions?.data) ? (ownerOptions.data as OwnerTransferOption[]) : []}
-              unavailable={Boolean(ownerOptions?.error)}
-              mfaRequired={summary?.aal !== "aal2"}
-            />
-          ) : null}
-          <WorkspaceProfileHistory ctx={ctx} locale={locale} />
-        </section>
+          </section>
+        ) : null}
+        {part === "ownership" ? (
+          <section aria-label={tg("ownership")} className="space-y-4">
+            {canTransferOwner ? (
+              <WorkspaceOwnerTransfer
+                options={Array.isArray(ownerOptions?.data) ? (ownerOptions.data as OwnerTransferOption[]) : []}
+                unavailable={Boolean(ownerOptions?.error)}
+                mfaRequired={summary?.aal !== "aal2"}
+              />
+            ) : null}
+            <WorkspaceProfileHistory ctx={ctx} locale={locale} />
+          </section>
+        ) : null}
       </div>
     );
   } else if (key === "modules") {

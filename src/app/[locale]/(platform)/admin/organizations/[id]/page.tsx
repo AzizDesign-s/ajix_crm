@@ -16,6 +16,7 @@ import { OrganizationTimeline } from "@/features/platform/organization-timeline"
 import { auditCopy } from "@/features/platform/audit-view-copy";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { SubscriptionActions } from "@/features/platform/subscription-actions";
+import { customerState, customerStateLabel, subscriptionKeyDate } from "@/features/platform/customer-state";
 import { organizationAdminCopy } from "@/features/platform/organization-admin-copy";
 import {
   latestOrganizationSubscription,
@@ -134,15 +135,18 @@ export default async function OrganizationDetail({
     current_period_start: string | null;
     current_period_end: string | null;
     grace_ends_at: string | null;
+    suspended_at: string | null;
+    updated_at: string;
+    cancelled_at: string | null;
     scheduled_change: Record<string, unknown> | null;
     package_versions: { id: string; version: number; packages: { name: string } | null } | null;
   };
   const [subscriptions, members] = await Promise.all([
-    canReadSubscriptions && (tab === "overview" || tab === "onboarding" || tab === "subscription" || tab === "modules")
+    canReadSubscriptions
       ? supabase
           .from("subscriptions")
           .select(
-            "id,created_at,status,billing_cycle,price,currency,user_limit,storage_limit_mb,trial_ends_at,current_period_start,current_period_end,grace_ends_at,scheduled_change,package_versions(id,version,packages!package_versions_package_id_fkey(name))",
+            "id,created_at,updated_at,status,billing_cycle,price,currency,user_limit,storage_limit_mb,trial_ends_at,current_period_start,current_period_end,grace_ends_at,suspended_at,cancelled_at,scheduled_change,package_versions(id,version,packages!package_versions_package_id_fkey(name))",
           )
           .eq("organization_id", id)
           .order("created_at", { ascending: false })
@@ -156,6 +160,13 @@ export default async function OrganizationDetail({
   const subsError = subscriptions.error;
   const currentSub = latestOrganizationSubscription(subs);
   const sub = targetSub ? subs.find((entry) => entry.id === targetSub) : currentSub;
+  const state =
+    (org.status === "active" && currentSub ? customerState(currentSub.status) : customerState(org.status)) ?? "active";
+  const endedDate = currentSub ? subscriptionKeyDate(currentSub, locale) : null;
+  const endedItem = (entry: Sub) => {
+    const date = subscriptionKeyDate(entry, locale);
+    return date?.ended ? [{ label: date.label, value: date.value }] : [];
+  };
   const activeMembers = members.error || members.data === null ? null : Number(members.data);
   let body: React.ReactNode;
 
@@ -467,6 +478,7 @@ export default async function OrganizationDetail({
                     { label: tc("amount"), value: formatCurrency(sub.price, sub.currency, locale) },
                     { label: t("startsAt"), value: formatDate(sub.current_period_start, locale) },
                     { label: c.periodEnds, value: formatDate(sub.current_period_end, locale) },
+                    ...endedItem(sub),
                     ...(sub.trial_ends_at
                       ? [{ label: c.trialEnds, value: formatDate(sub.trial_ends_at, locale) }]
                       : []),
@@ -719,7 +731,12 @@ export default async function OrganizationDetail({
         description={tab === "edit" ? org.name : (org.industry ?? undefined)}
         meta={
           <>
-            <StatusBadge status={org.status} label={t(`orgStatus.${org.status}` as "orgStatus.active")} />
+            <StatusBadge status={state} label={customerStateLabel(state, locale)} />
+            {endedDate?.ended ? (
+              <span className="text-xs text-danger">
+                {endedDate.label} {endedDate.value}
+              </span>
+            ) : null}
             <bdi className="text-xs text-muted">{org.slug}</bdi>
           </>
         }

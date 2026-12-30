@@ -40,6 +40,7 @@ import {
 } from "@/features/platform/platform-record-search";
 import type { PlatformRecordGroup } from "@/features/platform/platform-record-search-read";
 import type { SettingsSearchEntry } from "@/features/settings/settings-sections";
+import { settingsPart } from "@/features/settings/settings-parts";
 import { NavIcon } from "./nav-icon";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import { availableGoShortcuts, shortcutIntent } from "./command-shortcuts-model";
@@ -527,7 +528,7 @@ export function CommandPalette({
                       <Command.Item
                         key={entry.section + entry.labelKey}
                         value={`${t("settings")} ${settingsCopy(entry.labelKey)} ${entry.section}`}
-                        onSelect={() => go("/app/settings/" + entry.section)}
+                        onSelect={() => go("/app/settings/" + entry.section + settingsPart(entry))}
                         className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground data-[selected=true]:bg-surface-muted"
                       >
                         <NavIcon name="settings" className="size-4 text-muted" />

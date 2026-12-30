@@ -14,7 +14,14 @@ import { Select, type Option } from "@/components/ui/select";
 import { cataloguePriceIn } from "@/features/quotations/list-price-model";
 import { useAction } from "@/hooks/use-action";
 import { cn, formatCurrency } from "@/lib/utils";
-import { addDealProduct, moveDealStage, removeDealProduct, reopenDeal, syncDealValueFromProducts } from "./actions";
+import {
+  addDealProduct,
+  moveDealStage,
+  removeDealProduct,
+  reopenDeal,
+  syncDealValueFromProducts,
+  winDeal,
+} from "./actions";
 
 const LOST_REASONS = ["price", "competitor", "timing", "budget", "unresponsive", "requirements", "other"] as const;
 
@@ -84,19 +91,112 @@ function LostReasonModal({
   );
 }
 
-export function DealBoard({ columns, readOnly }: { columns: KanbanColumn[]; readOnly: boolean }) {
+function useWonPrompt() {
+  const [asked, setAsked] = useState<{ name: string; value: number | null } | null>(null);
+  const resolver = useRef<((value: string | null) => void) | null>(null);
+  const ask = (deal: { name: string; value: number | null }) =>
+    new Promise<string | null>((resolve) => {
+      resolver.current = resolve;
+      setAsked(deal);
+    });
+  const close = (value: string | null) => {
+    resolver.current?.(value);
+    resolver.current = null;
+    setAsked(null);
+  };
+  return { asked, ask, close };
+}
+
+function WonModal({
+  asked,
+  currency,
+  onClose,
+}: {
+  asked: { name: string; value: number | null } | null;
+  currency: string;
+  onClose: (value: string | null) => void;
+}) {
+  const t = useTranslations("deals");
+  const tc = useTranslations("common");
+  const [problem, setProblem] = useState(false);
+  return (
+    <Modal
+      open={asked !== null}
+      onOpenChange={(open) => !open && onClose(null)}
+      size="sm"
+      title={t("wonTitle")}
+      description={asked?.name}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => onClose(null)}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" form="deal-won">
+            <Trophy />
+            {t("markWon")}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="deal-won"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = String(new FormData(event.currentTarget).get("value") ?? "").trim();
+          const valid = value !== "" && Number(value) >= 0;
+          setProblem(!valid);
+          if (valid) onClose(value);
+        }}
+      >
+        <FormField
+          label={t("finalValue")}
+          required
+          hint={t("finalValueHint")}
+          error={problem ? t("finalValueNeeded") : undefined}
+        >
+          <CurrencyInput name="value" currency={currency} defaultValue={asked?.value ?? ""} />
+        </FormField>
+      </form>
+    </Modal>
+  );
+}
+
+export function DealBoard({
+  columns,
+  readOnly,
+  askValue = false,
+}: {
+  columns: KanbanColumn[];
+  readOnly: boolean;
+  /** Confirms the final value of a won deal, for people who may change it. */
+  askValue?: boolean;
+}) {
   const prompt = useLostReasonPrompt();
+  const won = useWonPrompt();
+  const [currency, setCurrency] = useState("");
+  const dealOf = (id: string) => columns.flatMap((column) => column.items).find((item) => item.id === id);
   return (
     <>
       <KanbanBoard
         columns={columns}
         readOnly={readOnly}
-        beforeMove={async (_id, column) =>
-          column.tone === "red" && column.id.startsWith("lost:") ? await prompt.ask() : undefined
-        }
-        onMove={(id, columnId, extra) => moveDealStage(id, columnId.replace(/^(lost|won):/, ""), extra)}
+        beforeMove={async (id, column) => {
+          if (column.id.startsWith("lost:")) return prompt.ask();
+          const deal = dealOf(id);
+          if (!askValue || !column.id.startsWith("won:") || deal?.value === undefined || !deal.currency)
+            return undefined;
+          setCurrency(deal.currency);
+          const finalValue = await won.ask({ name: deal.title, value: deal.value });
+          return finalValue === null ? null : { finalValue };
+        }}
+        onMove={(id, columnId, extra) => {
+          const stage = columnId.replace(/^(lost|won):/, "");
+          if (extra?.finalValue !== undefined) return winDeal(id, stage, extra.finalValue, dealOf(id)?.value);
+          return moveDealStage(id, stage, extra);
+        }}
       />
       <LostReasonModal open={prompt.open} onClose={prompt.close} />
+      <WonModal asked={won.asked} currency={currency} onClose={won.close} />
     </>
   );
 }
@@ -109,6 +209,7 @@ export function DealStageControl({
   closed = [],
   closedFrom,
   canEdit,
+  deal,
 }: {
   dealId: string;
   status: string;
@@ -119,11 +220,14 @@ export function DealStageControl({
   /** The open stage a won or lost deal was closed from. */
   closedFrom?: string | null;
   canEdit: boolean;
+  /** Its name and value, when this person may change the value. */
+  deal?: { name: string; value: number | null; currency: string };
 }) {
   const t = useTranslations("deals");
   const access = useTranslations("stageAccess");
   const { run, pending } = useAction();
   const prompt = useLostReasonPrompt();
+  const winning = useWonPrompt();
   const openStages = stages.filter((s) => s.kind === "open");
   const won = stages.find((s) => s.kind === "won" && !closed.includes(s.id));
   const lost = stages.find((s) => s.kind === "lost" && !closed.includes(s.id));
@@ -169,7 +273,12 @@ export function DealStageControl({
               variant="outline"
               className="text-success"
               loading={pending}
-              onClick={() => void run(() => moveDealStage(dealId, won.id))}
+              onClick={async () => {
+                if (!deal) return void run(() => moveDealStage(dealId, won.id));
+                const value = await winning.ask(deal);
+                if (value !== null)
+                  void run(() => winDeal(dealId, won.id, value, deal.value), { successMessage: t("wonSaved") });
+              }}
             >
               <Trophy />
               {t("markWon")}
@@ -203,6 +312,7 @@ export function DealStageControl({
         </div>
       ) : null}
       <LostReasonModal open={prompt.open} onClose={prompt.close} />
+      <WonModal asked={winning.asked} currency={deal?.currency ?? ""} onClose={winning.close} />
     </div>
   );
 }

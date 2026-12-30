@@ -33,9 +33,12 @@ import {
 import { SupportResponsePolicyForm } from "@/features/support/response-policy-form";
 import { supportLayoutCopy } from "@/features/support/support-layout-copy";
 import { ticketAgeLabel } from "@/features/support/ticket-age";
+import { TicketCustomerCard } from "@/features/support/ticket-customer-card";
+import { organizationIdsByName } from "@/features/platform/customer-state";
 import { TicketThread } from "@/features/support/ticket-thread";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
+import { go } from "@/lib/auth/redirect";
 import { buildQueryString, escapeSearch, first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -246,6 +249,9 @@ export default async function SupportDeskPage({
             </div>
           }
         />
+        {ticket.organization_id ? (
+          <TicketCustomerCard organization={ticket.organization_id} access={access} locale={locale} />
+        ) : null}
         <div className="mb-4 rounded-xl border border-border bg-surface px-3 py-3 sm:px-4">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm md:grid-cols-4">
             <div className="min-w-0">
@@ -437,14 +443,16 @@ export default async function SupportDeskPage({
   const policy = canManage ? await supabase.rpc("support_response_policy_read") : null;
   const responseFilter = responseQueueFilter(first(sp.response));
   const targetMinutes = policy?.data?.target_minutes as number | null | undefined;
+  const byQueue = list.sort === "queue_rank";
   let query = supabase
     .from("support_tickets")
     .select("id, ticket_number, subject, category, priority, status, created_at, updated_at, organizations(name)", {
       count: "exact",
-    })
-    .order(list.sort, { ascending: list.direction === "asc" })
-    .order("id")
-    .range(list.from, list.to);
+    });
+  // Waiting for AJIX first, then the most urgent, then the longest wait.
+  if (byQueue) query = query.order("queue_rank").order("updated_at");
+  else query = query.order(list.sort, { ascending: list.direction === "asc" });
+  query = query.order("id").range(list.from, list.to);
   if (list.status === "active") query = query.in("status", activeSupportStates);
   else if (list.status !== "all") query = query.eq("status", list.status);
   if (list.priority) query = query.eq("priority", list.priority);
@@ -461,7 +469,15 @@ export default async function SupportDeskPage({
   }
   if (list.q) {
     const term = escapeSearch(list.q);
-    query = query.or("ticket_number.ilike.%" + term + "%,subject.ilike.%" + term + "%");
+    const customers = canPlatform(access, "organizations.read") ? await organizationIdsByName(supabase, term) : [];
+    query = query.or(
+      "ticket_number.ilike.%" +
+        term +
+        "%,subject.ilike.%" +
+        term +
+        "%" +
+        (customers.length ? ",organization_id.in.(" + customers.join(",") + ")" : ""),
+    );
   }
   const overviewCount = () => supabase.from("support_tickets").select("id", { count: "exact", head: true });
   const [{ data: tickets, count, error: ticketError }, totalTickets, activeTickets, resolvedTickets] =
@@ -471,6 +487,8 @@ export default async function SupportDeskPage({
       overviewCount().in("status", [...activeSupportStates]),
       overviewCount().eq("status", "resolved"),
     ]);
+  // A database without the queue order still opens, sorted by the latest update.
+  if (byQueue && ticketError?.code === "42703") return go(path + buildQueryString(sp, { sort: "updated_at" }));
   const escalationRows = tickets?.length
     ? (await supabase.rpc("platform_support_response_escalations", { p_tickets: tickets.map((ticket) => ticket.id) }))
         .data
@@ -478,13 +496,15 @@ export default async function SupportDeskPage({
   const escalated = new Set(
     (escalationRows as ResponseEscalation[] | null)?.filter((entry) => entry.active).map((entry) => entry.ticket_id),
   );
+  const queueLabel = locale === "ar" ? "الأكثر إلحاحاً أولاً" : "Most urgent first";
   const filtered = list.status !== "active" || Boolean(list.priority || list.category || list.q || responseFilter);
   const toolbar = (
     <AdminListToolbar
       searchPlaceholder={copy.search}
       sort={{
-        label:
-          list.sort === "created_at"
+        label: byQueue
+          ? queueLabel
+          : list.sort === "created_at"
             ? list.direction === "asc"
               ? locale === "ar"
                 ? "الأقدم أولاً"
@@ -494,6 +514,7 @@ export default async function SupportDeskPage({
                 : "Newest ticket"
             : ui.recent,
         options: [
+          { label: queueLabel, href: path + buildQueryString(sp, { sort: null, dir: null, page: null }) },
           { label: ui.recent, href: path + buildQueryString(sp, { sort: "updated_at", dir: "desc", page: null }) },
           {
             label: locale === "ar" ? "الأحدث أولاً" : "Newest ticket",
@@ -654,7 +675,7 @@ export default async function SupportDeskPage({
                     ),
                     organization: <span className="whitespace-normal">{orgName(ticket.organizations)}</span>,
                     category: t(`categories.${ticket.category}` as "categories.general"),
-                    priority: priorityLabel(ticket.priority),
+                    priority: <StatusBadge status={ticket.priority} label={priorityLabel(ticket.priority)} />,
                     status: (
                       <StatusBadge
                         status={

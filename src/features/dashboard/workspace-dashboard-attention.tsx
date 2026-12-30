@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { notificationText } from "@/features/shell/notification-title";
 import { authorizeWorkspaceNotificationLinks } from "@/features/shell/workspace-notification-links";
 import { readWorkspaceInboxDisplay } from "@/features/shell/workspace-inbox-display-read";
 import { PanelRows, PanelTitle } from "./workspace-panel-parts";
@@ -113,10 +114,10 @@ export async function WorkspaceDashboardNotifications({ ctx, locale }: { ctx: Wo
                 <li key={row.id} className="py-2 text-sm">
                   {row.link ? (
                     <Link href={row.link} className="font-medium hover:underline">
-                      <bdi>{row.title}</bdi>
+                      <bdi>{notificationText(row.title, locale)}</bdi>
                     </Link>
                   ) : (
-                    <bdi>{row.title}</bdi>
+                    <bdi>{notificationText(row.title, locale)}</bdi>
                   )}
                   <p className="text-xs text-muted">
                     {formatDateTime(row.created_at, locale, ctx.organization.timezone)}

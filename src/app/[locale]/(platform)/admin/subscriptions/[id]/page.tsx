@@ -14,6 +14,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader, DescriptionList, LinkTabs } from "@/components/ui/page-header";
+import { subscriptionKeyDate } from "@/features/platform/customer-state";
 import { commercialCopy } from "@/features/platform/commercial-copy";
 import { OptimusCommercialDetail } from "@/features/platform/optimus-commercial-ui";
 import { organizationId } from "@/features/platform/organization-admin-model";
@@ -48,6 +49,9 @@ type Sub = {
   current_period_end: string | null;
   trial_ends_at: string | null;
   grace_ends_at: string | null;
+  suspended_at: string | null;
+  updated_at: string;
+  cancelled_at: string | null;
   user_limit: number | null;
   storage_limit_mb: number | null;
   scheduled_change: unknown;
@@ -79,7 +83,7 @@ export default async function SubscriptionDetail({
   const { data, error } = await db
     .from("subscriptions")
     .select(
-      "id,organization_id,status,billing_cycle,price,currency,current_period_start,current_period_end,trial_ends_at,grace_ends_at,user_limit,storage_limit_mb,scheduled_change,organizations(name),package_versions(id,version,packages!package_versions_package_id_fkey(name))",
+      "id,organization_id,updated_at,status,billing_cycle,price,currency,current_period_start,current_period_end,trial_ends_at,grace_ends_at,suspended_at,cancelled_at,user_limit,storage_limit_mb,scheduled_change,organizations(name),package_versions(id,version,packages!package_versions_package_id_fkey(name))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -160,6 +164,7 @@ export default async function SubscriptionDetail({
       monthly: version.monthly_price,
       annual: version.annual_price,
     }));
+  const keyDate = subscriptionKeyDate(sub, locale);
   const packageValue = description(sub.package_versions);
   const cycle = sub.billing_cycle === "monthly" ? c.monthly : sub.billing_cycle === "annual" ? c.annual : c.cycleCustom;
   const eventLabels: Record<string, string> = {
@@ -257,8 +262,8 @@ export default async function SubscriptionDetail({
               color="money"
             />
             <StatCard
-              label={c.periodEnds}
-              value={formatDate(sub.current_period_end, locale)}
+              label={keyDate?.ended ? keyDate.label : c.periodEnds}
+              value={keyDate?.ended ? keyDate.value : formatDate(sub.current_period_end, locale)}
               icon={<CalendarClock />}
               color="time"
             />

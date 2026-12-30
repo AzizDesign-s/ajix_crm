@@ -232,6 +232,11 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
             closedFrom={closedFrom}
             closed={canEdit && ctx.accessLevel === "write" ? await closedStages(orgId) : []}
             canEdit={canEdit && ctx.accessLevel === "write"}
+            deal={
+              fieldAccess(ctx, "deal", "value") === "edit"
+                ? { name: deal.name, value: deal.value, currency: deal.currency }
+                : undefined
+            }
           />
         </CardBody>
       </Card>

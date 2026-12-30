@@ -21,7 +21,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/page-header";
 import { RecordSummary } from "@/features/records/record-summary";
 import { recordMetaItems } from "@/features/records/record-meta";
-import { canWrite, fieldAccess, redactFields } from "@/lib/permissions";
+import { canActOnRecord, canWrite, fieldAccess, redactFields } from "@/lib/permissions";
 import { formatCurrency } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 
@@ -66,7 +66,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       .order("id"),
     memberNameMap(ctx.organization.id),
   ]);
-  const editable = canWrite(ctx, "products.update");
+  const editable = canWrite(ctx, "products.update") && canActOnRecord(ctx, "products.update", product.owner_id, true);
   async function update(values: Record<string, unknown>) {
     "use server";
     return saveProduct(values, id, expectedUpdatedAt);

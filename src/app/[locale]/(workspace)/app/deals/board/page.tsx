@@ -17,7 +17,7 @@ import { DealBoard } from "@/features/deals/components";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
-import { canWrite } from "@/lib/permissions";
+import { canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, daysAgoIso } from "@/lib/utils";
 
@@ -108,7 +108,11 @@ export default async function DealBoardPage({
           tabs={pipelines.map((p) => ({ key: p.id, label: p.name, href: `/app/deals/board?pipeline=${p.id}` }))}
         />
       ) : null}
-      <DealBoard columns={columns} readOnly={!canWrite(ctx, "deals.update")} />
+      <DealBoard
+        columns={columns}
+        readOnly={!canWrite(ctx, "deals.update")}
+        askValue={fieldAccess(ctx, "deal", "value") === "edit"}
+      />
       <PipelineInsight
         org={orgId}
         pipeline={pipeline.id}

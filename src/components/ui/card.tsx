@@ -54,6 +54,7 @@ export function StatCard({
   info,
   color = "people",
   detail,
+  scope,
 }: {
   label: ReactNode;
   value: ReactNode;
@@ -68,6 +69,8 @@ export function StatCard({
   color?: KpiColor;
   /** Real figures behind the number. With them the card opens a closer look; without them it does not pretend to. */
   detail?: KpiDetail & { name: string };
+  /** Whose records the number counts, such as "Mine" or "Everyone". */
+  scope?: string;
 }) {
   const toneClass = { default: "text-subtle", success: "text-success", warning: "text-warning", danger: "text-danger" }[
     tone
@@ -88,7 +91,10 @@ export function StatCard({
             {icon}
           </span>
         ) : null}
-        <div className="min-w-0 text-13 font-medium text-muted">{label}</div>
+        <div className="min-w-0 text-13 font-medium text-muted">
+          {label}
+          {scope ? <span className="block text-xs font-normal text-subtle">{scope}</span> : null}
+        </div>
       </div>
       <p className="mt-2 text-[clamp(1.25rem,11cqi,1.75rem)] leading-tight font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums">
         {value}

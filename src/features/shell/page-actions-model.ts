@@ -22,7 +22,12 @@ const rules = [
   { area: "/app/products", key: "priceLists", href: "/app/products/price-lists", read: "products.read" },
   { area: "/app/quotations", key: "newQuotation", href: "/app/quotations/new", write: "quotations.create" },
   { area: "/app/quotations", key: "approvals", href: "/app/approvals", read: "quotations.read" },
-  { area: "/app/quotations", key: "quotationSettings", href: "/app/settings/general", read: "settings.manage" },
+  {
+    area: "/app/quotations",
+    key: "quotationSettings",
+    href: "/app/settings/general?part=quotations",
+    read: "settings.manage",
+  },
   { area: "/app/approvals", key: "quotations", href: "/app/quotations", read: "quotations.read" },
   { area: "/app/activities", key: "newTask", href: "/app/activities?new=1&type=task", write: "activities.create" },
   { area: "/app/activities", key: "calendar", href: "/app/calendar", read: "calendar.read" },

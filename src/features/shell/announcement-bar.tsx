@@ -49,6 +49,7 @@ export function AnnouncementBar({
   return (
     <div
       role="status"
+      data-announcement={maintenance ? "maintenance" : "news"}
       className={cn(
         "mx-(--page-gutter) mt-(--float-gap) flex min-h-10 items-center gap-3 rounded-xl border px-4 text-13 shadow-xs",
         maintenance ? "border-warning/30 bg-warning-soft" : "border-border bg-surface",

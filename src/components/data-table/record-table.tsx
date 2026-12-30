@@ -31,6 +31,7 @@ import { useFormatLocale } from "@/components/format-locale";
 import { plainLocale } from "@/lib/format-preferences";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { cn, formatCurrency, formatDate, formatDateTime, formatNumber } from "@/lib/utils";
+import { ScrollColumns } from "./scroll-columns";
 import { placePinnedRecordColumn } from "./record-column-visibility-model";
 import type { WorkspaceTableDefaults } from "./workspace-table-default-controls";
 import { ExportMatchingRecords } from "./export-matching-records";
@@ -134,7 +135,7 @@ function RecordRowActions({
           timezone={tz}
         />
       ) : null}
-      <RecordRowMenu rowId={row.id} href={href} locale={plainLocale(locale)} />
+      <RecordRowMenu rowId={row.id} href={href} locale={plainLocale(locale)} readOnly={row._readOnly === true} />
     </>
   );
 }
@@ -521,6 +522,7 @@ export function RecordTable({
     restore: restoreWidths,
   } = useRecordColumnWidths(columnScope, allowedWidths);
   const tableRef = useRef<HTMLTableElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const fitWidths = () => {
     const headings = Array.from(tableRef.current?.querySelectorAll<HTMLTableCellElement>("th[data-column]") ?? []);
     saveWidths(
@@ -1048,6 +1050,7 @@ export function RecordTable({
         ) : (
           <>
             <div
+              ref={scrollRef}
               className={cn(
                 "hidden overflow-x-auto md:block",
                 stickyHeader &&
@@ -1156,6 +1159,11 @@ export function RecordTable({
                 </tbody>
               </table>
             </div>
+            <ScrollColumns
+              viewport={scrollRef}
+              watch={desktopColumns.map(({ key }) => key).join("|")}
+              className="hidden border-t-0 border-b md:flex"
+            />
             {selectable ? (
               <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
                 <Checkbox

@@ -269,23 +269,56 @@ export default async function QuotationDetailPage({
         <div className="min-w-0 space-y-4">
           <Card id="record-overview" className="scroll-mt-20">
             <CardHeader title={t("lineItems")} />
-            <div className="overflow-x-auto" role="region" aria-label={t("lineItems")} tabIndex={0}>
-              <table className="w-full min-w-[640px] text-sm">
+            <div className="@container">
+              <ul className="divide-y divide-border @min-[34rem]:hidden">
+                {(items ?? []).map((i) => (
+                  <li key={i.id} className="px-4 py-3 text-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 font-medium break-words">
+                        <bdi>{i.name}</bdi>
+                      </p>
+                      <p className="tabular shrink-0 font-semibold">{money(i.line_total)}</p>
+                    </div>
+                    {i.description ? (
+                      <p className="mt-0.5 text-xs text-muted">
+                        <bdi>{i.description}</bdi>
+                      </p>
+                    ) : null}
+                    <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-13 text-muted">
+                      <span className="tabular">
+                        {Number(i.quantity)} {i.unit} × {money(i.unit_price)}
+                      </span>
+                      {Number(i.discount_percent) ? (
+                        <span>
+                          {t("discount")} {Number(i.discount_percent)}%
+                        </span>
+                      ) : null}
+                      <span>
+                        {t("tax")}{" "}
+                        {i.tax_category === "standard"
+                          ? Number(i.tax_rate) + "%"
+                          : tp(`tax.${i.tax_category}` as "tax.exempt")}
+                      </span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden w-full text-sm @min-[34rem]:table">
                 <thead className="bg-surface-muted/60 text-xs text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-2 text-start font-medium">
                       {t("item")}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                    <th scope="col" className="px-2 py-2 text-end font-medium">
                       {t("quantity")}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                    <th scope="col" className="px-2 py-2 text-end font-medium">
                       {t("unitPrice")}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                    <th scope="col" className="px-2 py-2 text-end font-medium">
                       {t("discount")}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                    <th scope="col" className="px-2 py-2 text-end font-medium">
                       {t("tax")}
                     </th>
                     <th scope="col" className="px-4 py-2 text-end font-medium">
@@ -306,19 +339,21 @@ export default async function QuotationDetailPage({
                           </p>
                         ) : null}
                       </td>
-                      <td className="tabular px-3 py-2.5 text-end">
+                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
                         {Number(i.quantity)} {i.unit}
                       </td>
-                      <td className="tabular px-3 py-2.5 text-end">{money(i.unit_price)}</td>
-                      <td className="tabular px-3 py-2.5 text-end">
+                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">{money(i.unit_price)}</td>
+                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
                         {Number(i.discount_percent) ? `${Number(i.discount_percent)}%` : "—"}
                       </td>
-                      <td className="tabular px-3 py-2.5 text-end">
+                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
                         {i.tax_category === "standard"
                           ? `${Number(i.tax_rate)}%`
                           : tp(`tax.${i.tax_category}` as "tax.exempt")}
                       </td>
-                      <td className="tabular px-4 py-2.5 text-end font-medium">{money(i.line_total)}</td>
+                      <td className="tabular px-4 py-2.5 text-end font-medium whitespace-nowrap">
+                        {money(i.line_total)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

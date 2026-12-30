@@ -59,7 +59,8 @@ export function InvoiceActions({
   };
   const choose = (action: Action) => {
     setErrors({});
-    setF(blank());
+    // The usual payment is the whole balance, so start with it.
+    setF({ ...blank(), amount: action === "pay" ? balance.toFixed(2) : "" });
     setOpen(action);
   };
   const canPay = ["issued", "partially_paid", "overdue"].includes(status) && balance > 0;

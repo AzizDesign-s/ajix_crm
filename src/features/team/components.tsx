@@ -289,7 +289,7 @@ export function MembersTable({
         <table className="w-full text-sm">
           <thead className="bg-surface-muted/60 text-xs text-muted">
             <tr>
-              <th scope="col" className="px-4 py-2 text-start font-medium">
+              <th scope="col" className="min-w-52 px-4 py-2 text-start font-medium">
                 {tc("name")}
               </th>
               <th scope="col" className="px-4 py-2 text-start font-medium">
@@ -343,7 +343,7 @@ export function MembersTable({
                     }
                   />
                 </td>
-                <td className="px-4 py-2.5 text-muted">{formatDate(m.joined_at, formatLocale)}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-muted">{formatDate(m.joined_at, formatLocale)}</td>
                 <td className="px-2 py-2.5">{memberActions(m)}</td>
               </tr>
             ))}

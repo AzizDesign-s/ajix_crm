@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspaceSecurityAlerts } from "@/features/dashboard/workspace-security-alerts";
+import { loadSecurityAlerts, WorkspaceSecurityAlerts } from "@/features/dashboard/workspace-security-alerts";
+import { WorkspaceFirstSteps } from "@/features/dashboard/workspace-first-steps";
 import { dashboardLeadSourceRows } from "@/features/dashboard/workspace-dashboard-lead-source-model";
 import { dashboardQuotationApprovalCounts } from "@/features/dashboard/workspace-dashboard-quotation-approval-counts";
 import { dashboardPeriodCounts } from "@/features/dashboard/workspace-dashboard-period-counts";
@@ -64,7 +65,7 @@ import { getWorkspace } from "@/lib/auth/workspace";
 import { go } from "@/lib/auth/redirect";
 import { landingRoutes, WORKSPACE_ENTRY } from "@/features/profile/workspace-landing-model";
 import { rangeFromParams, type SearchParams } from "@/lib/list-params";
-import { can, canWrite, fieldAccess } from "@/lib/permissions";
+import { can, canWrite, fieldAccess, scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCompactCurrency, formatCurrency, formatDateTime, formatNumber, formatRelative } from "@/lib/utils";
 
@@ -154,6 +155,7 @@ export default async function DashboardPage({
   const capacityCopy = await getTranslations("settings");
   const targetCopy = await getTranslations("workspaceDashboardMonthlyTarget");
   const copy = await getTranslations("workspaceDashboardScope");
+  const startText = await getTranslations("dashboardStart");
   const widgetHref = (widget: Parameters<typeof dashboardWidgetHref>[0]) =>
     dashboardWidgetHref(widget, visibility, days, (report) => reportFieldsAllowed(ctx, report));
   const myDayHref = widgetHref("myDay");
@@ -280,6 +282,7 @@ export default async function DashboardPage({
     );
   }
 
+  const empty = d.leads.total === 0 && d.deals.active === 0 && d.deals.won === 0 && d.recent.length === 0;
   const conversion =
     d.leads.cohort_size > 0 ? Math.round((d.leads.cohort_converted / d.leads.cohort_size) * 1000) / 10 : 0;
 
@@ -310,6 +313,16 @@ export default async function DashboardPage({
     unqualifiedValue >= 0
       ? unqualifiedValue
       : null;
+  const scopeName = (permission: Parameters<typeof scopeOf>[1]) => {
+    const scope = scopeOf(ctx, permission);
+    return scope === "own" || scope === "team" || scope === "all" ? startText("scope." + scope) : undefined;
+  };
+  const whose = {
+    leads: scopeName("leads.read"),
+    deals: scopeName("deals.read"),
+    quotations: scopeName("quotations.read"),
+    mine: startText("scope.own"),
+  };
   const periodCounts = dashboardPeriodCounts(ctx, d);
   // The closer look reuses the figures this page already loaded and is allowed to show.
   const leadParts = (name: string) => ({
@@ -356,6 +369,7 @@ export default async function DashboardPage({
     showLeads ? (
       <>
         <StatCard
+          scope={whose.leads}
           key="totalLeads"
           color="people"
           label={t("totalLeads")}
@@ -365,6 +379,7 @@ export default async function DashboardPage({
           href={`/${locale}/app/leads`}
         />
         <StatCard
+          scope={whose.leads}
           key="newLeads"
           color="people"
           detail={leadParts(t("newLeads"))}
@@ -374,6 +389,7 @@ export default async function DashboardPage({
           icon={<TrendingUp />}
         />
         <StatCard
+          scope={whose.leads}
           key="qualifiedLeads"
           color="people"
           detail={leadParts(t("qualifiedLeads"))}
@@ -385,6 +401,7 @@ export default async function DashboardPage({
         />
         {unqualifiedCount !== null ? (
           <StatCard
+            scope={whose.leads}
             key="unqualifiedLeads"
             color="people"
             label={t("unqualifiedLeads")}
@@ -397,6 +414,7 @@ export default async function DashboardPage({
         ) : null}
         {periodCounts.converted !== null ? (
           <StatCard
+            scope={whose.leads}
             key="convertedLeads"
             color="people"
             label={t("convertedLeads")}
@@ -408,6 +426,7 @@ export default async function DashboardPage({
           />
         ) : null}
         <StatCard
+          scope={whose.leads}
           key="conversionRate"
           color="people"
           detail={sourceParts(t("conversionRate"))}
@@ -424,6 +443,7 @@ export default async function DashboardPage({
     visibility.dealActive ? (
       <>
         <StatCard
+          scope={whose.deals}
           key="activeDeals"
           color="money"
           label={t("activeDeals")}
@@ -434,6 +454,7 @@ export default async function DashboardPage({
         />
         {visibility.dealValue ? (
           <StatCard
+            scope={whose.deals}
             key="pipelineValue"
             color="money"
             detail={pipelineParts(t("pipelineValue"))}
@@ -446,6 +467,7 @@ export default async function DashboardPage({
         ) : null}
         {visibility.dealWeighted ? (
           <StatCard
+            scope={whose.deals}
             key="expectedRevenue"
             color="money"
             detail={pipelineParts(t("expectedRevenue"))}
@@ -458,6 +480,7 @@ export default async function DashboardPage({
         ) : null}
         {visibility.dealWon ? (
           <StatCard
+            scope={whose.deals}
             key="wonValue"
             color="money"
             detail={wonSeries(t("wonValue"))}
@@ -471,6 +494,7 @@ export default async function DashboardPage({
         ) : null}
         {periodCounts.won !== null ? (
           <StatCard
+            scope={whose.deals}
             key="wonDeals"
             color="money"
             detail={wonCount(t("wonDeals"))}
@@ -484,6 +508,7 @@ export default async function DashboardPage({
         ) : null}
         {periodCounts.lost !== null ? (
           <StatCard
+            scope={whose.deals}
             key="lostDeals"
             color="money"
             label={t("lostDeals")}
@@ -496,6 +521,7 @@ export default async function DashboardPage({
         ) : null}
         {sizeVisible ? (
           <StatCard
+            scope={whose.deals}
             key="size"
             color="money"
             label={averageText("size")}
@@ -511,6 +537,7 @@ export default async function DashboardPage({
         ) : null}
         {cycleVisible ? (
           <StatCard
+            scope={whose.deals}
             key="cycle"
             color="money"
             label={averageText("cycle")}
@@ -539,6 +566,7 @@ export default async function DashboardPage({
     showQuotes ? (
       <>
         <StatCard
+          scope={whose.quotations}
           key="pendingApproval"
           color="documents"
           label={t("pendingApproval")}
@@ -549,6 +577,7 @@ export default async function DashboardPage({
           href={`/${locale}/app/quotations?internal=pending_approval`}
         />
         <StatCard
+          scope={whose.quotations}
           key="awaitingCustomer"
           color="documents"
           label={t("awaitingCustomer")}
@@ -559,6 +588,7 @@ export default async function DashboardPage({
         />
         {approvalCounts.map(({ key, value }) => (
           <StatCard
+            scope={whose.quotations}
             key={key}
             color="documents"
             label={approvalText(key)}
@@ -573,6 +603,7 @@ export default async function DashboardPage({
         Number.isSafeInteger(acceptedQuotes) &&
         acceptedQuotes >= 0 ? (
           <StatCard
+            scope={whose.quotations}
             key="acceptedQuotations"
             color="documents"
             label={t("acceptedQuotations")}
@@ -590,6 +621,7 @@ export default async function DashboardPage({
     showActivities ? (
       <>
         <StatCard
+          scope={whose.mine}
           key="upcomingActivities"
           color="time"
           label={t("upcomingActivities")}
@@ -598,6 +630,7 @@ export default async function DashboardPage({
           icon={<CalendarClock />}
         />
         <StatCard
+          scope={whose.mine}
           key="overdueTasks"
           color="time"
           label={t("overdueTasks")}
@@ -780,7 +813,7 @@ export default async function DashboardPage({
                   {formatNumber(r.rank, locale)}
                 </span>
                 <Avatar name={r.name || t("leaderboardUnnamed")} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm">{r.name || t("leaderboardUnnamed")}</span>
+                <span className="min-w-28 flex-1 text-sm break-words">{r.name || t("leaderboardUnnamed")}</span>
                 <span className="text-xs text-muted">{t("leaderboardWins", { count: r.won_count })}</span>
                 <bdi className="tabular text-sm font-medium">
                   {formatMonthlyForecastAmount(r.won_value, cur, locale)}
@@ -954,6 +987,28 @@ export default async function DashboardPage({
       };
       return { id, label, node: null, chart };
     });
+  // One message at a time: what to do first in an empty workspace, otherwise security, then the tour.
+  const securityAlerts = await loadSecurityAlerts(ctx, summary?.aal);
+  const firstSteps = empty
+    ? [
+        canWrite(ctx, "settings.manage") && {
+          href: "/app/setup",
+          text: startText("setup"),
+          hint: startText("setupHint"),
+        },
+        canWrite(ctx, "team.manage") && { href: "/app/team", text: startText("team"), hint: startText("teamHint") },
+        canWrite(ctx, "leads.create") && {
+          href: "/app/leads/new",
+          text: startText("lead"),
+          hint: startText("leadHint"),
+        },
+        canWrite(ctx, "leads.import") && {
+          href: "/app/leads/import",
+          text: startText("import"),
+          hint: startText("importHint"),
+        },
+      ].filter((step): step is { href: string; text: string; hint: string } => Boolean(step))
+    : [];
   const widgets = (...entries: [string, string, React.ReactNode, NumberCard[]?][]) =>
     entries
       .filter(([, , node]) => node !== null)
@@ -962,8 +1017,15 @@ export default async function DashboardPage({
     <>
       {header}
       {previewNotice}
-      <WorkspaceWelcomeCard mode="dashboard" workspace={ctx} />
-      <WorkspaceSecurityAlerts ctx={ctx} assurance={summary?.aal} />
+      {firstSteps.length ? (
+        <WorkspaceFirstSteps steps={firstSteps} title={startText("title")} body={startText("body")} />
+      ) : securityAlerts ? (
+        <WorkspaceSecurityAlerts alerts={securityAlerts} scope={dashboardBrowserKey(ctx.organization.id, ctx.userId)} />
+      ) : (
+        <div data-first-message="tour">
+          <WorkspaceWelcomeCard mode="dashboard" workspace={ctx} />
+        </div>
+      )}
       {compare && comparisonKeys.length ? (
         <WorkspaceDashboardComparison
           locale={locale}
@@ -979,6 +1041,7 @@ export default async function DashboardPage({
       ) : null}
       <WorkspaceWidgetLayout
         defaultLayout={defaultLayout}
+        starter
         days={days}
         version={fetchedAt?.toISOString() ?? ""}
         people={people}
@@ -1023,7 +1086,7 @@ export default async function DashboardPage({
           {
             id: "leads",
             className: showLeads
-              ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]"
+              ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]"
               : "mt-4",
             widgets: widgets(
               ["lead-status", t("leadsByStatus"), status],

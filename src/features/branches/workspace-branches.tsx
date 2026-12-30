@@ -56,7 +56,8 @@ export function WorkspaceBranches({
   const { run, pending } = useAction();
   const [editing, setEditing] = useState<Branch | null>(null);
   const people = new Map((summary?.branches ?? []).map((row) => [row.branchId, row.activeMembers]));
-  const leads = new Map((leadSummary?.branches ?? []).map((row) => [row.branchId, row.activeLeads]));
+  const leads = new Map((leadSummary?.branches ?? []).map((row) => [row.branchId, row.activeLeads + row.ownerLeads]));
+  const owners = new Map((leadSummary?.branches ?? []).map((row) => [row.branchId, row.ownerLeads]));
   const managers = new Map(members.map((member) => [member.user_id, member.name]));
   const active = branches.filter((branch) => !branch.archived_at);
   const ordered = [...active, ...branches.filter((branch) => branch.archived_at)];
@@ -126,6 +127,9 @@ export function WorkspaceBranches({
                       ...(leads.has(branch.id) ? [{ label: t("leads"), value: count(leads.get(branch.id)) }] : []),
                     ]}
                   />
+                ) : null}
+                {owners.get(branch.id) ? (
+                  <p className="-mt-2 text-xs text-muted">{t("ownerLeads", { count: owners.get(branch.id) ?? 0 })}</p>
                 ) : null}
                 <ul className="space-y-2 text-sm text-muted [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&>li]:flex [&>li]:gap-2">
                   {manager ? (

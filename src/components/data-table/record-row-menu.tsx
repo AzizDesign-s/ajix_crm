@@ -13,9 +13,21 @@ import { copyRecordRowId, copyRecordRowLink, recordRowDetailPath } from "./recor
 /** The table whose rows may be edited here, or null when the reader cannot edit any of them. */
 export const RowQuickEdit = createContext<QuickEditTable | null>(null);
 
-export function RecordRowMenu({ rowId, href, locale }: { rowId: string; href: string; locale: string }) {
+export function RecordRowMenu({
+  rowId,
+  href,
+  locale,
+  readOnly = false,
+}: {
+  rowId: string;
+  href: string;
+  locale: string;
+  /** This reader may open the row but not change it. */
+  readOnly?: boolean;
+}) {
   const path = recordRowDetailPath(rowId, href, locale);
-  const editTable = useContext(RowQuickEdit);
+  const tableEdit = useContext(RowQuickEdit);
+  const editTable = readOnly ? null : tableEdit;
   const quick = useTranslations("quickEdit");
   const [editing, setEditing] = useState(false);
   if (!path) return null;

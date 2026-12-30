@@ -348,34 +348,22 @@
 
 /* The falcon's corner, and the message it brings. */
 .floating-guide {
-  position: fixed;
-  z-index: 25;
-  inset-block-end: var(--float-gap);
-  inset-inline-end: var(--float-gap);
+  position: relative;
   display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  pointer-events: none;
-}
-.floating-guide > * {
-  pointer-events: auto;
+  align-items: center;
 }
 .guide-perch {
   position: relative;
   flex: none;
-  inline-size: 4.25rem;
-  block-size: 4.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--topbar-border);
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0.125rem;
   border-radius: 999px;
-  background: var(--topbar);
-  box-shadow: var(--shadow-float);
-  backdrop-filter: blur(14px) saturate(1.4);
   cursor: pointer;
   transition: transform var(--motion-panel) var(--ease-spring);
 }
 .guide-perch:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px) scale(1.06);
 }
 .guide-perch:focus-visible {
   outline: 2px solid var(--ring);
@@ -383,47 +371,52 @@
 }
 .guide-count {
   position: absolute;
-  inset-block-start: -0.125rem;
+  inset-block-start: 0;
   inset-inline-end: -0.125rem;
-  min-inline-size: 1.25rem;
-  padding-inline: 0.3125rem;
+  min-inline-size: 1.125rem;
+  padding-inline: 0.25rem;
   border-radius: 999px;
   background: var(--action-gradient);
   color: var(--action-fill-foreground);
   font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1.25rem;
+  line-height: 1.125rem;
   text-align: center;
 }
 .guide-count::before {
   content: attr(data-count);
 }
 .guide-bubble {
-  inline-size: min(20rem, calc(100vw - 7rem));
-  margin-block-end: 1.25rem;
+  position: absolute;
+  z-index: 40;
+  inset-block-start: calc(100% + 0.75rem);
+  inset-inline-end: -1rem;
+  inline-size: 20rem;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  border-end-end-radius: 0.25rem;
+  border-start-end-radius: 0.25rem;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-float);
   animation: tip-in 260ms var(--ease-spring);
 }
-/* A banner and a create page already have their own falcon; a save bar needs the corner. */
+/* A banner already has its own falcon. */
 body:has(.hero) .floating-guide {
   display: none;
 }
-body:has(.action-dock, [data-save-bar]) .floating-guide {
-  inset-block-end: calc(var(--float-gap) * 2 + 3.75rem);
-}
 @media (max-width: 40rem) {
-  /* Save bars wrap to two rows on phones. */
-  body:has(.action-dock, [data-save-bar]) .floating-guide {
-    inset-block-end: calc(var(--float-gap) * 2 + 7.5rem);
+  /* The message hangs from the whole bar, so it always fits the screen. */
+  .floating-guide {
+    position: static;
   }
   .guide-perch {
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+  .guide-bubble {
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline: 0;
+    inline-size: auto;
   }
 }
 @media print {
@@ -459,4 +452,73 @@ body:has(.action-dock, [data-save-bar]) .floating-guide {
     min-block-size: min(38rem, calc(100dvh - 12rem));
     padding: 2rem;
   }
+}
+
+/* Quotation lines: a table where it fits, one card per line where it does not. Nothing is dragged sideways. */
+@container (max-width: 50rem) {
+  .line-editor,
+  .line-editor tbody {
+    display: block;
+  }
+  .line-editor thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .line-editor tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .line-editor td {
+    min-inline-size: 0;
+    padding: 0;
+  }
+  .line-editor td[colspan] {
+    grid-column: 1 / -1;
+    padding-block: 1.5rem;
+  }
+  .line-editor td[data-label]::before {
+    display: block;
+    margin-block-end: 0.25rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    content: attr(data-label);
+  }
+  .line-editor td[data-cell="item"] {
+    grid-column: 1 / -1;
+    padding-inline-end: 2.75rem;
+  }
+  .line-editor tr {
+    position: relative;
+  }
+  .line-editor td[data-cell="remove"] {
+    position: absolute;
+    inset-block-start: 1rem;
+    inset-inline-end: 0.75rem;
+  }
+  .line-editor td[data-cell="total"] {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 0.75rem;
+  }
+  .line-editor td[data-cell="total"]::before {
+    margin-inline-end: auto;
+  }
+}
+
+/* One message at a time on the first screen. Security and first steps come before news, news before the tour. */
+body:has(:is([data-first-message="security"], [data-first-message="start"])) [data-announcement="news"],
+body:has([data-announcement]) [data-first-message="tour"] {
+  display: none;
 }

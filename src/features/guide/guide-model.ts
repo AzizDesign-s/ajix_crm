@@ -19,6 +19,8 @@ export const guideFactSchema = z.object({
   /** The newest notice's own words. */
   text: z.string().max(300).optional(),
   href: z.string().regex(/^\/(?!\/)/),
+  /** The first item itself, for someone who already has the list open. */
+  next: z.object({ text: z.string().max(300), href: z.string().regex(/^\/(?!\/)/) }).optional(),
 });
 export const guideBriefSchema = z.object({ unread: z.number().int().min(0), facts: z.array(guideFactSchema) });
 export type GuideFact = z.infer<typeof guideFactSchema>;
@@ -40,6 +42,12 @@ export function factsForPage(facts: readonly GuideFact[], pathname: string): Gui
     return base !== undefined && (pathname === base || pathname.startsWith(base + "/"));
   };
   return [...facts.filter(here), ...facts.filter((fact) => !here(fact))];
+}
+
+/** Where a message leads from this page: the next item when the list itself is already open, and nowhere twice. */
+export function guideStep(fact: GuideFact, pathname: string): { href: string; next: boolean } | null {
+  if (fact.href.split("?")[0] !== pathname) return { href: fact.href, next: false };
+  return fact.next ? { href: fact.next.href, next: true } : null;
 }
 
 /** Something arrived since the last look, as opposed to being there already. */

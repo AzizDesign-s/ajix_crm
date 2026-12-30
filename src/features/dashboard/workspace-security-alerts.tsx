@@ -1,12 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import { ShieldAlert } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { LaterMessage } from "@/components/shared/later-message";
 import { buttonClass } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { WorkspaceContext } from "@/lib/permissions";
 import { dashboardSecurityAccess, dashboardSecurityAlerts } from "./workspace-security-alerts-model";
-export async function WorkspaceSecurityAlerts({ ctx, assurance }: { ctx: WorkspaceContext; assurance: unknown }) {
+/** What needs attention now, or null when nothing does. */
+export async function loadSecurityAlerts(ctx: WorkspaceContext, assurance: unknown) {
   const access = dashboardSecurityAccess(ctx);
   if (!access.dashboard) return null;
   const db = access.support || access.mfa ? await createClient() : null;
@@ -26,43 +27,43 @@ export async function WorkspaceSecurityAlerts({ ctx, assurance }: { ctx: Workspa
     support?.error ? null : support?.count,
     mfa?.error ? null : mfa?.data,
   );
-  if (!model) return null;
+  return !model || model.clear ? null : model;
+}
+
+export async function WorkspaceSecurityAlerts({
+  alerts,
+  scope,
+}: {
+  alerts: NonNullable<Awaited<ReturnType<typeof loadSecurityAlerts>>>;
+  scope: string;
+}) {
   const t = await getTranslations("workspaceSecurityAlerts");
+  // The person's own sign-in comes first, because that is the one they can fix right now.
+  const own = alerts.session === "aal1";
+  const details = [
+    alerts.supportCount ? t("support", { count: alerts.supportCount }) : null,
+    alerts.mfaCount ? t("mfa", { count: alerts.mfaCount }) : null,
+    !own && alerts.session === "unknown" ? t("unknownSession") : null,
+    // Those checks need two-step sign-in, which is what the message already asks for.
+    !own && alerts.unavailable ? t("unavailable") : null,
+  ].filter((line): line is string => Boolean(line));
   return (
-    <Card className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" role="region" aria-label={t("title")}>
-      <ShieldAlert className="size-5 shrink-0 text-muted" aria-hidden />
+    <LaterMessage storageKey={"ajix-security-later:" + scope} later={t("later")} label={t("title")}>
+      <ShieldAlert className="size-5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-sm font-semibold" title={t("description")}>
-          {t("title")}
-        </h2>
-        <ul className="space-y-1 text-sm">
-          {model.session === "aal1" ? (
-            <li className="text-warning">
-              {t("personal")}{" "}
-              <Link href="/app/profile" className="font-medium underline">
-                {t("profile")}
-              </Link>
-            </li>
-          ) : model.session === "unknown" ? (
-            <li className="text-muted">{t("unknownSession")}</li>
-          ) : null}
-          {model.supportCount !== null && model.supportCount > 0 ? (
-            <li className="text-warning">{t("support", { count: model.supportCount })}</li>
-          ) : null}
-          {model.mfaCount !== null && model.mfaCount > 0 ? (
-            <li className="text-warning">{t("mfa", { count: model.mfaCount })}</li>
-          ) : null}
-          {model.unavailable ? (
-            <li role="status" className="text-muted">
-              {t("unavailable")}
-            </li>
-          ) : null}
-          {model.clear ? <li className="text-muted">{t("clear")}</li> : null}
-        </ul>
+        <h2 className="text-sm font-semibold">{own ? t("turnOn") : t("title")}</h2>
+        {own ? <p className="text-13 text-muted">{t("turnOnHint")}</p> : null}
+        {!own || details.length ? (
+          <ul className="space-y-1 text-13 text-muted">
+            {details.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
       </div>
-      <Link href="/app/security" className={buttonClass("outline", "sm")}>
-        {t("review")}
+      <Link href={own ? "/app/profile#security" : "/app/security"} className={buttonClass("primary", "sm")}>
+        {own ? t("turnOnButton") : t("review")}
       </Link>
-    </Card>
+    </LaterMessage>
   );
 }

@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { validateCustomFields } from "@/lib/validation/custom-fields";
 import { localizedCustomFieldMessages } from "@/lib/validation/custom-field-messages";
 import { convertLeadSchema, leadSchema } from "@/lib/validation/schemas";
+import { leadMatchList, leadMatchTerms, type LeadMatch } from "./lead-match-model";
 
 export async function saveLead(input: Record<string, unknown>, leadId?: string, expectedUpdatedAt?: string) {
   return runAction(async () => {
@@ -81,6 +82,19 @@ export async function saveLead(input: Record<string, unknown>, leadId?: string, 
     );
     return { id: created.id as string };
   }, "Lead saved");
+}
+
+/** Leads and contacts this person may open that already use the phone or email being typed. */
+export async function findLeadMatches(input: { email: string | null; phone: string | null }): Promise<LeadMatch[]> {
+  const ctx = await getWorkspace();
+  if (!canWrite(ctx, "leads.create")) return [];
+  const terms = leadMatchTerms(String(input?.email ?? ""), String(input?.phone ?? ""));
+  if (!terms) return [];
+  const { data, error } = await (
+    await createClient()
+  ).rpc("workspace_lead_matches", { p_org: ctx.organization.id, p_email: terms.email, p_phone: terms.phone });
+  const rows = leadMatchList.safeParse(error ? null : data);
+  return rows.success ? rows.data : [];
 }
 
 const bulkSchema = z.object({

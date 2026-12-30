@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
@@ -26,6 +27,7 @@ import { fieldMaxLength } from "./field-max-length";
 import { decodeDraft, encodeDraft, readDraft, writeDraft } from "./record-draft";
 import { recordFormOutcome } from "./record-form-outcome";
 import { UnsavedNavigationGuard } from "./unsaved-navigation-guard";
+import { LeadMatches } from "@/features/leads/lead-matches";
 import { fieldState } from "@/features/customization/record-layout-model";
 import { CurrencyInput, DateInput, DateTimeInput, Input, PhoneInput, Textarea } from "@/components/ui/input";
 import { Select, type Option } from "@/components/ui/select";
@@ -116,6 +118,10 @@ export type FieldSpec = {
   requireRules?: { field: string; is: string[] }[];
   /** Workspace limits: lowest and highest number, or shortest and longest text. */
   limits?: { min?: number; max?: number };
+  /** Kept behind "More details" until asked for. A required field is always shown. */
+  more?: boolean;
+  /** Offers to use another field's value, such as a WhatsApp number that is also the phone. */
+  sameAs?: { field: string; label: string };
 };
 
 export type FormSection = { title?: string; description?: string; fields: FieldSpec[] };
@@ -129,6 +135,8 @@ function toDateTimeLocal(value: unknown) {
 }
 
 const noSubscription = () => () => {};
+const sameValue = (values: Record<string, unknown>, f: FieldSpec) =>
+  Boolean(values[f.name]) && values[f.name] === values[f.sameAs!.field];
 
 export function RecordForm({
   schema,
@@ -142,6 +150,7 @@ export function RecordForm({
   allowContinue = false,
   draftKey,
   readOnly = false,
+  matches = false,
   footer,
   platformLayout,
 }: {
@@ -159,6 +168,8 @@ export function RecordForm({
   /** Keeps an unfinished new record in this browser tab. Include the workspace and user so drafts never mix. */
   draftKey?: string;
   readOnly?: boolean;
+  /** Looks for the typed phone and email in existing leads and contacts. */
+  matches?: boolean;
   footer?: ReactNode;
   platformLayout?: {
     title: string;
@@ -203,6 +214,18 @@ export function RecordForm({
     () => (draftKey ? readDraft(draftKey) : null),
     () => null,
   );
+  const linkable = sections
+    .flatMap((s) => s.fields)
+    .filter((f) => f.sameAs && !f.readOnly && !f.concealed && !readOnly);
+  const [linked, setLinked] = useState(
+    () =>
+      new Set(
+        linkable
+          .filter((f) => (allowCreateAnother && !normalized[f.name]) || sameValue(normalized, f))
+          .map((f) => f.name),
+      ),
+  );
+  const [moreOpen, setMoreOpen] = useState(false);
   const [draftClosed, setDraftClosed] = useState(false);
   const [openedAt] = useState(() => Date.now());
   const restorable =
@@ -218,10 +241,22 @@ export function RecordForm({
     setDraftClosed(true);
   };
   const restoreDraft = () => {
-    for (const [name, value] of restorable ?? []) form.setValue(name, value, { shouldDirty: true });
+    const draft = new Map(restorable ?? []);
+    for (const [name, value] of draft) form.setValue(name, value, { shouldDirty: true });
+    // A number typed separately stays separate.
+    setLinked((now) => new Set([...now].filter((name) => !draft.get(name))));
+    setMoreOpen(true);
     setDraftClosed(true);
   };
 
+  /** A problem in a field that is out of sight must be seen. */
+  const revealErrors = (errors: object) => {
+    const names = Object.keys(errors).flatMap((name) =>
+      name === "custom_fields" ? sections.flatMap((s) => s.fields.map((f) => f.name)) : [name],
+    );
+    if (sections.some((s) => s.fields.some((f) => f.more && names.includes(f.name)))) setMoreOpen(true);
+    setLinked((now) => new Set([...now].filter((name) => !names.includes(name))));
+  };
   const submitRecord = (another: boolean, stay = false) =>
     handleSubmit((data) => {
       if (submitting.current) return;
@@ -236,6 +271,7 @@ export function RecordForm({
         for (const f of section.fields)
           if (f.type === "datetime" && typeof payload[f.name] === "string" && payload[f.name])
             payload[f.name] = new Date(payload[f.name] as string).toISOString();
+      for (const f of linkable) if (linked.has(f.name)) payload[f.name] = payload[f.sameAs!.field];
       if (Object.keys(custom).length) payload.custom_fields = custom;
 
       submitting.current = true;
@@ -244,6 +280,7 @@ export function RecordForm({
           const result = await action(payload);
           if (!result.ok) {
             if (result.fieldErrors) {
+              revealErrors(result.fieldErrors);
               for (const [index, [field, message]] of Object.entries(result.fieldErrors).entries())
                 setError(field, { message }, { shouldFocus: index === 0 });
             }
@@ -268,7 +305,7 @@ export function RecordForm({
           submitting.current = false;
         }
       });
-    });
+    }, revealErrors);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => submitRecord(false)(event);
   const createAnother = () => submitRecord(true)();
 
@@ -280,8 +317,25 @@ export function RecordForm({
     return message && readable(message);
   };
 
-  const isShown = (f: FieldSpec) =>
+  const isPlaced = (f: FieldSpec) =>
     fieldState(f, values).shown && (!f.showWhen || f.showWhen.in.includes(String(values[f.showWhen.field] ?? "")));
+  const isShown = (f: FieldSpec) => isPlaced(f) && (moreOpen || !f.more || fieldState(f, values).required);
+  const waiting = moreOpen ? 0 : sections.flatMap((s) => s.fields).filter((f) => isPlaced(f) && !isShown(f)).length;
+  const moreButton =
+    waiting > 0 ? (
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => setMoreOpen(true)}
+        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-surface px-4 text-sm font-medium text-primary hover:bg-surface-muted"
+      >
+        <ChevronDown className="size-4" aria-hidden />
+        {t("moreDetails", { count: waiting })}
+      </button>
+    ) : null;
+  const matchNote = matches ? (
+    <LeadMatches email={String(values.email ?? "")} phone={String(values.phone ?? "")} />
+  ) : null;
   const limitHint = ({ type, limits = {} }: FieldSpec) => {
     const text = type !== "number" && type !== "currency";
     const { min, max } = limits;
@@ -297,6 +351,13 @@ export function RecordForm({
       hint: [spec.hint, limitHint(spec)].filter(Boolean).join(" · ") || undefined,
     };
     if (f.type === "hidden") return <input key={f.name} type="hidden" {...register(f.name)} />;
+    const link = linkable.some((other) => other.name === f.name) ? f.sameAs : undefined;
+    if (link && linked.has(f.name))
+      return (
+        <div key={f.name} className="flex items-end pb-2">
+          <Checkbox label={link.label} checked onCheckedChange={() => toggleLink(f)} />
+        </div>
+      );
     const disabled = readOnly || f.readOnly;
     const common = { disabled, placeholder: f.placeholder };
     let input: ReactNode;
@@ -447,7 +508,7 @@ export function RecordForm({
           />
         );
     }
-    return (
+    const field = (
       <FormField
         key={f.name}
         label={f.label}
@@ -471,6 +532,23 @@ export function RecordForm({
         {input as never}
       </FormField>
     );
+    if (!link) return field;
+    return (
+      <div key={f.name} className="space-y-2">
+        {field}
+        <Checkbox label={link.label} checked={false} onCheckedChange={() => toggleLink(f)} />
+      </div>
+    );
+  };
+
+  const toggleLink = (f: FieldSpec) => {
+    form.setValue(f.name, "", { shouldDirty: true });
+    form.clearErrors(f.name);
+    setLinked((now) => {
+      const next = new Set(now);
+      if (!next.delete(f.name)) next.add(f.name);
+      return next;
+    });
   };
 
   const cancelAction = (size: "md" | "lg" = "md") => {
@@ -541,6 +619,7 @@ export function RecordForm({
               </OptimusCreateSection>
             ),
           )}
+          {moreButton}
           {footer}
         </OptimusCreateFrame>
       </form>
@@ -572,10 +651,14 @@ export function RecordForm({
                 {section.description ? <p className="mt-0.5 text-xs text-muted">{section.description}</p> : null}
               </div>
             ) : null}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{section.fields.map(renderField)}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {section.fields.map(renderField)}
+              {section.fields.some((f) => f.name === "phone" || f.name === "email") ? matchNote : null}
+            </div>
           </fieldset>
         ),
       )}
+      {moreButton}
       {footer}
       {!readOnly ? (
         <div className="action-dock flex flex-wrap items-center justify-end gap-2 px-3 py-2.5">

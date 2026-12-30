@@ -44,11 +44,14 @@ export function OrganizationSettingsForm({
   disabled,
   timezone,
   businessDays,
+  part,
 }: {
   initial: Record<string, string | number | boolean>;
   disabled: boolean;
   timezone: string;
   businessDays: number[];
+  /** Which settings this form shows. The others keep their saved values. */
+  part: "hours" | "quotations";
 }) {
   const t = useTranslations("settings");
   const tw = useTranslations("workspaceBusinessHours");
@@ -68,8 +71,10 @@ export function OrganizationSettingsForm({
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const days = [...selectedDays].sort((a, b) => a - b);
-        const start = String(f.get("business_start") ?? "");
-        const end = String(f.get("business_end") ?? "");
+        const hours = part === "hours";
+        const start = String(hours ? (f.get("business_start") ?? "") : initial.business_start);
+        const end = String(hours ? (f.get("business_end") ?? "") : initial.business_end);
+        const kept = (name: string) => (f.has(name) ? f.get(name) : initial[name]);
         if (!days.length) {
           setScheduleError("needDay");
           return;
@@ -81,16 +86,16 @@ export function OrganizationSettingsForm({
         setScheduleError(null);
         void run(() =>
           saveOrganizationSettings({
-            fiscal_year_start_month: f.get("fiscal_year_start_month"),
+            fiscal_year_start_month: kept("fiscal_year_start_month"),
             // Dates are chosen in their own card now; this only keeps the stored value.
             date_format: initial.date_format,
-            vat_enabled: f.get("vat_enabled") === "on",
-            default_rate: f.get("default_rate"),
-            tax_label: f.get("tax_label"),
-            approval_required: f.get("approval_required") === "on",
-            validity_days: f.get("validity_days"),
-            prefix: f.get("prefix"),
-            default_terms: f.get("default_terms"),
+            vat_enabled: hours ? initial.vat_enabled : f.get("vat_enabled") === "on",
+            default_rate: kept("default_rate"),
+            tax_label: kept("tax_label"),
+            approval_required: hours ? initial.approval_required : f.get("approval_required") === "on",
+            validity_days: kept("validity_days"),
+            prefix: kept("prefix"),
+            default_terms: kept("default_terms"),
             business_start: start,
             business_end: end,
             business_days: days,
@@ -98,123 +103,135 @@ export function OrganizationSettingsForm({
         );
       }}
     >
-      <Card>
-        <CardHeader title={t("localization")} />
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField label={t("fiscalYearStart")}>
-            <Select
-              name="fiscal_year_start_month"
-              defaultValue={String(initial.fiscal_year_start_month)}
-              options={months}
-              disabled={disabled}
-            />
-          </FormField>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={t("businessHours")} description={tw("description", { timezone })} />
-        <CardBody className="space-y-4">
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">{tw("workingDays")}</legend>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 lg:grid-cols-7">
-              {(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((key, day) => (
-                <Checkbox
-                  key={key}
-                  name="business_days"
-                  value={String(day)}
-                  checked={selectedDays.includes(day)}
-                  onCheckedChange={(checked) =>
-                    setSelectedDays((current) =>
-                      checked === true ? [...new Set([...current, day])] : current.filter((value) => value !== day),
-                    )
-                  }
-                  label={tw(key)}
+      {part === "hours" ? (
+        <>
+          <Card>
+            <CardHeader title={t("localization")} />
+            <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField label={t("fiscalYearStart")}>
+                <Select
+                  name="fiscal_year_start_month"
+                  defaultValue={String(initial.fiscal_year_start_month)}
+                  options={months}
                   disabled={disabled}
                 />
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={tw("opening")} required>
-              <Input
-                type="time"
-                name="business_start"
-                defaultValue={String(initial.business_start)}
-                disabled={disabled}
-              />
-            </FormField>
-            <FormField label={tw("closing")} required>
-              <Input type="time" name="business_end" defaultValue={String(initial.business_end)} disabled={disabled} />
-            </FormField>
-          </div>
-          {scheduleError ? (
-            <p role="alert" className="text-sm text-danger">
-              {tw(scheduleError)}
-            </p>
-          ) : null}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={t("taxSettings")} />
-        <CardBody className="grid gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-3">
-            <Checkbox
-              name="vat_enabled"
-              defaultChecked={Boolean(initial.vat_enabled)}
-              label={t("vatEnabled")}
-              disabled={disabled}
-            />
-          </div>
-          <FormField label={t("defaultVatRate")}>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              name="default_rate"
-              defaultValue={String(initial.default_rate)}
-              disabled={disabled}
-            />
-          </FormField>
-          <FormField label={t("taxLabel")}>
-            <Input name="tax_label" defaultValue={String(initial.tax_label)} disabled={disabled} />
-          </FormField>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={t("quotationSettings")} />
-        <CardBody className="grid gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-3">
-            <Checkbox
-              name="approval_required"
-              defaultChecked={Boolean(initial.approval_required)}
-              label={t("approvalRequired")}
-              disabled={disabled}
-            />
-          </div>
-          <FormField label={t("validityDays")}>
-            <Input
-              type="number"
-              min="1"
-              max="365"
-              name="validity_days"
-              defaultValue={String(initial.validity_days)}
-              disabled={disabled}
-            />
-          </FormField>
-          <FormField label={t("quotePrefix")}>
-            <Input name="prefix" defaultValue={String(initial.prefix)} disabled={disabled} />
-          </FormField>
-          <FormField label={t("defaultTerms")} className="sm:col-span-3">
-            <Textarea
-              name="default_terms"
-              rows={4}
-              defaultValue={String(initial.default_terms ?? "")}
-              disabled={disabled}
-            />
-          </FormField>
-        </CardBody>
-      </Card>
+              </FormField>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t("businessHours")} description={tw("description", { timezone })} />
+            <CardBody className="space-y-4">
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">{tw("workingDays")}</legend>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 lg:grid-cols-7">
+                  {(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((key, day) => (
+                    <Checkbox
+                      key={key}
+                      name="business_days"
+                      value={String(day)}
+                      checked={selectedDays.includes(day)}
+                      onCheckedChange={(checked) =>
+                        setSelectedDays((current) =>
+                          checked === true ? [...new Set([...current, day])] : current.filter((value) => value !== day),
+                        )
+                      }
+                      label={tw(key)}
+                      disabled={disabled}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label={tw("opening")} required>
+                  <Input
+                    type="time"
+                    name="business_start"
+                    defaultValue={String(initial.business_start)}
+                    disabled={disabled}
+                  />
+                </FormField>
+                <FormField label={tw("closing")} required>
+                  <Input
+                    type="time"
+                    name="business_end"
+                    defaultValue={String(initial.business_end)}
+                    disabled={disabled}
+                  />
+                </FormField>
+              </div>
+              {scheduleError ? (
+                <p role="alert" className="text-sm text-danger">
+                  {tw(scheduleError)}
+                </p>
+              ) : null}
+            </CardBody>
+          </Card>
+        </>
+      ) : (
+        <>
+          <Card>
+            <CardHeader title={t("taxSettings")} />
+            <CardBody className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-3">
+                <Checkbox
+                  name="vat_enabled"
+                  defaultChecked={Boolean(initial.vat_enabled)}
+                  label={t("vatEnabled")}
+                  disabled={disabled}
+                />
+              </div>
+              <FormField label={t("defaultVatRate")}>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  name="default_rate"
+                  defaultValue={String(initial.default_rate)}
+                  disabled={disabled}
+                />
+              </FormField>
+              <FormField label={t("taxLabel")}>
+                <Input name="tax_label" defaultValue={String(initial.tax_label)} disabled={disabled} />
+              </FormField>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t("quotationSettings")} />
+            <CardBody className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-3">
+                <Checkbox
+                  name="approval_required"
+                  defaultChecked={Boolean(initial.approval_required)}
+                  label={t("approvalRequired")}
+                  disabled={disabled}
+                />
+              </div>
+              <FormField label={t("validityDays")}>
+                <Input
+                  type="number"
+                  min="1"
+                  max="365"
+                  name="validity_days"
+                  defaultValue={String(initial.validity_days)}
+                  disabled={disabled}
+                />
+              </FormField>
+              <FormField label={t("quotePrefix")}>
+                <Input name="prefix" defaultValue={String(initial.prefix)} disabled={disabled} />
+              </FormField>
+              <FormField label={t("defaultTerms")} className="sm:col-span-3">
+                <Textarea
+                  name="default_terms"
+                  rows={4}
+                  defaultValue={String(initial.default_terms ?? "")}
+                  disabled={disabled}
+                />
+              </FormField>
+            </CardBody>
+          </Card>
+        </>
+      )}
       {!disabled ? (
         <div className="flex justify-end">
           <Button type="submit" loading={pending}>

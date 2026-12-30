@@ -3,16 +3,16 @@
 import { randomUUID } from "node:crypto";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { ACTIVITY_STATUSES } from "@/config/site";
+import { ACTIVITY_STATUSES, LEAD_PRIORITIES } from "@/config/site";
 import { integrations } from "@/config/server-env";
 import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { sanitizeFileName, sniffMatches, validateUpload } from "@/lib/files";
 import { logger } from "@/lib/logger";
-import { canWrite } from "@/lib/permissions";
+import { canWrite, stripReadOnlyFields } from "@/lib/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { activitySchema } from "@/lib/validation/schemas";
+import { activitySchema, datetime, requiredText, text } from "@/lib/validation/schemas";
 
 const ENTITY_COLUMN = {
   lead: "lead_id",
@@ -76,6 +76,48 @@ export async function saveActivity(input: unknown, activityId?: string) {
       "createActivity",
     );
     return { id: created.id as string };
+  }, "Activity saved");
+}
+
+const activityEditSchema = z.object({
+  subject: requiredText(300).optional(),
+  description: text(5000),
+  priority: z.enum(LEAD_PRIORITIES).optional(),
+  due_at: datetime,
+});
+
+/** Changes only the details that were sent, so nothing hidden from this person is cleared. */
+export async function editActivity(activityId: string, input: Record<string, unknown>, expectedUpdatedAt?: string) {
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    assertWritable(ctx);
+    const data = parseInput(activityEditSchema, input);
+    const row = stripReadOnlyFields(ctx, "activity", {
+      ...(data.subject ? { subject: data.subject } : {}),
+      ...(data.priority ? { priority: data.priority } : {}),
+      ...("description" in input ? { description: data.description ?? null } : {}),
+      ...("due_at" in input ? { due_at: data.due_at ?? null } : {}),
+    });
+    if (!Object.keys(row).length) throw new ActionError("You cannot update this activity.", "forbidden");
+    const supabase = await createClient();
+    // The change time is not readable directly, so it comes from the same guarded function as the page.
+    if (expectedUpdatedAt) {
+      const { data: now } = (await supabase.rpc("workspace_activity_detail", {
+        p_org: ctx.organization.id,
+        p_activity: z.string().uuid().parse(activityId),
+      })) as { data: { record?: { updated_at?: string } } | null };
+      if (now?.record?.updated_at !== expectedUpdatedAt)
+        throw new ActionError((await getTranslations("activityActions"))("changedMeanwhile"), "conflict");
+    }
+    const query = supabase
+      .from("activities")
+      .update(row)
+      .eq("id", z.string().uuid().parse(activityId))
+      .eq("organization_id", ctx.organization.id)
+      .is("deleted_at", null);
+    const changed = unwrap(await query.select("id"), "editActivity") as { id: string }[];
+    if (!changed.length) throw new ActionError("You cannot update this activity.", "forbidden");
+    return undefined;
   }, "Activity saved");
 }
 

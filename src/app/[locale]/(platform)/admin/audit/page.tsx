@@ -13,7 +13,7 @@ import { auditCopy } from "@/features/platform/audit-view-copy";
 import { auditActorTypes, auditQuery, auditResultSchema, auditScopes } from "@/features/platform/audit-view-model";
 import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
-import { buildQueryString, type SearchParams } from "@/lib/list-params";
+import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatNumber } from "@/lib/utils";
@@ -57,6 +57,7 @@ export default async function AuditPage({
     {
       scope: query.rpcParameters.scope,
       actor_type: query.rpcParameters.actor_type,
+      automatic: first(sp.automatic) === "show" ? "show" : null,
       organization_id: org,
       q: query.list.q,
       from: query.rpcParameters.from,
@@ -76,6 +77,12 @@ export default async function AuditPage({
       filters={[
         { key: "scope", label: c.scope, options: auditScopes.map((value) => ({ value, label: platformLabel(value) })) },
         { key: "actor_type", label: c.actor, options: auditActorTypes.map((value) => ({ value, label: c[value] })) },
+        {
+          key: "automatic",
+          label: locale === "ar" ? "أسطر الإعداد التلقائية" : "Automatic setup lines",
+          emptyLabel: locale === "ar" ? "مخفية" : "Hidden",
+          options: [{ value: "show", label: locale === "ar" ? "إظهارها" : "Show them" }],
+        },
         { key: "from", label: c.from, type: "date" },
         { key: "to", label: c.to, type: "date" },
       ]}
@@ -97,6 +104,19 @@ export default async function AuditPage({
           </div>
         }
       />
+      {!query.showAutomatic && result ? (
+        <p className="mb-3 text-13 text-muted">
+          {locale === "ar"
+            ? "تُخفى الأسطر التي يكتبها النظام تلقائياً عند إعداد مساحة عمل."
+            : "Lines the system writes by itself, such as when a workspace is set up, are hidden."}{" "}
+          <Link
+            href={path + buildQueryString(sp, { automatic: "show", page: null })}
+            className="font-medium text-primary hover:underline"
+          >
+            {locale === "ar" ? "إظهارها" : "Show them"}
+          </Link>
+        </p>
+      ) : null}
       <section className="grid min-w-0 gap-4" aria-label={t("audit")}>
         {invalidOrganization ? (
           <ErrorState

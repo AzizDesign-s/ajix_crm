@@ -16,6 +16,10 @@ export function workspaceSetupState(saved: Record<string, unknown>, key: string)
       ? ("skipped" as const)
       : ("pending" as const);
 }
+/** Steps already done in the workspace count as reviewed, also when nobody ticked them or they were skipped. */
+export function withFinishedSteps(saved: Record<string, unknown>, finished: ReadonlySet<string>) {
+  return { ...saved, ...Object.fromEntries([...finished].map((key) => [key, "reviewed"])) };
+}
 export function setupReadyForReview(saved: Record<string, unknown>, step: SetupStep) {
   return (
     step.key !== "review" ||

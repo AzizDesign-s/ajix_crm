@@ -1,7 +1,11 @@
 import { AnnouncementBar } from "@/features/shell/announcement-bar";
 import { readWorkspaceSelectorChoices } from "@/lib/auth/workspace-selector-preference";
 import { workspaceInviteShortcut } from "@/features/team/workspace-invite-shortcut-model";
-import { productUpdatesCopy, productUpdatesSchema } from "@/features/support/workspace-product-updates-model";
+import {
+  productUpdatesCopy,
+  productUpdatesSchema,
+  productUpdateText,
+} from "@/features/support/workspace-product-updates-model";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layouts/app-shell";
@@ -140,8 +144,7 @@ export default async function WorkspaceLayout({
       <AnnouncementBar
         key="ann"
         id={ann.id}
-        title={ann.title}
-        body={ann.body}
+        {...productUpdateText(ann, locale)}
         maintenance={ann.kind === "maintenance"}
         updatesLabel={productUpdatesCopy(locale).title}
       />,

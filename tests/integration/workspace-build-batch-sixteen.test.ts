@@ -94,7 +94,7 @@ describe.skipIf(!TEST_DATABASE_URL)("build batch sixteen", () => {
       await db.query(add, [org, sara, 1, 1]);
       expect(await notices(db, sara!, "assignment.activities")).toEqual([
         {
-          title: "An activity was assigned to you",
+          title: "An activity was assigned to you: QA B16 1",
           link: "/app/activities/7b160000-0000-4000-8000-000000000001",
         },
       ]);
@@ -140,7 +140,7 @@ describe.skipIf(!TEST_DATABASE_URL)("build batch sixteen", () => {
           )
         ).rows;
         expect(await notices(db, sara, "assignment.deals")).toEqual([
-          { title: "تم إسناد صفقة إليك", link: "/app/deals/" + deal.id },
+          { title: "تم إسناد صفقة إليك: QA B16 deal", link: "/app/deals/" + deal.id },
         ]);
         const won = "(select id from public.pipeline_stages where pipeline_id=$2 and kind='won' limit 1)";
         await db.query(`select public.move_deal_stage($1,${won},null,null)`, [deal.id, deal.pipeline_id]);

@@ -8,6 +8,7 @@ import {
   productUpdateKind,
   productUpdatesSchema,
   productUpdatesCopy,
+  productUpdateText,
 } from "@/features/support/workspace-product-updates-model";
 import { Link } from "@/i18n/navigation";
 import { getWorkspace } from "@/lib/auth/workspace";
@@ -68,7 +69,7 @@ export default async function ProductUpdates({
                 <Card key={row.id} className="min-w-0">
                   <CardHeader
                     className="flex-wrap"
-                    title={<bdi className="break-words">{row.title}</bdi>}
+                    title={<bdi className="break-words">{productUpdateText(row, locale).title}</bdi>}
                     actions={
                       <div className="flex flex-wrap gap-2">
                         <Badge tone={tones[row.kind]}>{copy.kinds[row.kind]}</Badge>
@@ -78,7 +79,7 @@ export default async function ProductUpdates({
                   />
                   <CardBody className="space-y-2">
                     <p className="max-w-[75ch] text-sm leading-relaxed break-words whitespace-pre-wrap">
-                      <bdi>{row.body}</bdi>
+                      <bdi>{productUpdateText(row, locale).body}</bdi>
                     </p>
                     <p className="text-xs text-muted">
                       {copy.starts}: <time dateTime={row.starts_at}>{date(row.starts_at)}</time>

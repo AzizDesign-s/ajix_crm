@@ -337,6 +337,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
                         >
                           <MessageCircle className="size-3.5" />
                           {whatsappNumber}
+                          {lead.whatsapp ? null : (
+                            <span className="text-xs text-muted">({t("whatsappFromPhone")})</span>
+                          )}
                         </a>
                       ) : null,
                     },

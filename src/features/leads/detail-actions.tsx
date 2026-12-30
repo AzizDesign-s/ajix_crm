@@ -130,6 +130,7 @@ export function LeadActions({
   const [contactMode, setContactMode] = useState("new");
   const [companyMode, setCompanyMode] = useState(defaults.companyName ? "new" : "none");
   const [createDeal, setCreateDeal] = useState(true);
+  const [missing, setMissing] = useState({ value: false, date: false });
   const [pipelineId, setPipelineId] = useState(pipelines[0]?.id ?? "");
   const stages = pipelines.find((p) => p.id === pipelineId)?.stages.filter((s) => s.kind === "open") ?? [];
 
@@ -194,6 +195,18 @@ export function LeadActions({
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
+            if (createDeal) {
+              const missing = {
+                value: !(Number(f.get("deal_value")) > 0),
+                date: !f.get("expected_close_date"),
+              };
+              setMissing(missing);
+              if (missing.value || missing.date) {
+                const field = missing.value ? "deal_value" : "expected_close_date";
+                (e.currentTarget.elements.namedItem(field) as HTMLElement | null)?.focus();
+                return;
+              }
+            }
             void run(
               () =>
                 convertLeadAction(leadId, {
@@ -276,10 +289,15 @@ export function LeadActions({
                 <FormField label={td("stage")}>
                   <Select name="stage_id" options={stages.map((s) => ({ value: s.id, label: s.name }))} />
                 </FormField>
-                <FormField label={tc("value")}>
+                <FormField
+                  label={tc("value")}
+                  required
+                  hint={t("dealValueHint")}
+                  error={missing.value ? t("dealValueNeeded") : undefined}
+                >
                   <CurrencyInput name="deal_value" currency={currency} defaultValue={defaults.value ?? ""} />
                 </FormField>
-                <FormField label={td("expectedClose")}>
+                <FormField label={td("expectedClose")} required error={missing.date ? t("dealDateNeeded") : undefined}>
                   <DateInput name="expected_close_date" />
                 </FormField>
               </div>

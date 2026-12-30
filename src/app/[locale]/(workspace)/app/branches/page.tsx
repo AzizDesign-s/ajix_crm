@@ -88,7 +88,10 @@ export default async function BranchesPage({ searchParams }: { searchParams: Pro
   const branchName = new Map(rows.map((branch) => [branch.id, branch.name]));
   const number = (value: number) => formatNumber(value, locale);
   const placed = population.success ? population.data.branches.reduce((sum, row) => sum + row.activeMembers, 0) : 0;
-  const branchLeads = leads.success ? leads.data.branches.reduce((sum, row) => sum + row.activeLeads, 0) : 0;
+  const branchLeads = leads.success
+    ? leads.data.branches.reduce((sum, row) => sum + row.activeLeads + row.ownerLeads, 0)
+    : 0;
+  const leadsOutside = leads.success ? (leads.data.withoutAny ?? leads.data.unassigned) : null;
   const scopes = { own: "Own", team: "Team", all: "All" } as const;
   return (
     <div className="space-y-6">
@@ -147,17 +150,20 @@ export default async function BranchesPage({ searchParams }: { searchParams: Pro
                   icon={<Target />}
                   label={t("placedLeads")}
                   value={number(branchLeads)}
-                  hint={
-                    leads.data.unassigned === null ? undefined : t("withoutBranch", { count: leads.data.unassigned })
-                  }
+                  hint={leadsOutside === null ? undefined : t("withoutBranch", { count: leadsOutside })}
                   detail={{
                     name: t("placedLeads"),
                     measure: t("leads"),
                     shape: "parts",
                     explanation: t("leadCountsHint"),
                     points: leads.data.branches.flatMap((row) =>
-                      row.activeLeads
-                        ? [{ label: branchName.get(row.branchId) ?? t("branch"), value: row.activeLeads }]
+                      row.activeLeads + row.ownerLeads
+                        ? [
+                            {
+                              label: branchName.get(row.branchId) ?? t("branch"),
+                              value: row.activeLeads + row.ownerLeads,
+                            },
+                          ]
                         : [],
                     ),
                   }}

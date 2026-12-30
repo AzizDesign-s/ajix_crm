@@ -20,7 +20,7 @@ import { getProductCategories } from "@/features/crm/lookups";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/auth/workspace";
 import { parseListParams, type SearchParams } from "@/lib/list-params";
-import { can, canWrite, fieldAccess, redactFields } from "@/lib/permissions";
+import { can, canActOnRecord, canWrite, fieldAccess, redactFields } from "@/lib/permissions";
 import { workspaceListSearch } from "@/lib/workspace-list-visibility";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,7 +65,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   let query = supabase
     .from("products")
     .select(
-      "id, item_type, name, sku, unit_price, currency, tax_rate, tax_category, unit, status, category_id, created_at",
+      "id, item_type, name, sku, unit_price, currency, tax_rate, tax_category, unit, status, category_id, created_at, owner_id",
       {
         count: "exact",
       },
@@ -84,9 +84,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     .order(list.sort, { ascending: list.direction === "asc", nullsFirst: false })
     .range(list.from, list.to);
   const catName = new Map(categories.map((c) => [c.id, c.name]));
-  const rows = (data ?? []).map((p) =>
+  const rows = (data ?? []).map(({ owner_id, ...p }) =>
     redactFields(ctx, "product", {
       ...p,
+      // Everyone reads the catalogue; only its editors are offered a change.
+      _readOnly: !canActOnRecord(ctx, "products.update", owner_id, true),
       category: p.category_id ? catName.get(p.category_id) : null,
       tax_label: p.tax_category === "standard" ? `${p.tax_rate}%` : t(`tax.${p.tax_category}` as "tax.standard"),
     }),

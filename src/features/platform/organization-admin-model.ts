@@ -2,7 +2,15 @@ import { z } from "zod";
 import { parseListParams, type SearchParams } from "@/lib/list-params";
 import { organizationProfileSchema } from "@/lib/validation/schemas";
 
-export const organizationStatuses = ["active", "suspended", "archived", "offboarding"] as const;
+export const organizationStatuses = [
+  "active",
+  "expired",
+  "suspended",
+  "cancelled",
+  "none",
+  "offboarding",
+  "archived",
+] as const;
 const currentStates = new Set(["trialing", "active", "grace", "suspended"]);
 export type OrganizationTab = "overview" | "onboarding" | "subscription" | "modules" | "billing" | "audit" | "edit";
 

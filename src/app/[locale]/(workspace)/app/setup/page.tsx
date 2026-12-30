@@ -7,6 +7,7 @@ import { Meter } from "@/components/ui/figures";
 import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import { ErrorState } from "@/components/ui/feedback";
 import { buttonClass } from "@/components/ui/button";
+import { finishedSetupSteps } from "@/features/settings/workspace-setup-finished";
 import { WorkspaceSetupStepActions } from "@/features/settings/workspace-setup-step-actions";
 import { Link } from "@/i18n/navigation";
 import { WORKSPACE_ENTRY } from "@/features/profile/workspace-landing-model";
@@ -16,6 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   workspaceSetupSteps as steps,
   workspaceSetupState,
+  withFinishedSteps,
   setupReadyForReview,
   guidedWorkspaceStep,
   nextGuidedWorkspaceStep,
@@ -43,7 +45,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <ErrorState title={t("unavailable")} />
       </>
     );
-  const saved = result.data as Record<string, unknown>;
+  const finished = await finishedSetupSteps(ctx);
+  const stored = result.data as Record<string, unknown>;
+  const saved = withFinishedSteps(stored, finished);
+  const automatic = (key: string) => finished.has(key) && workspaceSetupState(stored, key) !== "reviewed";
   const stateFor = (key: string) => workspaceSetupState(saved, key);
   const reviewed = steps.filter((step) => stateFor(step.key) === "reviewed").length;
   const skipped = steps.filter((step) => stateFor(step.key) === "skipped").length;
@@ -80,7 +85,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold">{t(step.key)}</h2>
           {state === "pending" ? null : (
-            <StatusBadge status={state === "reviewed" ? "completed" : "skipped"} label={t(state)} />
+            <StatusBadge
+              status={state === "reviewed" ? "completed" : "skipped"}
+              label={automatic(step.key) ? t("automatic") : t(state)}
+            />
           )}
           <Badge tone={step.optional ? "slate" : "amber"}>{step.optional ? t("optional") : t("required")}</Badge>
         </div>
@@ -91,7 +99,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
               {t("open")}
             </Link>
           ) : null}
-          {writable ? (
+          {writable && !automatic(step.key) ? (
             <WorkspaceSetupStepActions
               step={step.key}
               state={state}

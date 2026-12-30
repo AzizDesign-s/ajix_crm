@@ -26,7 +26,7 @@ export async function WorkspaceEmployeeMfaReview({ ctx, member }: { ctx: Workspa
   return (
     <Card>
       <CardHeader
-        title={t("Employee MFA enrollment", "تسجيل المصادقة متعددة العوامل للموظفين")}
+        title={t("Employee two-step sign-in", "تسجيل المصادقة متعددة العوامل للموظفين")}
         description={t(
           "Verified factor enrollment for active workspace members.",
           "تسجيل عامل تحقق معتمد لأعضاء مساحة العمل النشطين.",
@@ -36,7 +36,7 @@ export async function WorkspaceEmployeeMfaReview({ ctx, member }: { ctx: Workspa
         {!data ? (
           <p role="status" className="text-sm text-muted">
             {t(
-              "Enrollment review unavailable. Sign in with verified MFA and check your administrator access.",
+              "Enrollment review unavailable. Sign in with two steps and check your administrator access.",
               "مراجعة التسجيل غير متاحة. سجّل الدخول بمصادقة متعددة العوامل معتمدة وتحقق من صلاحيات المسؤول.",
             )}
           </p>
@@ -66,7 +66,7 @@ export async function WorkspaceEmployeeMfaReview({ ctx, member }: { ctx: Workspa
         )}
         <p className="text-xs leading-relaxed text-muted">
           {t(
-            "Enrollment is account-level metadata. It does not establish current MFA session assurance, active sessions, or login history.",
+            "Enrollment is account-level metadata. It does not establish that this session used two steps, active sessions, or login history.",
             "التسجيل بيانات على مستوى الحساب. لا يثبت مستوى تحقق الجلسة الحالية أو الجلسات النشطة أو سجل تسجيل الدخول.",
           )}
         </p>

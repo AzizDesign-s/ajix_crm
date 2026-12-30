@@ -6,6 +6,9 @@ import { useCallback, useTransition } from "react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/errors";
 
+/** Sent on the window after a server action succeeds, for parts of the page that keep their own copy of the day. */
+export const WORK_SAVED = "ajix-work-saved";
+
 /** Runs a server action with pending state, toast feedback and router refresh. */
 export function useAction() {
   const t = useTranslations("common");
@@ -25,6 +28,7 @@ export function useAction() {
               toast.success(options.successMessage ?? result.message ?? t("saved"));
               options.onSuccess?.(result.data);
               if (options.refresh !== false) router.refresh();
+              window.dispatchEvent(new Event(WORK_SAVED));
               resolve(true);
             } else {
               toast.error(result.error);

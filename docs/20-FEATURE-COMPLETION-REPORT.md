@@ -489,3 +489,7 @@ Mostly layout: 115 of 134 pages reviewed, 18 pending (public and sign-in pages).
 ### Interface redesign, page rollout group 8 (29 December, branch `ui-update`)
 
 Layout, plus sign-out buttons on the workspace pages. No page is pending redesign: 130 reviewed, 3 restricted workspace pages redesigned but not viewed with data, 1 gallery. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps. No database change was made.
+
+### Improvements from the QA report (30 December, branch `testing`)
+
+46 usability points changed; see `docs/testing/QA-REPORT.md`. One permission changed with the owner's approval: the default manager and employee roles may read the whole product catalogue. One new migration, `20260101013480_qa_round_improvements.sql`, is applied only to the local test copy. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.

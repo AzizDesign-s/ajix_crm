@@ -8,7 +8,7 @@ import { SavedViewSync } from "./saved-view-sync";
 
 type Preset = { name: string; query: string };
 const allowedFields = {
-  audit: new Set(["scope", "actor_type", "organization_id", "q", "from", "to"]),
+  audit: new Set(["scope", "actor_type", "organization_id", "q", "from", "to", "automatic"]),
   organizations: new Set(["status", "sort", "dir"]),
   billing: new Set(["status", "order", "aging"]),
   subscriptions: new Set(["status", "cycle", "order", "deadline"]),

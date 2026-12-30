@@ -98,12 +98,13 @@ describe.skipIf(!url || !["127.0.0.1", "localhost", "[::1]"].includes(url.hostna
             (await db.query(rpc, [workspace, id])).rows[0].d;
           expect(await call(branch)).toEqual({
             scope: "own",
-            branches: [{ branchId: branch, activeLeads: 1 }],
+            branches: [{ branchId: branch, activeLeads: 1, ownerLeads: unassigned + 1 }],
             unassigned: null,
+            withoutAny: null,
             hasMore: false,
           });
           expect(await call(empty)).toMatchObject({ branches: [{ branchId: empty, activeLeads: 0 }] });
-          expect((await call()).unassigned).toBe(unassigned + 1);
+          expect(await call()).toMatchObject({ unassigned: unassigned + 1, withoutAny: 0 });
           expect(await call(foreign)).toBeNull();
           expect(await call(foreign, other)).toBeNull();
           await db.query("reset role");

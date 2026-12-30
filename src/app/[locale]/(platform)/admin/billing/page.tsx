@@ -17,6 +17,7 @@ import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import {
   billingRegisterFilters,
   billingRegisterQuery,
+  billingSearchCustomers,
   invoiceStatuses as statuses,
 } from "@/features/platform/billing-register";
 import { commercialCopy } from "@/features/platform/commercial-copy";
@@ -90,8 +91,9 @@ export default async function BillingPage({
     },
   );
   const db = await createClient();
+  const customers = await billingSearchCustomers(db, filters);
   const [{ data, count, error }, totalInvoices, draftInvoices, paidInvoices] = await Promise.all([
-    billingRegisterQuery(db, filters, true).range(lp.from, lp.to),
+    billingRegisterQuery(db, filters, true, customers).range(lp.from, lp.to),
     db.from("billing_invoices").select("id", { count: "exact", head: true }),
     db.from("billing_invoices").select("id", { count: "exact", head: true }).eq("status", "draft"),
     db.from("billing_invoices").select("id", { count: "exact", head: true }).eq("status", "paid"),
@@ -124,21 +126,9 @@ export default async function BillingPage({
   const toolbar = (
     <AdminListToolbar
       savedViews={<PlatformSavedViews area="billing" query={savedQuery} scopeKey={access.userId} locale={locale} />}
-      searchPlaceholder={byOrg ? t("organization") : c.invoiceRef}
+      searchPlaceholder={byOrg ? t("organization") : canSearchOrg ? c.invoiceOrCustomer : c.invoiceRef}
       resultCount={error ? undefined : (count ?? 0)}
       filters={[
-        ...(canSearchOrg
-          ? [
-              {
-                key: "field",
-                label: c.invoiceSearch,
-                options: [
-                  { value: "invoice", label: c.invoiceRef },
-                  { value: "organization", label: t("organization") },
-                ],
-              },
-            ]
-          : []),
         {
           key: "status",
           label: tc("status"),
@@ -247,7 +237,7 @@ export default async function BillingPage({
               )
             }
             columns={[
-              { key: "invoice", label: headers[0], required: true },
+              { key: "invoice", label: headers[0], required: true, className: "whitespace-nowrap" },
               { key: "workspace", label: headers[1], required: false },
               { key: "status", label: headers[2], required: false },
               { key: "total", label: headers[3], required: false, className: "whitespace-nowrap" },

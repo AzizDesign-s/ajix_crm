@@ -15,6 +15,12 @@ import {
   organizationStatuses,
   parseOrganizations,
 } from "@/features/platform/organization-admin-model";
+import {
+  customerState,
+  customerStateLabel,
+  subscriptionKeyDate,
+  usableCustomerStates,
+} from "@/features/platform/customer-state";
 import { PlatformSavedViews } from "@/features/platform/audit-saved-filters";
 import { platformUsageCopy } from "@/features/platform/platform-usage-copy";
 import { Link } from "@/i18n/navigation";
@@ -30,6 +36,11 @@ type Sub = {
   created_at: string;
   status: string;
   current_period_end: string | null;
+  trial_ends_at: string | null;
+  grace_ends_at: string | null;
+  suspended_at: string | null;
+  updated_at: string;
+  cancelled_at: string | null;
   package_versions: { version: number; packages: { name: string } | null } | null;
 };
 type OrganizationRow = {
@@ -40,6 +51,7 @@ type OrganizationRow = {
   status: string;
   storage_used_bytes: number;
   created_at: string;
+  customer_state?: string | null;
 };
 
 export async function generateMetadata() {
@@ -63,32 +75,40 @@ export default async function OrganizationsPage({
   const sp = await searchParams;
   const lp = parseOrganizations(sp);
   const supabase = await createClient();
-  let query = supabase
-    .from("organizations")
-    .select("id,name,slug,status,city,storage_used_bytes,created_at", { count: "exact" })
-    .order(lp.sort, { ascending: lp.direction === "asc" })
-    .order("id")
-    .range(lp.from, lp.to);
-  if (lp.q) {
-    const term = escapeSearch(lp.q);
-    query = query.or("name.ilike.%" + term + "%,slug.ilike.%" + term + "%,contact_email.ilike.%" + term + "%");
-  }
-  if (lp.status) query = query.eq("status", lp.status);
+  const usable: string[] = [...usableCustomerStates];
+  const fields = "id,name,slug,status,city,storage_used_bytes,created_at";
+  const listQuery = (combined: boolean) => {
+    let query = supabase
+      .from("organizations")
+      .select((combined ? fields + ",customer_state" : fields) as "*", { count: "exact" })
+      .order(lp.sort, { ascending: lp.direction === "asc" })
+      .order("id")
+      .range(lp.from, lp.to);
+    if (lp.q) {
+      const term = escapeSearch(lp.q);
+      query = query.or("name.ilike.%" + term + "%,slug.ilike.%" + term + "%,contact_email.ilike.%" + term + "%");
+    }
+    if (!lp.status) return query;
+    if (!combined) return query.eq("status", lp.status);
+    return query.in("customer_state", lp.status === "active" ? usable : [lp.status]);
+  };
   const month = new Date(new Date().toISOString().slice(0, 7) + "-01T00:00:00Z").toISOString();
   const overviewCount = () => supabase.from("organizations").select("id", { count: "exact", head: true });
-  const [{ data, count, error }, totalOrgs, activeOrgs, newOrgs] = await Promise.all([
-    query,
+  const [listed, totalOrgs, activeOrgs, newOrgs] = await Promise.all([
+    listQuery(true),
     overviewCount(),
-    overviewCount().eq("status", "active"),
+    overviewCount().in("customer_state", usable),
     overviewCount().gte("created_at", month),
   ]);
-  const rows = (data ?? []) as OrganizationRow[];
+  // A database without the combined status still lists its customers by their own status.
+  const { data, count, error } = listed.error?.code === "42703" ? await listQuery(false) : listed;
+  const rows = (data ?? []) as unknown as OrganizationRow[];
   const subscriptions =
     canViewSubscription && rows.length
       ? await supabase
           .from("subscriptions")
           .select(
-            "id, organization_id, created_at, status, current_period_end, package_versions(version, packages!package_versions_package_id_fkey(name))",
+            "id, organization_id, created_at, updated_at, status, current_period_end, trial_ends_at, grace_ends_at, suspended_at, cancelled_at, package_versions(version, packages!package_versions_package_id_fkey(name))",
             { count: "exact" },
           )
           .in(
@@ -163,7 +183,7 @@ export default async function OrganizationsPage({
           key: "status",
           label: tc("status"),
           emptyLabel: ui.anyStatus,
-          options: organizationStatuses.map((value) => ({ value, label: t(`orgStatus.${value}`) })),
+          options: organizationStatuses.map((value) => ({ value, label: customerStateLabel(value, locale) })),
         },
       ]}
       searchPlaceholder={locale === "ar" ? "ابحث عن مؤسسة…" : "Search organizations…"}
@@ -217,7 +237,8 @@ export default async function OrganizationsPage({
   ];
   const tableRows = rows.map((organization) => {
     const sub = latestOrganizationSubscription(subscriptionsByOrg.get(organization.id) ?? []);
-    const date = sub?.current_period_end;
+    const date = sub ? subscriptionKeyDate(sub, locale) : null;
+    const state = customerState(organization.customer_state) ?? customerState(organization.status) ?? "active";
     const href = path + "/" + organization.id;
     return {
       key: organization.id,
@@ -238,12 +259,7 @@ export default async function OrganizationsPage({
             </div>
           </div>
         ),
-        status: (
-          <StatusBadge
-            status={organization.status}
-            label={t(`orgStatus.${organization.status}` as "orgStatus.active")}
-          />
-        ),
+        status: <StatusBadge status={state} label={customerStateLabel(state, locale)} />,
         package: subscriptionUnavailable
           ? copy.unavailable
           : sub?.package_versions?.packages
@@ -252,14 +268,16 @@ export default async function OrganizationsPage({
         subscription: subscriptionUnavailable ? (
           copy.unavailable
         ) : sub ? (
-          <>
-            <StatusBadge status={sub.status} label={t(`subStatus.${sub.status}` as "subStatus.active")} />
+          <span className="text-xs">
             {date ? (
-              <time dateTime={date} className="ms-1 text-xs text-muted">
-                {formatDate(date, locale)}
-              </time>
-            ) : null}
-          </>
+              <>
+                <span className="block text-muted">{date.label}</span>
+                <span className={date.ended ? "font-medium text-danger" : undefined}>{date.value}</span>
+              </>
+            ) : (
+              t(`subStatus.${sub.status}` as "subStatus.active")
+            )}
+          </span>
         ) : (
           copy.noSubscription
         ),
@@ -311,7 +329,7 @@ export default async function OrganizationsPage({
             href: path,
           },
           {
-            label: locale === "ar" ? "المؤسسات النشطة" : "Active organizations",
+            label: locale === "ar" ? "عملاء يستخدمون النظام" : "Can use the CRM",
             value: activeOrgs.error ? null : activeOrgs.count,
             icon: optimusMetricIcons.active,
             href: path + "?status=active",

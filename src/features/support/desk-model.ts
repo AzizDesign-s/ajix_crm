@@ -12,8 +12,8 @@ const scopes = ["active", "all", ...supportTicketStates] as const;
 
 export function parseDeskList(params: SearchParams) {
   const list = parseListParams(params, {
-    sortable: ["updated_at", "created_at"],
-    defaultSort: "updated_at",
+    sortable: ["queue_rank", "updated_at", "created_at"],
+    defaultSort: "queue_rank",
     filters: ["status", "priority", "category", "grant_status"],
   });
   return {

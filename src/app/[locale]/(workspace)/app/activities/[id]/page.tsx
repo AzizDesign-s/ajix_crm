@@ -5,9 +5,10 @@ import { MeetingParticipants } from "@/features/calendar/meeting-participants";
 import { meetingParticipants } from "@/features/calendar/meeting-participants-action";
 import { TaskReminderCard } from "@/features/activities/task-reminder";
 import { taskReminder } from "@/features/activities/task-reminder-model";
+import { ActivityActions, type ActivityEditField } from "@/features/activities/activity-actions";
 import { TaskSubtasks } from "@/features/activities/task-subtasks";
 import { AttachmentsPanel } from "@/components/shared/record-panels";
-import { can, canWrite, fieldAccess } from "@/lib/permissions";
+import { can, canActOnRecord, canWrite, fieldAccess, scopeOf } from "@/lib/permissions";
 import { taskSubtasks } from "@/features/activities/task-subtasks-action";
 import { WorkspaceRecordFavorite } from "@/components/shared/workspace-record-favorite";
 import { recordRecentlyViewed } from "@/features/shell/actions";
@@ -102,6 +103,26 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
     : null;
   const date = (v: string | null | undefined) => (v ? formatDateTime(v, locale, ctx.organization.timezone) : "-");
   const meeting = record.type === "meeting";
+  const sameTeam = async () => {
+    if (!record.owner_id || !ctx.membership.team_id || scopeOf(ctx, "activities.update") !== "team") return false;
+    const { data } = await (
+      await createClient()
+    )
+      .from("organization_memberships")
+      .select("user_id")
+      .eq("organization_id", ctx.organization.id)
+      .eq("team_id", ctx.membership.team_id)
+      .eq("user_id", record.owner_id)
+      .maybeSingle();
+    return Boolean(data);
+  };
+  const editable =
+    canWrite(ctx, "activities.update") &&
+    record.owner_id !== undefined &&
+    canActOnRecord(ctx, "activities.update", record.owner_id, await sameTeam());
+  const editFields = (["subject", "priority", "due_at", "description"] as ActivityEditField[]).filter(
+    (field) => field in record && fieldAccess(ctx, "activity", field) === "edit",
+  );
   const readReminder = async () => {
     const { data, error } = await (
       await createClient()
@@ -119,8 +140,16 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
           <>
             <WorkspaceRecordFavorite kind="activity" id={id} />
             {back}
+            {editable ? (
+              <ActivityActions
+                key={record.updated_at}
+                activity={{ ...record, id }}
+                fields={editFields}
+                timezone={ctx.organization.timezone}
+              />
+            ) : null}
             {record.type === "task" ? (
-              <Link className={buttonClass("primary", "sm")} href={"/app/activities/" + id + "/checklist"}>
+              <Link className={buttonClass("outline", "sm")} href={"/app/activities/" + id + "/checklist"}>
                 {t("checklist")}
               </Link>
             ) : null}

@@ -16,6 +16,9 @@ import type { WorkspaceContext } from "@/lib/permissions";
 import { canWrite, fieldAccess } from "@/lib/permissions";
 import { customFieldSpecs } from "@/lib/validation/custom-fields";
 
+/** Enough to call someone back. The rest of a new lead waits behind "More details". */
+const MAIN_FIELDS = ["first_name", "last_name", "phone", "whatsapp", "email", "company_name"];
+
 export async function leadFormSections(
   ctx: WorkspaceContext,
   locale: string,
@@ -42,9 +45,14 @@ export async function leadFormSections(
       fields: [
         { name: "first_name", label: tc("firstName"), required: true },
         { name: "last_name", label: tc("lastName") },
-        { name: "email", label: tc("email"), type: "email" },
         { name: "phone", label: tc("phone"), type: "tel" },
-        { name: "whatsapp", label: tc("whatsapp"), type: "tel" },
+        {
+          name: "whatsapp",
+          label: tc("whatsapp"),
+          type: "tel",
+          sameAs: hidden("phone") ? undefined : { field: "phone", label: t("whatsappSame") },
+        },
+        { name: "email", label: tc("email"), type: "email" },
         { name: "company_name", label: t("companyName") },
         { name: "job_title", label: tc("jobTitle") },
         { name: "website", label: tc("website"), type: "url" },
@@ -110,7 +118,13 @@ export async function leadFormSections(
 
   const allowed = sections.map((s) => ({
     ...s,
-    fields: s.fields.filter((f) => !hidden(f.name)).map((f) => ({ ...f, readOnly: f.readOnly || ro(f.name) })),
+    fields: s.fields
+      .filter((f) => !hidden(f.name))
+      .map((f) => ({
+        ...f,
+        readOnly: f.readOnly || ro(f.name),
+        more: mode === "create" && !MAIN_FIELDS.includes(f.name),
+      })),
   }));
   return arranged ? withRecordLayout(ctx, "lead", locale, allowed) : allowed;
 }

@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { changeSubscription } from "./actions";
+import { mainSubscriptionAction, subscriptionActionHelp } from "./subscription-action-help";
 import { commercialCopy } from "./commercial-copy";
 
 type Action =
@@ -66,7 +67,8 @@ export function SubscriptionActions({
   currentCycle: string;
   hasPeriodEnd: boolean;
 }) {
-  const c = commercialCopy(useLocale());
+  const locale = useLocale();
+  const c = commercialCopy(locale);
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const { run, pending } = useAction();
@@ -111,6 +113,8 @@ export function SubscriptionActions({
     },
     { key: "cancel", label: t("cancelSubscription"), show: status !== "cancelled", warning: c.cancelHelp },
   ];
+  const helps = subscriptionActionHelp(locale);
+  const main = actions.find((a) => a.show && a.key === mainSubscriptionAction(status));
   const current = actions.find((a) => a.key === open);
   const packageOptions = open === "change_package" ? otherVersions : versions;
   const picked = packageOptions.find((v) => v.value === f.package_version_id);
@@ -174,29 +178,44 @@ export function SubscriptionActions({
     }
     void run(() => changeSubscription(orgId, open, payload), { onSuccess: () => setOpen(null) });
   };
-  const controls = (warnings: boolean) =>
-    actions
-      .filter((a) => a.show && Boolean(a.warning) === warnings)
-      .map((a) => (
-        <Button
-          key={a.key}
-          size="sm"
-          variant={warnings ? "danger-outline" : "outline"}
-          disabled={a.disabled || pending}
-          title={a.disabled ? c.packageRequired : undefined}
-          onClick={() => openAction(a.key)}
-        >
-          {a.label}
-        </Button>
-      ));
+  const button = (a: (typeof actions)[number], variant: "primary" | "outline" | "danger-outline") => (
+    <Button
+      size={variant === "primary" ? "md" : "sm"}
+      variant={variant}
+      className="shrink-0"
+      disabled={a.disabled || pending}
+      title={a.disabled ? c.packageRequired : undefined}
+      onClick={() => openAction(a.key)}
+    >
+      {a.label}
+    </Button>
+  );
+  const rows = (warnings: boolean) => (
+    <ul className="divide-y divide-border">
+      {actions
+        .filter((a) => a.show && a !== main && Boolean(a.warning) === warnings)
+        .map((a) => (
+          <li key={a.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <p className="min-w-0 flex-1 basis-48 text-13 text-muted">{helps[a.key]}</p>
+            {button(a, warnings ? "danger-outline" : "outline")}
+          </li>
+        ))}
+    </ul>
+  );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">{controls(false)}</div>
+      {main ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary-soft p-4">
+          <p className="min-w-0 flex-1 basis-56 text-sm">{helps[main.key]}</p>
+          {button(main, "primary")}
+        </div>
+      ) : null}
+      {rows(false)}
       {!versions.length ? <p className="text-xs text-muted">{c.packageRequired}</p> : null}
       {actions.some((a) => a.show && a.warning) ? (
         <details className="border-t border-border pt-3">
           <summary className="cursor-pointer text-sm font-medium text-muted">{c.dangerZone}</summary>
-          <div className="mt-2 flex flex-wrap gap-2">{controls(true)}</div>
+          {rows(true)}
         </details>
       ) : null}
       <Modal

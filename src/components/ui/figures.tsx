@@ -12,11 +12,11 @@ export function Figures({
   return (
     <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2", className)}>
       {items.map((item, index) => (
-        <div key={index} className="min-w-0 rounded-lg bg-surface-muted px-3 py-2.5">
+        <div key={index} className="@container min-w-0 rounded-lg bg-surface-muted px-3 py-2.5">
           <dt className="text-xs break-words text-muted">{item.label}</dt>
           <dd
             className={cn(
-              "mt-0.5 text-base font-semibold break-words tabular-nums",
+              "mt-0.5 text-[clamp(0.75rem,10.5cqi,1rem)] leading-6 font-semibold break-words tabular-nums",
               item.tone === "danger" && "text-danger",
               item.tone === "success" && "text-success",
             )}

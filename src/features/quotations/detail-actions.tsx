@@ -22,7 +22,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Textarea } from "@/components/ui/input";
-import { DropdownMenu, Modal } from "@/components/ui/overlay";
+import { ConfirmDialog, DropdownMenu, Modal } from "@/components/ui/overlay";
 import { Select } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
 import { Link } from "@/i18n/navigation";
@@ -122,16 +122,21 @@ export function QuotationActions(p: Props) {
 
       {p.internalStatus === "pending_approval" && p.canApprove && !p.isPreparer ? (
         <>
-          <Button
-            className="bg-success hover:bg-success/90"
-            loading={pending}
-            onClick={() =>
-              void run(() => decideQuotationAction(p.id, "approved"), { successMessage: t("internal.approved") })
+          <ConfirmDialog
+            trigger={
+              <Button className="bg-success hover:bg-success/90" loading={pending}>
+                <ThumbsUp />
+                {t("approve")}
+              </Button>
             }
-          >
-            <ThumbsUp />
-            {t("approve")}
-          </Button>
+            title={t("approveTitle")}
+            body={t("approveBody")}
+            confirmLabel={t("approve")}
+            cancelLabel={tc("cancel")}
+            onConfirm={() =>
+              run(() => decideQuotationAction(p.id, "approved"), { successMessage: t("internal.approved") })
+            }
+          />
           <Button variant="outline" onClick={() => setDecision("changes_requested")}>
             <MessageSquareWarning />
             {t("requestChanges")}
