@@ -10,6 +10,7 @@ export type NavIcon =
   | "pipeline"
   | "products"
   | "quotations"
+  | "invoices"
   | "activities"
   | "calendar"
   | "communication"
@@ -95,6 +96,14 @@ export const workspaceNav: NavGroup[] = [
         labelKey: "quotations",
         href: "/app/quotations",
         icon: "quotations",
+        module: "quotations",
+        permission: "quotations.read",
+      },
+      {
+        key: "invoices",
+        labelKey: "invoices",
+        href: "/app/invoices",
+        icon: "invoices",
         module: "quotations",
         permission: "quotations.read",
       },

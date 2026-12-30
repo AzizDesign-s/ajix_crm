@@ -14,5 +14,7 @@
 | Expired customer | owner@sunrise-travel.test |
 | Cancelled customer | owner@pearl-coast.test |
 
+Customer invoices are new: see [how they work](CUSTOMER-INVOICES.md).
+
 Use a private browser window for each login, so that you can keep several open together.
 Everything here is made-up data in the local test copy. You can change or delete anything.

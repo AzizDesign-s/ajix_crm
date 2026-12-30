@@ -6,7 +6,7 @@ export const auditAreas = {
   contacts: ["contacts", "contact"],
   companies: ["companies", "company", "companys"],
   deals: ["deals", "deal", "deal_products"],
-  quotations: ["quotations", "quotation", "quotation_templates"],
+  quotations: ["quotations", "quotation", "quotation_templates", "sales_invoices"],
   products: ["products", "product", "product_categories", "price_list"],
   activities: ["activities", "activity", "activity_comment", "lite_task_comment", "notes"],
   people: [

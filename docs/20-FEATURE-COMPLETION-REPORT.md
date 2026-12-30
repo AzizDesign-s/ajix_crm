@@ -497,3 +497,7 @@ Layout, plus sign-out buttons on the workspace pages. No page is pending redesig
 ### Improvements from the third QA round (30 December, branch `testing`)
 
 The 27 points of `docs/testing/QA-REPORT-ROUND-3.md` were worked on; its Result column says what was done. Open: invoices and payments for an organization's own customers (owner decision) and a real backup check before going live. No role or permission changed. One new migration, `20260101013490_qa_round_three.sql`, is applied only to the local test copy. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.
+
+### Invoices for an organization's own customers (30 December, branch `testing`)
+
+Built on the owner's decision (point OA4). Drafts, numbered invoices, part payments, removal with a reason, cancelling, overdue notices, four PDF designs in English and Arabic, and links from quotations, companies, contacts and deals. It uses the existing Quotations module and permissions; no role, package or price changed. Not included: online payment, emailing the invoice, credit notes, refunds and several invoices for one quotation. One new migration, `20260101013500_sales_invoices.sql`, is applied only to local databases. This is an addition outside the 882-row ledger, which did not change. Details: `docs/testing/CUSTOMER-INVOICES.md`.

@@ -8,7 +8,7 @@
 - Medium: slows people down or confuses them.
 - Low: polish.
 
-**Update, 30 December: the 27 points were worked on and tried again on the local test copy; see the Result column.** Two things stay open: invoices and payments for an organization's own customers (OA4), and a real backup check (SA9).
+**Update, 30 December: the 27 points were worked on and tried again on the local test copy; see the Result column.** Invoices and payments for an organization's own customers (OA4) were built afterwards, on the owner's decision. One thing stays open: a real backup check (SA9).
 
 ## Super Admin
 
@@ -31,7 +31,7 @@
 | OA1 | High | Invite employee | The role is already set to Organization Administrator. If you only type a name and email, the new person gets full control. This happened to me. | No role chosen in advance, or Standard User. | Done. "Choose a role" is empty and must be chosen. |
 | OA2 | High | Quotations | A customer accepted a quotation through the link. Nobody got a notice. The status changed silently. | A notice to the quotation's owner and manager. | Done. The owner, submitter and approver are told. |
 | OA3 | High | Customer response link | The customer sees only the quotation number, with Accept and Decline. There are no items, prices, company name or PDF. | Show the quotation on that page before asking for an answer. | Done. The customer sees items, prices, VAT, total and validity before answering. |
-| OA4 | High | After acceptance | An accepted quotation without a deal offers only PDF. There is no next step, and the CRM has no invoices or payments for your own customers. | A "Create deal" or "Mark won" step first. Customer invoices are a new feature to decide on. | "Create deal" and "Open deal" done. Customer invoices are not built: owner decision. |
+| OA4 | High | After acceptance | An accepted quotation without a deal offers only PDF. There is no next step, and the CRM has no invoices or payments for your own customers. | A "Create deal" or "Mark won" step first. Customer invoices are a new feature to decide on. | "Create deal" and "Open deal" done. Customer invoices and payments built on the owner's decision: see `docs/testing/CUSTOMER-INVOICES.md`. |
 | OA5 | Medium | Goals | Without two-step sign-in, the form to add a goal is hidden and nothing says why. | A line that explains it, with a link to turn it on. | Done. The page says why and links to two-step sign-in. |
 | OA6 | Medium | Search (Ctrl K) | Forecast, goal, import, duplicate, hierarchy and invoice do not find their pages. | All pages, including those inside tabs, and common words. | Done, in both languages. |
 | OA7 | Medium | Company page | There is no button to add a new contact, deal or quotation for that company. | These three buttons, with the company filled in. | Done on company and contact pages. |

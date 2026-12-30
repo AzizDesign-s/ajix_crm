@@ -9,19 +9,20 @@ export async function authorizeWorkspaceNotificationLinks<T extends { link: stri
 ) {
   const targets = rows.map((row) => notificationDestination(row.link, ctx));
   const db = await createClient();
-  const tables = ["leads", "deals", "quotations", "activities", "contacts", "companies"] as const;
+  const tables = ["leads", "deals", "quotations", "invoices", "activities", "contacts", "companies"] as const;
   const visible = new Set(
     (
       await Promise.all(
         tables.map(async (table) => {
           const ids = [...new Set(targets.flatMap((t) => (t && "table" in t && t.table === table ? [t.id] : [])))];
           if (!ids.length) return [];
-          const { data, error } = await db
-            .from(table)
+          // Invoices are cancelled, not hidden, so they have no deleted date.
+          const found = db
+            .from(table === "invoices" ? "sales_invoices" : table)
             .select("id")
             .eq("organization_id", ctx.organization.id)
-            .is("deleted_at", null)
             .in("id", ids);
+          const { data, error } = await (table === "invoices" ? found : found.is("deleted_at", null));
           return error ? [] : (data ?? []).map((row) => table + ":" + row.id);
         }),
       )

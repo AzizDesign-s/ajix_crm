@@ -5,6 +5,7 @@ const recordPermissions = {
   leads: "leads.read",
   deals: "deals.read",
   quotations: "quotations.read",
+  invoices: "quotations.read",
   activities: "activities.read",
   contacts: "contacts.read",
   companies: "companies.read",
@@ -36,7 +37,7 @@ export function notificationDestination(
   if (ticket) return z.uuid().safeParse(ticket[1]).success ? { href: link } : null;
   const employee = /^\/app\/team\/([^/]+)$/.exec(link);
   if (employee) return z.uuid().safeParse(employee[1]).success && can(ctx, "team.manage") ? { href: link } : null;
-  const match = /^\/app\/(leads|deals|quotations|activities|contacts|companies)\/([^/]+)$/.exec(link);
+  const match = /^\/app\/(leads|deals|quotations|invoices|activities|contacts|companies)\/([^/]+)$/.exec(link);
   if (!match || !z.uuid().safeParse(match[2]).success) return null;
   const table = match[1] as keyof typeof recordPermissions;
   if (!can(ctx, recordPermissions[table])) return null;

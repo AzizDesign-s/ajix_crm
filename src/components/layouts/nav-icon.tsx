@@ -39,6 +39,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   pipeline: Kanban,
   products: Package,
   quotations: FileText,
+  invoices: Receipt,
   activities: SquareCheckBig,
   calendar: CalendarDays,
   communication: MessagesSquare,

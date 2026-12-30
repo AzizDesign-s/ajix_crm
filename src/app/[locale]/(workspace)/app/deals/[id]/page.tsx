@@ -27,6 +27,7 @@ import { relatedQuotationTotal } from "@/features/deals/related-quotation-total"
 import { loadRecordPanels } from "@/features/records/queries";
 import { recordRecentlyViewed } from "@/features/shell/actions";
 import { Link } from "@/i18n/navigation";
+import { RelatedSalesInvoices } from "@/features/sales-invoices/related";
 import { requirePermission } from "@/lib/auth/workspace";
 import { canActOnRecord, canWrite, fieldAccess, hasModule } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -383,6 +384,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ loc
               </ul>
             </Card>
           ) : null}
+          <RelatedSalesInvoices ctx={ctx} by="deal" id={id} locale={locale} />
           <AttachmentsPanel
             workspaceId={ctx.organization.id}
             entity="deal"

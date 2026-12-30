@@ -28,6 +28,8 @@ const rules = [
     href: "/app/settings/general?part=quotations",
     read: "settings.manage",
   },
+  { area: "/app/invoices", key: "newInvoice", href: "/app/invoices/new", write: "quotations.create" },
+  { area: "/app/invoices", key: "quotations", href: "/app/quotations", read: "quotations.read" },
   { area: "/app/approvals", key: "quotations", href: "/app/quotations", read: "quotations.read" },
   { area: "/app/activities", key: "newTask", href: "/app/activities?new=1&type=task", write: "activities.create" },
   { area: "/app/activities", key: "calendar", href: "/app/calendar", read: "calendar.read" },

@@ -128,6 +128,10 @@ async function runWorkerBatch(admin: Admin, worker: string) {
   summary.invoiceNotices = invoiceNotices.error
     ? { error: "Payment reminders unavailable" }
     : { emitted: invoiceNotices.data };
+  const overdueInvoices = await admin.rpc("emit_sales_invoice_overdue_notices", { p_limit: 200 });
+  summary.overdueInvoices = overdueInvoices.error
+    ? { error: "Overdue invoice notices unavailable" }
+    : { emitted: overdueInvoices.data };
   const reportReminders = await admin.rpc("emit_workspace_report_reminders", { p_limit: 100 });
   summary.reportReminders = reportReminders.error
     ? { error: "Report reminders unavailable" }

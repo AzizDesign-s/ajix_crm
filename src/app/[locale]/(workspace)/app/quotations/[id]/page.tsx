@@ -22,6 +22,8 @@ import { previousQuotationVersion } from "@/features/quotations/version-comparis
 import { QuotationVersionComparison } from "@/features/quotations/version-comparison";
 import { offerManualQuotationExpiry } from "@/features/quotations/expiry-model";
 import { quotationInternalNote, quotationVersionPublicColumns } from "@/features/quotations/internal-note-model";
+import { InvoiceQuotationButton } from "@/features/sales-invoices/detail-actions";
+import { LinesView } from "@/features/quotations/lines-view";
 import { QuotationActions } from "@/features/quotations/detail-actions";
 import { RecordSectionLinks } from "@/components/shared/record-section-links";
 import { RecordSummary } from "@/features/records/record-summary";
@@ -51,7 +53,6 @@ export default async function QuotationDetailPage({
   const tc = await getTranslations("common");
   const companyArchive = await getTranslations("companyArchive");
   const tn = await getTranslations("nav");
-  const tp = await getTranslations("products");
   const supabase = await createClient();
   const { data: q } = await supabase
     .from("quotations")
@@ -104,6 +105,17 @@ export default async function QuotationDetailPage({
     loadRecordPanels(ctx, "quotations", "quotation_id", id),
     supabase.rpc("workspace_quotation_internal_note", { p_org: orgId, p_quote: id, p_version: version.id }),
   ]);
+  const { data: invoice } =
+    q.customer_status === "accepted"
+      ? await supabase
+          .from("sales_invoices")
+          .select("id, invoice_number")
+          .eq("organization_id", orgId)
+          .eq("quotation_id", id)
+          .neq("status", "void")
+          .maybeSingle()
+      : { data: null };
+  const invoices = await getTranslations("salesInvoices");
   const note = noteResult.error ? null : (quotationInternalNote.safeParse(noteResult.data).data ?? null);
   void recordRecentlyViewed("quotation", id);
   const contact = q.contacts as unknown as { id: string; full_name: string; email: string | null } | null;
@@ -214,15 +226,24 @@ export default async function QuotationDetailPage({
           className="mb-4"
           title={t("nextStep")}
           action={
-            deal ? (
-              <Link href={`/app/deals/${deal.id}`} className={buttonClass("primary", "sm")}>
-                {t("openDeal")}
-              </Link>
-            ) : canWrite(ctx, "deals.create") && canUpdate ? (
-              <Link href={`/app/deals/new?quotation=${id}`} className={buttonClass("primary", "sm")}>
-                {t("createDeal")}
-              </Link>
-            ) : undefined
+            <span className="flex flex-wrap gap-2">
+              {invoice ? (
+                <Link href={`/app/invoices/${invoice.id}`} className={buttonClass("outline", "sm")}>
+                  {invoice.invoice_number ?? invoices("openDraft")}
+                </Link>
+              ) : allowed("quotations.create") && quotationPricingEditable(ctx) && quotationTitleEditable(ctx) ? (
+                <InvoiceQuotationButton quotation={id} />
+              ) : null}
+              {deal ? (
+                <Link href={`/app/deals/${deal.id}`} className={buttonClass("primary", "sm")}>
+                  {t("openDeal")}
+                </Link>
+              ) : canWrite(ctx, "deals.create") && canUpdate ? (
+                <Link href={`/app/deals/new?quotation=${id}`} className={buttonClass("primary", "sm")}>
+                  {t("createDeal")}
+                </Link>
+              ) : null}
+            </span>
           }
         >
           {deal ? t(deal.status === "open" ? "nextStepWin" : "nextStepDone", { deal: deal.name }) : t("nextStepDeal")}
@@ -290,118 +311,17 @@ export default async function QuotationDetailPage({
         <div className="min-w-0 space-y-4">
           <Card id="record-overview" className="scroll-mt-20">
             <CardHeader title={t("lineItems")} />
-            <div className="@container">
-              <ul className="divide-y divide-border @min-[34rem]:hidden">
-                {(items ?? []).map((i) => (
-                  <li key={i.id} className="px-4 py-3 text-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 font-medium break-words">
-                        <bdi>{i.name}</bdi>
-                      </p>
-                      <p className="tabular shrink-0 font-semibold">{money(i.line_total)}</p>
-                    </div>
-                    {i.description ? (
-                      <p className="mt-0.5 text-xs text-muted">
-                        <bdi>{i.description}</bdi>
-                      </p>
-                    ) : null}
-                    <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-13 text-muted">
-                      <span className="tabular">
-                        {Number(i.quantity)} {i.unit} × {money(i.unit_price)}
-                      </span>
-                      {Number(i.discount_percent) ? (
-                        <span>
-                          {t("discount")} {Number(i.discount_percent)}%
-                        </span>
-                      ) : null}
-                      <span>
-                        {t("tax")}{" "}
-                        {i.tax_category === "standard"
-                          ? Number(i.tax_rate) + "%"
-                          : tp(`tax.${i.tax_category}` as "tax.exempt")}
-                      </span>
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <table className="hidden w-full text-sm @min-[34rem]:table">
-                <thead className="bg-surface-muted/60 text-xs text-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-2 text-start font-medium">
-                      {t("item")}
-                    </th>
-                    <th scope="col" className="px-2 py-2 text-end font-medium">
-                      {t("quantity")}
-                    </th>
-                    <th scope="col" className="px-2 py-2 text-end font-medium">
-                      {t("unitPrice")}
-                    </th>
-                    <th scope="col" className="px-2 py-2 text-end font-medium">
-                      {t("discount")}
-                    </th>
-                    <th scope="col" className="px-2 py-2 text-end font-medium">
-                      {t("tax")}
-                    </th>
-                    <th scope="col" className="px-4 py-2 text-end font-medium">
-                      {t("lineTotal")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {(items ?? []).map((i) => (
-                    <tr key={i.id}>
-                      <td className="px-4 py-2.5">
-                        <p className="font-medium">
-                          <bdi>{i.name}</bdi>
-                        </p>
-                        {i.description ? (
-                          <p className="text-xs text-muted">
-                            <bdi>{i.description}</bdi>
-                          </p>
-                        ) : null}
-                      </td>
-                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
-                        {Number(i.quantity)} {i.unit}
-                      </td>
-                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">{money(i.unit_price)}</td>
-                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
-                        {Number(i.discount_percent) ? `${Number(i.discount_percent)}%` : "—"}
-                      </td>
-                      <td className="tabular px-2 py-2.5 text-end whitespace-nowrap">
-                        {i.tax_category === "standard"
-                          ? `${Number(i.tax_rate)}%`
-                          : tp(`tax.${i.tax_category}` as "tax.exempt")}
-                      </td>
-                      <td className="tabular px-4 py-2.5 text-end font-medium whitespace-nowrap">
-                        {money(i.line_total)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {version ? (
-              <dl className="ms-auto w-full max-w-xs space-y-1.5 border-t border-border p-5 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-muted">{t("subtotal")}</dt>
-                  <dd className="tabular">{money(version.subtotal)}</dd>
-                </div>
-                {Number(version.discount_total) ? (
-                  <div className="flex justify-between">
-                    <dt className="text-muted">{t("discountTotal")}</dt>
-                    <dd className="tabular">− {money(version.discount_total)}</dd>
-                  </div>
-                ) : null}
-                <div className="flex justify-between">
-                  <dt className="text-muted">{t("taxTotal")}</dt>
-                  <dd className="tabular">{money(version.tax_total)}</dd>
-                </div>
-                <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
-                  <dt>{t("grandTotal")}</dt>
-                  <dd className="tabular">{money(version.total)}</dd>
-                </div>
-              </dl>
-            ) : null}
+            <LinesView
+              items={items ?? []}
+              currency={q.currency}
+              locale={locale}
+              totals={{
+                subtotal: version.subtotal,
+                discount: version.discount_total,
+                tax: version.tax_total,
+                total: version.total,
+              }}
+            />
           </Card>
           {version?.customer_notes || version?.terms ? (
             <Card>

@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { canWrite, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/utils";
+import { RelatedSalesInvoices } from "@/features/sales-invoices/related";
 import { CompanyCommercialHistory } from "./company-commercial-history";
 import { RelatedConversionLeads } from "./related-conversion-leads";
 import { DirectoryDuplicateReview } from "./directory-duplicate-review";
@@ -143,6 +144,13 @@ export async function RelatedWorkspaceRecords({
           </Card>
         );
       })}
+      <RelatedSalesInvoices
+        ctx={ctx}
+        by={parent === "companies" ? "company" : "contact"}
+        id={id}
+        locale={locale}
+        canAdd={open}
+      />
     </>
   );
 }
