@@ -483,3 +483,7 @@ Local test copy only. The remaining 32 platform administration routes reviewed. 
 ### Interface redesign, page rollout group 8 (29 December, branch `ui-update`)
 
 Local test copy only. The last 18 public and sign-in entries redesigned; three restricted workspace pages were viewed without data only. Passed: 1,044 unit tests, translations (6,220 keys), types, lint and the related journeys on desktop and phone. One older workspace-switch check fails because of its test data; a new journey covers it. Automated accessibility rules had no findings after one fix; this is not a conformance claim. Database tests and the page sweep were not repeated. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.
+
+### Full check of the finished interface redesign (29–30 December, branch `ui-update`)
+
+Local test copy only. Passed: 1,044 unit tests, types, lint, translations (6,220 keys); database main suite 192 passed and 263 skipped, plus the separate suites the GitHub check runs; all 55 desktop journeys and 53 of 55 phone journeys, some only when repeated alone (the other two contain desktop-only steps); 1,376 page opens for 8 people without a server error; 87 accessibility scan groups without findings, which is not a conformance claim. One layout fault in lists with wrapped text was found and fixed. Details: `docs/ui-v3/21-FUNCTIONAL-REGRESSION.md`.

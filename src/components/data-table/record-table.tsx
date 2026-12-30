@@ -1140,6 +1140,7 @@ export function RecordTable({
                               className={cn(
                                 "max-w-72 px-4 align-middle",
                                 (resized || wrapText) && "[overflow-wrap:anywhere]",
+                                wrapText && !resized && meta && "min-w-32",
                                 rowPadding,
                                 meta?.align === "end" && "text-end",
                                 edge(cell.column.id, false),

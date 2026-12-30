@@ -148,3 +148,20 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 - Accessibility rules and page width: no findings in 80 scans in light, dark, Arabic and phone width, after giving the language switch a complete spoken name. This is not a conformance claim.
 - Not viewed: restricted workspace pages with data.
 - Not repeated: database tests (no database change), page sweep.
+
+## Full check of the finished redesign (29–30 December)
+
+Local test copy only, on the version pushed to `ui-update` (`0701b85`). One fault was found and fixed during the check; the app was then rebuilt.
+
+- Unit tests: 1,044 of 1,044. Types, lint, translations (6,220 keys) and formatting passed.
+- Database tests, on new throwaway databases: main suite 192 passed, 263 skipped (they need special switches or their own database, as in the GitHub check). The separate licence, seat, administrator, restricted access, quotation finance, restore and merge suites the GitHub check runs all passed. Migration planner: 6 of 6. PostgreSQL 17 was used; GitHub uses 16.
+- Desktop journeys (English): all 55 passed, 16 of them only when repeated. 12 of those failed beside other journeys and passed alone (one needed two repeats); the other four are explained below. Desktop journeys mostly ran before the fix. Tables, filters, workflow and floating layout ran on the final build.
+- Phone journeys (Arabic), final build: 53 of 55 passed, 7 of them on a repeat alone. The other two, work files and the combined sales journey, contain steps that look for the desktop table or month grid, which phones do not show.
+- Page sweep: 8 people, every page they can open, English desktop and Arabic phone: 1,376 page opens, no server error, no empty page. Two workspace owners without two-factor sign-in are told that security checks need it, which is correct.
+- Accessibility rules and page width: all 87 scan groups (light, dark, Arabic, phone width) had no findings. This is not a conformance claim.
+
+Found and fixed: in lists with "Wrap long text" on and no saved column widths, narrow columns such as Owner shrank to one letter per line and rows became very tall. Columns now keep a minimum width.
+
+Tests changed to follow the redesign: stage age is shown in days, and saved report views open from "Save, share and remind". The floating layout check failed once because it caught too few animation frames on a busy computer.
+
+Not covered: restricted workspace pages with data, real email or other outside services, the 263 skipped database tests.
