@@ -499,3 +499,7 @@ Local test copy only. The 27 points of `docs/testing/QA-REPORT-ROUND-3.md` were 
 ### Invoices for an organization's own customers (30 December, branch `testing`)
 
 Local test copy only. Passed: 1,069 unit tests, types, lint, format, translations (6,485 keys), production build; database main suite 210 passed and 263 skipped, including four new invoice tests for access, totals, payments and overdue notices. Tried in the browser on desktop as employee, manager and admin: invoice from an accepted quotation, from scratch and from a company, issue, part and full payment, removing a payment, cancelling, overdue, settings, and PDFs in four designs in English and one in Arabic. Another employee could not open the invoice or its PDF. The list, detail and new pages were viewed on phone in Arabic. The older signed-in checks for quotations, deals and companies passed again; the other older groups, the screen reader check and the overdue job through the real scheduler were not run. Limits: `docs/testing/CUSTOMER-INVOICES.md`.
+
+### Fourth QA round: usability, accessibility and scenarios (30 December, branch `testing`)
+
+Local test copy only; no product code changed. 36 organization pages (admin and employee) and 23 platform pages measured on desktop and phone, plus whole jobs as Super Admin, organization admin, manager, employee and customer. Result: 35 open points (6 high, 18 medium, 11 low) in `docs/testing/QA-REPORT-ROUND-4.md`. Not a conformance claim; no real phone or screen reader was used.
