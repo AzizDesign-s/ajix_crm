@@ -13,7 +13,8 @@
       "main": false,
       "organization-upgrade": false,
       "organization-consolidated": false,
-      "ui-update": false
+      "ui-update": false,
+      "testing": false
     }
   }
 }
