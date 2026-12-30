@@ -25,6 +25,7 @@ import {
   type OrganizationTab,
 } from "@/features/platform/organization-admin-model";
 import { OrganizationEntitlementControl } from "@/features/platform/organization-entitlement-control";
+import { OrganizationPeople } from "@/features/platform/organization-people";
 import { OrganizationPendingInvites } from "@/features/platform/organization-pending-invites";
 import { OrganizationProfileForm } from "@/features/platform/organization-profile-form";
 import {
@@ -40,6 +41,11 @@ import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatBytes, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("organizations") };
+}
 
 export default async function OrganizationDetail({
   params,
@@ -254,6 +260,7 @@ export default async function OrganizationDetail({
                     orgId={org.id}
                     status={org.status}
                     slug={org.slug}
+                    name={org.name}
                     canDelete={canPlatform(access, "organizations.delete")}
                   />
                 ) : undefined
@@ -284,6 +291,7 @@ export default async function OrganizationDetail({
             </CardBody>
           </Card>
         </div>
+        <OrganizationPeople orgId={org.id} locale={locale} />
       </div>
     );
   } else if (tab === "onboarding") {
@@ -512,6 +520,8 @@ export default async function OrganizationDetail({
                     <h3 className="text-sm font-semibold">{viewLabels.managePlan}</h3>
                     <SubscriptionActions
                       orgId={org.id}
+                      orgName={org.name}
+                      trialEndsAt={sub.trial_ends_at}
                       status={sub.status}
                       versions={offered}
                       currentVersionId={sub.package_versions?.id}

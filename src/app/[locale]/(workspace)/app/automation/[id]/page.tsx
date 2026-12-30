@@ -14,6 +14,11 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/workspace";
 import { AutomationEditor } from "../editor";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("automation") };
+}
+
 export default async function EditAutomationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations("automation");

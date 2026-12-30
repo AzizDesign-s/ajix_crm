@@ -26,6 +26,8 @@ import {
 } from "@/features/dashboard/workspace-dashboard-attention";
 import { dashboardPanelPeople } from "@/features/dashboard/workspace-panel-people";
 import type { DashboardMetric } from "@/features/reports/metric-definitions";
+import { quotationContentVisible } from "@/features/quotations/pdf-model";
+import { firstName } from "@/lib/first-name";
 import { MetricInfo } from "@/features/reports/metric-info";
 import { numberCards, type NumberCard } from "@/features/dashboard/workspace-number-cards";
 import { PanelRows, PanelTitle } from "@/features/dashboard/workspace-panel-parts";
@@ -44,6 +46,7 @@ import {
   Handshake,
   Magnet,
   Percent,
+  ReceiptText,
   TrendingUp,
   Trophy,
   UserCheck,
@@ -69,6 +72,14 @@ import { can, canWrite, fieldAccess, scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCompactCurrency, formatCurrency, formatDateTime, formatNumber, formatRelative } from "@/lib/utils";
 
+type InvoiceSums = {
+  currency: string;
+  open_total: number;
+  open_count: number;
+  overdue_total: number;
+  overdue_count: number;
+  received_month: number;
+};
 type Dashboard = {
   leads: {
     total: number;
@@ -136,10 +147,49 @@ export default async function DashboardPage({
   const { from, to, days } = rangeFromParams(sp, 90);
   const supabase = await createClient();
   const widgetCopy = await getTranslations("workspaceDashboardWidgets");
-  const [{ data, error }, preview, chosenLayout] = await Promise.all([
+  const visibility = dashboardView(ctx);
+  const { leads: showLeads, deals: showDeals, quotations: showQuotes, activities: showActivities } = visibility;
+  const org = { p_org: ctx.organization.id };
+  const period = { ...org, p_from: from.toISOString(), p_to: to.toISOString() };
+  const sizeVisible = visibility.dealWon;
+  const cycleVisible =
+    visibility.dealActive &&
+    fieldAccess(ctx, "deal", "won_at") !== "hidden" &&
+    fieldAccess(ctx, "deal", "created_at") !== "hidden";
+  const compare = sp.compare === "previous";
+  const comparisonKeys: DashboardComparisonKey[] = [];
+  if (showLeads && fieldAccess(ctx, "lead", "created_at") !== "hidden") comparisonKeys.push("newLeads");
+  if (showLeads && fieldAccess(ctx, "lead", "converted_at") !== "hidden") comparisonKeys.push("convertedLeads");
+  if (visibility.dealWon) comparisonKeys.push("wonDeals");
+  if (visibility.dealLost) comparisonKeys.push("lostDeals");
+  const prior = previousDashboardPeriod(from, to);
+  const unqualifiedVisible =
+    showLeads && ["id", "status_id", "archived_at"].every((field) => fieldAccess(ctx, "lead", field) !== "hidden");
+  const approvalsVisible =
+    showQuotes && ["id", "internal_status"].every((field) => fieldAccess(ctx, "quotation", field) !== "hidden");
+  // None of these needs another one's answer, so they are asked for together and the page waits only once.
+  const [
+    { data, error },
+    preview,
+    chosenLayout,
+    averageResult,
+    directoryResult,
+    previousResult,
+    unqualifiedResult,
+    approvalResult,
+    invoiceSums,
+  ] = await Promise.all([
     supabase.rpc("crm_dashboard", { p_org: ctx.organization.id, p_from: from.toISOString(), p_to: to.toISOString() }),
     supabase.rpc("workspace_dashboard_preview_enabled", { p_org: ctx.organization.id }),
     manageWorkspacePresets("dashboard", dashboardBrowserKey(ctx.organization.id, ctx.userId), { op: "load_default" }),
+    sizeVisible || cycleVisible ? supabase.rpc("workspace_dashboard_deal_averages", period) : null,
+    visibility.contacts || visibility.companies ? supabase.rpc("workspace_dashboard_directory_counts", org) : null,
+    compare && comparisonKeys.length && prior
+      ? supabase.rpc("crm_dashboard", { ...org, p_from: prior.from.toISOString(), p_to: prior.to.toISOString() })
+      : null,
+    unqualifiedVisible ? supabase.rpc("workspace_dashboard_unqualified_leads", org) : null,
+    approvalsVisible ? supabase.rpc("workspace_dashboard_quotation_approval_counts", org) : null,
+    showQuotes && quotationContentVisible(ctx) ? supabase.rpc("sales_invoice_summary", org) : null,
   ]);
   const defaultLayout =
     chosenLayout.status === "ok" && chosenLayout.view && "order" in chosenLayout.view ? chosenLayout.view : null;
@@ -149,9 +199,8 @@ export default async function DashboardPage({
   const fetchedAt = !error && d ? new Date() : null;
   const cur = ctx.organization.currency;
   const tz = ctx.organization.timezone;
-  const firstName = (summary?.full_name ?? "").split(" ")[0] || "";
+  const greetName = firstName(summary?.full_name ?? "");
 
-  const visibility = dashboardView(ctx);
   const capacityCopy = await getTranslations("settings");
   const targetCopy = await getTranslations("workspaceDashboardMonthlyTarget");
   const copy = await getTranslations("workspaceDashboardScope");
@@ -177,27 +226,9 @@ export default async function DashboardPage({
       </>
     );
   };
-  const { leads: showLeads, deals: showDeals, quotations: showQuotes, activities: showActivities } = visibility;
   const averageText = await getTranslations("workspaceDashboardDealAverages");
-  const sizeVisible = visibility.dealWon;
-  const cycleVisible =
-    visibility.dealActive &&
-    fieldAccess(ctx, "deal", "won_at") !== "hidden" &&
-    fieldAccess(ctx, "deal", "created_at") !== "hidden";
-  const averageResult =
-    sizeVisible || cycleVisible
-      ? await supabase.rpc("workspace_dashboard_deal_averages", {
-          p_org: ctx.organization.id,
-          p_from: from.toISOString(),
-          p_to: to.toISOString(),
-        })
-      : null;
   const averages = dashboardDealAverages(averageResult?.error ? null : averageResult?.data);
   const directoryText = await getTranslations("workspaceDashboardDirectory");
-  const directoryResult =
-    visibility.contacts || visibility.companies
-      ? await supabase.rpc("workspace_dashboard_directory_counts", { p_org: ctx.organization.id })
-      : null;
   const directoryPanel =
     visibility.contacts || visibility.companies ? (
       <WorkspaceDashboardDirectoryCounts
@@ -208,25 +239,11 @@ export default async function DashboardPage({
       />
     ) : null;
   const comparisonText = await getTranslations("workspaceDashboardComparison");
-  const compare = sp.compare === "previous";
-  const comparisonKeys: DashboardComparisonKey[] = [];
-  if (showLeads && fieldAccess(ctx, "lead", "created_at") !== "hidden") comparisonKeys.push("newLeads");
-  if (showLeads && fieldAccess(ctx, "lead", "converted_at") !== "hidden") comparisonKeys.push("convertedLeads");
-  if (visibility.dealWon) comparisonKeys.push("wonDeals");
-  if (visibility.dealLost) comparisonKeys.push("lostDeals");
-  const prior = previousDashboardPeriod(from, to);
-  const previous =
-    compare && comparisonKeys.length && prior && d && !error
-      ? await supabase.rpc("crm_dashboard", {
-          p_org: ctx.organization.id,
-          p_from: prior.from.toISOString(),
-          p_to: prior.to.toISOString(),
-        })
-      : null;
+  const previous = d && !error ? previousResult : null;
   const header = (
     <>
       <PageHeader
-        title={firstName ? t("greeting", { name: firstName }) : t("title")}
+        title={greetName ? t("greeting", { name: greetName }) : t("title")}
         actions={
           <>
             {showLeads || showDeals || showQuotes ? <DateRangeFilter /> : null}
@@ -300,11 +317,6 @@ export default async function DashboardPage({
   const recentHref = (r: { type: string; id: string }) =>
     `/app/${r.type === "lead" ? "leads" : r.type === "deal" ? "deals" : "quotations"}/${r.id}`;
   const recent = d.recent.filter((r) => dashboardRecentVisible(visibility, r.type));
-  const unqualifiedVisible =
-    showLeads && ["id", "status_id", "archived_at"].every((field) => fieldAccess(ctx, "lead", field) !== "hidden");
-  const unqualifiedResult = unqualifiedVisible
-    ? await supabase.rpc("workspace_dashboard_unqualified_leads", { p_org: ctx.organization.id })
-    : null;
   const unqualifiedValue = unqualifiedResult?.data;
   const unqualifiedCount =
     !unqualifiedResult?.error &&
@@ -554,14 +566,11 @@ export default async function DashboardPage({
       </>
     ) : null,
   );
-  const approvalsVisible =
-    showQuotes && ["id", "internal_status"].every((field) => fieldAccess(ctx, "quotation", field) !== "hidden");
-  const approvalResult = approvalsVisible
-    ? await supabase.rpc("workspace_dashboard_quotation_approval_counts", { p_org: ctx.organization.id })
-    : null;
   const approvalCounts = dashboardQuotationApprovalCounts(approvalResult?.error ? null : approvalResult?.data);
   const approvalText = await getTranslations("quotations.internal");
   const acceptedQuotes = d.quotations?.accepted_in_period;
+  // The workspace currency only, like the other money cards. Other currencies are on the Invoices page.
+  const invoices = ((invoiceSums?.data ?? []) as InvoiceSums[]).find((row) => row.currency === cur);
   const quoteMetrics = numberCards(
     showQuotes ? (
       <>
@@ -612,6 +621,44 @@ export default async function DashboardPage({
             hint={t("acceptedQuotationsHint")}
             icon={<CheckCircle2 />}
             tone="success"
+          />
+        ) : null}
+        {invoices ? (
+          <StatCard
+            scope={whose.quotations}
+            key="openInvoices"
+            color="money"
+            label={t("openInvoices")}
+            value={formatCurrency(invoices.open_total, cur, locale)}
+            hint={t("openInvoicesHint", { count: invoices.open_count })}
+            icon={<ReceiptText />}
+            href={`/${locale}/app/invoices?status=open`}
+          />
+        ) : null}
+        {invoices ? (
+          <StatCard
+            scope={whose.quotations}
+            key="overdueInvoices"
+            color="money"
+            label={t("overdueInvoices")}
+            value={formatCurrency(invoices.overdue_total, cur, locale)}
+            hint={t("overdueInvoicesHint", { count: invoices.overdue_count })}
+            icon={<AlertCircle />}
+            tone={invoices.overdue_count ? "danger" : "success"}
+            href={`/${locale}/app/invoices?status=overdue`}
+          />
+        ) : null}
+        {invoices ? (
+          <StatCard
+            scope={whose.quotations}
+            key="receivedInvoices"
+            color="money"
+            label={t("receivedInvoices")}
+            value={formatCurrency(invoices.received_month, cur, locale)}
+            hint={t("receivedInvoicesHint")}
+            icon={<CheckCircle2 />}
+            tone="success"
+            href={`/${locale}/app/invoices`}
           />
         ) : null}
       </>
@@ -675,7 +722,7 @@ export default async function DashboardPage({
           </Link>
         }
       />
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border lg:max-h-85 lg:overflow-auto" tabIndex={0} aria-label={t("myAgenda")}>
         {d.activities.upcoming_list.length === 0 ? (
           <li className="px-5 py-10 text-center text-sm text-muted">{t("nothingDue")}</li>
         ) : null}

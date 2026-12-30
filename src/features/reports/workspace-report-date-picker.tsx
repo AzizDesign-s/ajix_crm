@@ -52,10 +52,7 @@ export function WorkspaceReportDatePicker({
         }}
       >
         <p className="text-xs text-muted">
-          {t(
-            "UTC dates, both inclusive. Up to 365 days.",
-            "تواريخ بالتوقيت العالمي، تشمل اليوم الأول والأخير. حتى 365 يوماً.",
-          )}
+          {t("Both days are included. Up to 365 days.", "يشمل اليوم الأول والأخير. حتى 365 يوماً.")}
         </p>
         <label className="grid gap-1 text-sm">
           {t("Start date", "تاريخ البدء")}

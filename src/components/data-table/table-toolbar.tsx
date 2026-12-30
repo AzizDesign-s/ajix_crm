@@ -143,7 +143,7 @@ function ToolbarSearch({ initial }: { initial: string }) {
   }, [initial, pathname, q, router, serialized]);
   return (
     <SearchInput
-      className="w-full min-w-0 max-md:flex-1 md:w-56 2xl:w-72"
+      className="w-full min-w-0 max-md:basis-full md:w-56 2xl:w-72"
       placeholder={t("searchPlaceholder")}
       value={q}
       onChange={(event) => setQ(event.target.value)}

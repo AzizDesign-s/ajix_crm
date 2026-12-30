@@ -1,4 +1,5 @@
 import { escapeSearch } from "@/lib/list-params";
+import { phoneSearchDigits } from "@/lib/phone";
 import { redactFields, type WorkspaceContext } from "@/lib/permissions";
 
 type FieldContext = Pick<WorkspaceContext, "fieldPermissions" | "role">;
@@ -12,7 +13,11 @@ export function visibleWorkspaceFields<T extends string>(ctx: FieldContext, enti
 export function workspaceListSearch(ctx: FieldContext, entity: string, fields: readonly string[], term: string) {
   const q = escapeSearch(term);
   const visible = visibleWorkspaceFields(ctx, entity, fields);
-  return visible.length && q.trim() ? visible.map((field) => `${field}.ilike.%${q}%`).join(",") : null;
+  if (!visible.length || !q.trim()) return null;
+  const parts = visible.map((field) => `${field}.ilike.%${q}%`);
+  const digits = visible.includes("phone") ? phoneSearchDigits(term) : null;
+  if (digits) parts.push(`phone_normalized.like.%${digits}%`);
+  return parts.join(",");
 }
 
 export function visibleWorkspaceFilters<T extends { key: string }>(

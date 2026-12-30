@@ -195,12 +195,14 @@ const starterCards = [
   "wonValue",
   "pendingApproval",
   "awaitingCustomer",
+  "openInvoices",
+  "overdueInvoices",
   "upcomingActivities",
   "overdueTasks",
 ];
 const starterHidden = ["lead-conversion", "directory-metrics", "subscription-capacity"];
 
-/** What a person sees before choosing a layout: eight number cards at most, then the main panels. */
+/** What a person sees before choosing a layout: ten number cards at most, then the main panels. */
 export function starterLayout(widgets: readonly { id: string; cards?: readonly { id: string }[] }[]): WidgetLayout {
   const order = widgets.map(({ id }) => id).filter((id) => !isOptionalPanel(id));
   const options = Object.fromEntries(

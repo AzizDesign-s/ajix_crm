@@ -501,3 +501,7 @@ The 27 points of `docs/testing/QA-REPORT-ROUND-3.md` were worked on; its Result 
 ### Invoices for an organization's own customers (30 December, branch `testing`)
 
 Built on the owner's decision (point OA4). Drafts, numbered invoices, part payments, removal with a reason, cancelling, overdue notices, four PDF designs in English and Arabic, and links from quotations, companies, contacts and deals. It uses the existing Quotations module and permissions; no role, package or price changed. Not included: online payment, emailing the invoice, credit notes, refunds and several invoices for one quotation. One new migration, `20260101013500_sales_invoices.sql`, is applied only to local databases. This is an addition outside the 882-row ledger, which did not change. Details: `docs/testing/CUSTOMER-INVOICES.md`.
+
+### Improvements from the fourth QA round (30 December, branch `testing`)
+
+The 35 points of `docs/testing/QA-REPORT-ROUND-4.md` were worked on; its Result column says what was done. Open: page speed on the real server. No role or permission changed. Two new migrations, `20260101013510_qa_round_four.sql` and `20260101013520_report_days_and_invoices.sql`, are applied only to the local test copies. Report days and months now follow the organization's time zone. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.

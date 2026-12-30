@@ -21,6 +21,11 @@ import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
 const limit = 15;
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("myDay") };
+}
+
 export default async function MyDay({
   params,
   searchParams,

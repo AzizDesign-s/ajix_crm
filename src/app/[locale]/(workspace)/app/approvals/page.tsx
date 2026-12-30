@@ -32,6 +32,11 @@ const result = z.object({
   ),
 });
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("approvalInbox") };
+}
+
 export default async function Approvals({
   params,
   searchParams,

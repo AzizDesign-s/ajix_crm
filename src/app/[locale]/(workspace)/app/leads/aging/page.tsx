@@ -20,6 +20,11 @@ const ageTone = (days: number) =>
     : days >= 30
       ? ({ tone: "amber", bar: "bg-warning" } as const)
       : ({ tone: "blue", bar: "bg-info" } as const);
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceLeadAge");
+  return { title: t("title") };
+}
+
 export default async function LeadAge({
   searchParams,
 }: {

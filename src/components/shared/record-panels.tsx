@@ -66,6 +66,10 @@ export function ActivitiesPanel({
   const calendar = useTranslations("calendar");
   const [timeError, setTimeError] = useState<string>();
   const formRef = useRef<HTMLFormElement>(null);
+  // Shown at once; the refreshed page brings the full row a moment later.
+  const [justAdded, setJustAdded] = useState<RelatedActivity | null>(null);
+  const shown =
+    justAdded && !activities.some((activity) => activity.id === justAdded.id) ? [justAdded, ...activities] : activities;
 
   return (
     <Card id="record-activities" className="scroll-mt-20">
@@ -98,7 +102,7 @@ export function ActivitiesPanel({
       {canCreate ? (
         <form
           ref={formRef}
-          className="grid gap-3 border-b border-border p-4 sm:grid-cols-[140px_1fr_200px_auto] sm:items-end"
+          className="grid gap-3 border-b border-border p-4 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -108,6 +112,7 @@ export function ActivitiesPanel({
               return;
             }
             setTimeError(undefined);
+            const subject = String(f.get("subject") ?? "").trim();
             const isLog = type === "call" || type === "whatsapp";
             void run(
               () =>
@@ -122,7 +127,23 @@ export function ActivitiesPanel({
                   direction: isLog ? "outbound" : null,
                   ...link,
                 }),
-              { onSuccess: () => formRef.current?.reset() },
+              {
+                onSuccess: (saved) => {
+                  formRef.current?.reset();
+                  if (!saved?.id) return;
+                  setJustAdded({
+                    id: saved.id,
+                    type,
+                    subject,
+                    status: isLog ? "completed" : "open",
+                    due_at: time.due_at,
+                    start_at: time.start_at,
+                    owner_name: null,
+                    priority: "medium",
+                    can_change_status: false,
+                  });
+                },
+              },
             );
           }}
         >
@@ -137,9 +158,10 @@ export function ActivitiesPanel({
             />
           </FormField>
           <FormField label={t("subject")} required>
-            <Input name="subject" required maxLength={300} />
+            <Input id="record-new-activity" name="subject" required maxLength={300} />
           </FormField>
           <FormField
+            className="sm:col-span-2 sm:max-w-80"
             label={type === "meeting" ? t("startAt") : t("dueAt")}
             hint={calendar("timezoneNote", { timezone })}
             error={timeError}
@@ -147,16 +169,14 @@ export function ActivitiesPanel({
             <DateTimeInput name="at" onChange={() => setTimeError(undefined)} />
           </FormField>
           <input type="hidden" name="priority" value="medium" />
-          <Button type="submit" loading={pending}>
+          <Button type="submit" loading={pending} className="sm:col-span-2 sm:justify-self-start">
             {tc("add")}
           </Button>
         </form>
       ) : null}
       <ul className="divide-y divide-border">
-        {activities.length === 0 ? (
-          <li className="px-5 py-8 text-center text-sm text-muted">{t("emptyTitle")}</li>
-        ) : null}
-        {activities.map((a) => {
+        {shown.length === 0 ? <li className="px-5 py-8 text-center text-sm text-muted">{t("emptyTitle")}</li> : null}
+        {shown.map((a) => {
           const at = a.due_at ?? a.start_at;
           const overdue = a.status !== "completed" && a.status !== "cancelled" && at && new Date(at) < new Date();
           const done = a.status === "completed";
@@ -167,7 +187,7 @@ export function ActivitiesPanel({
                 className="mt-0.5 text-muted hover:text-success disabled:opacity-50"
                 disabled={pending || !allowStatusChanges || !a.can_change_status || a.status === "cancelled"}
                 onClick={() => void run(() => setActivityStatus(a.id, done ? "open" : "completed"))}
-                aria-label={done ? t("reopen") : t("complete")}
+                aria-label={`${done ? t("reopen") : t("complete")}: ${a.subject}`}
                 aria-pressed={done}
               >
                 {done ? <CheckCircle2 className="size-4 text-success" /> : <Circle className="size-4" />}

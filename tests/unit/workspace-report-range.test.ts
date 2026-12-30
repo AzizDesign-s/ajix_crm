@@ -46,7 +46,13 @@ it("preserves rolling presets, without promising historical ranges for open snap
     from: "2026-12-15T15:00:00.000Z",
     to: current.toISOString(),
     days: 7,
+    startDate: "2026-12-15",
+    endDate: "2026-12-22",
   });
+  // Late in the evening UTC it is already tomorrow in Dubai.
+  expect(
+    workspaceReportRange({ range: "7" }, "leads_by_status", new Date("2026-12-22T21:00:00Z"), "Asia/Dubai"),
+  ).toMatchObject({ startDate: "2026-12-16", endDate: "2026-12-23" });
   expect(workspaceReportRange({}, "leads_by_status", current)?.days).toBe(90);
   for (const report of ["pipeline", "forecast"]) {
     expect(reportHasDateRange(report)).toBe(false);

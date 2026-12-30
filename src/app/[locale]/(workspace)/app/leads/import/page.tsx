@@ -5,6 +5,11 @@ import { OptimusCreateFrame } from "@/components/platform/optimus-create-form";
 import { ImportWizard } from "@/features/imports/import-wizard";
 import { requirePermission } from "@/lib/auth/workspace";
 
+export async function generateMetadata() {
+  const t = await getTranslations("leads");
+  return { title: t("import") };
+}
+
 export default async function ImportLeadsPage() {
   await requirePermission("leads.import", { write: true });
   const t = await getTranslations("leads");

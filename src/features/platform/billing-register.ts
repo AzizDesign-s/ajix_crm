@@ -1,9 +1,10 @@
 import "server-only";
 import { escapeSearch, first, parseListParams, type SearchParams } from "@/lib/list-params";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
-import { invoiceAging } from "./billing-aging";
+import { invoiceAging, unpaidPastDue } from "./billing-aging";
 import { organizationIdsByName } from "./customer-state";
 
+const unpaidStatuses = ["issued", "partially_paid", "overdue"];
 export const invoiceStatuses = ["draft", "issued", "partially_paid", "paid", "overdue", "void"] as const;
 
 export function billingRegisterFilters(raw: SearchParams, canSearchOrg: boolean, now: Date) {
@@ -20,6 +21,7 @@ export function billingRegisterFilters(raw: SearchParams, canSearchOrg: boolean,
     withCustomers: canSearchOrg && !first(raw.field),
     status: invoiceStatuses.find((s) => s === list.filters.status),
     aging: invoiceAging(list.filters.aging, now),
+    lateBefore: unpaidPastDue(now),
   } as const;
 }
 
@@ -33,7 +35,7 @@ export async function billingSearchCustomers(
 
 export function billingRegisterQuery(
   db: SupabaseServerClient,
-  { list, order, byOrg, status, aging }: ReturnType<typeof billingRegisterFilters>,
+  { list, order, byOrg, status, aging, lateBefore }: ReturnType<typeof billingRegisterFilters>,
   includeOrg: boolean,
   customers: readonly string[] = [],
 ) {
@@ -45,9 +47,11 @@ export function billingRegisterQuery(
       ascending: order === "due",
     })
     .order("id");
-  if (status) query = query.eq("status", status);
+  // "Overdue" is every unpaid invoice past its due date, also when part of it was paid. The dashboard counts the same.
+  if (status === "overdue") query = query.in("status", unpaidStatuses).gt("balance_due", 0).lt("due_date", lateBefore);
+  else if (status) query = query.eq("status", status);
   if (aging) {
-    query = query.in("status", ["issued", "partially_paid", "overdue"]).gt("balance_due", 0);
+    query = query.in("status", unpaidStatuses).gt("balance_due", 0);
     if (aging.start) query = query.gte("due_date", aging.start);
     if (aging.end) query = query.lte("due_date", aging.end);
   }

@@ -36,6 +36,11 @@ import { canActOnRecord, canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("quotations") };
+}
+
 export default async function QuotationDetailPage({
   params,
   searchParams,

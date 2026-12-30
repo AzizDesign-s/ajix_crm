@@ -329,6 +329,9 @@ export function CommandPalette({
                             <FileText aria-hidden className="size-4 shrink-0 text-muted" />
                             <bdi className="truncate">
                               <MatchText label={row.label} query={platformTerm} />
+                              {row.detail ? (
+                                <span className="block truncate text-xs text-muted">{row.detail}</span>
+                              ) : null}
                             </bdi>
                           </Command.Item>
                         ))}

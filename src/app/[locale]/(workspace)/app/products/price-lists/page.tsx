@@ -14,6 +14,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import type { SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspacePriceLists");
+  return { title: t("title") };
+}
+
 export default async function WorkspacePriceLists({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("products.read");
   const t = await getTranslations("workspacePriceLists");

@@ -7,6 +7,13 @@ import { Modal } from "@/components/ui/overlay";
 import { unsavedNavigationTarget } from "./unsaved-navigation-model";
 import { unsavedNavigationEvent, type UnsavedNavigationRequest } from "./unsaved-navigation-request";
 
+type TraverseEvent = Event & { navigationType: string; destination: { key: string; sameDocument: boolean } };
+type HistoryNavigation = {
+  addEventListener: (type: "navigate", listener: (event: TraverseEvent) => void) => void;
+  removeEventListener: (type: "navigate", listener: (event: TraverseEvent) => void) => void;
+  traverseTo: (key: string) => unknown;
+};
+
 /** Mount only while a form is dirty. Prevents same-tab link navigation and native document unload. */
 export function UnsavedNavigationGuard({ pending = false }: { pending?: boolean }) {
   const t = useTranslations("common");
@@ -46,10 +53,26 @@ export function UnsavedNavigationGuard({ pending = false }: { pending?: boolean 
       pendingAction.current = proceed;
       setConfirmOpen(true);
     };
+    // Browsers with the Navigation API can hold the Back and Forward buttons; elsewhere the tab's own draft remains.
+    const history = (window as { navigation?: HistoryNavigation }).navigation;
+    const traverse = (event: TraverseEvent) => {
+      if (event.navigationType !== "traverse" || !event.cancelable || event.destination.sameDocument === false) return;
+      if (pendingAction.current) return;
+      const { key } = event.destination;
+      event.preventDefault();
+      focus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      pendingAction.current = () => {
+        history?.removeEventListener("navigate", traverse);
+        history?.traverseTo(key);
+      };
+      setConfirmOpen(true);
+    };
+    history?.addEventListener("navigate", traverse);
     window.addEventListener(unsavedNavigationEvent, request);
     window.addEventListener("beforeunload", before);
     document.addEventListener("click", click, true);
     return () => {
+      history?.removeEventListener("navigate", traverse);
       window.removeEventListener(unsavedNavigationEvent, request);
       window.removeEventListener("beforeunload", before);
       document.removeEventListener("click", click, true);

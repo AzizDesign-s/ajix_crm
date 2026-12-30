@@ -54,6 +54,11 @@ function HierarchyNodes({
   );
 }
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceReportingHierarchy");
+  return { title: t("title") };
+}
+
 export default async function ReportingHierarchyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("team.read");
   if (!can(ctx, "team.manage") || (await getAccessSummary())?.aal !== "aal2") return go("/unauthorized");

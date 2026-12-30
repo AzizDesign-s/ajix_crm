@@ -503,3 +503,14 @@ Local test copy only. Passed: 1,069 unit tests, types, lint, format, translation
 ### Fourth QA round: usability, accessibility and scenarios (30 December, branch `testing`)
 
 Local test copy only; no product code changed. 36 organization pages (admin and employee) and 23 platform pages measured on desktop and phone, plus whole jobs as Super Admin, organization admin, manager, employee and customer. Result: 35 open points (6 high, 18 medium, 11 low) in `docs/testing/QA-REPORT-ROUND-4.md`. Not a conformance claim; no real phone or screen reader was used.
+
+## Fourth QA round (30 December 2026, branch `testing`)
+
+| Check | Result |
+| --- | --- |
+| Translations | 6,569 keys in both languages |
+| Types, lint, formatting | no errors |
+| Unit tests | 1,076 passed (338 files) |
+| Database tests (isolated copy) | 214 passed, 263 skipped (they need a separate disposable setup) |
+| Production build | success |
+| Browser retest | the 35 points, on the local test copy; limits are in `docs/testing/QA-REPORT-ROUND-4.md` |

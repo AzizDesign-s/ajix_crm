@@ -48,7 +48,7 @@ export default async function ExportHistoryPage({ params }: { params: Promise<{ 
         {!parsed.success ? (
           <ErrorState title={t("historyUnavailable")} />
         ) : !parsed.data.rows.length ? (
-          <EmptyState title={t("historyEmpty")} icon={<Download />} />
+          <EmptyState level={2} title={t("historyEmpty")} icon={<Download />} />
         ) : (
           <>
             <p className="border-b border-border px-5 py-3 text-xs text-muted">

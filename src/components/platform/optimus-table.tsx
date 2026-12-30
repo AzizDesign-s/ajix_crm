@@ -13,6 +13,7 @@ import {
   FileText,
   LayoutGrid,
   List,
+  Download,
   Ellipsis,
   RefreshCw,
   Pin,
@@ -286,6 +287,8 @@ export function OptimusTable({
   const exportsCopy = rtl
     ? {
         menu: "خيارات الجدول",
+        export: "تصدير",
+        exportMenu: "تصدير وخيارات الجدول",
         pdf: "تنزيل PDF لهذه الصفحة",
         excel: "تنزيل Excel لهذه الصفحة",
         refresh: "تحديث البيانات",
@@ -293,6 +296,8 @@ export function OptimusTable({
       }
     : {
         menu: "Table options",
+        export: "Export",
+        exportMenu: "Export and table options",
         pdf: "Download current page as PDF",
         excel: "Download current page as Excel",
         refresh: "Refresh data",
@@ -357,15 +362,27 @@ export function OptimusTable({
           listStyle
           dir={rtl ? "rtl" : "ltr"}
           trigger={
-            <Button
-              variant="outline"
-              size="icon"
-              className={styles.tools}
-              aria-label={exportsCopy.menu}
-              title={exportsCopy.menu}
-            >
-              <Ellipsis aria-hidden="true" />
-            </Button>
+            allowExport || csvLink || csv ? (
+              <Button
+                variant="outline"
+                className="h-10 shrink-0 px-3"
+                aria-label={exportsCopy.exportMenu}
+                title={exportsCopy.exportMenu}
+              >
+                <Download aria-hidden />
+                <span className="max-sm:hidden">{exportsCopy.export}</span>
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="icon"
+                className={styles.tools}
+                aria-label={exportsCopy.menu}
+                title={exportsCopy.menu}
+              >
+                <Ellipsis aria-hidden="true" />
+              </Button>
+            )
           }
           items={[
             { type: "label", label: exportsCopy.menu },

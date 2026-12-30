@@ -35,7 +35,13 @@ export async function saveLead(input: Record<string, unknown>, leadId?: string, 
         .is("deleted_at", null);
       if (expectedUpdatedAt !== undefined) query = query.is("deleted_at", null).eq("updated_at", expectedUpdatedAt);
       const { data: current } = await query.maybeSingle();
-      if (!current) return unavailableWorkspaceEdit(expectedUpdatedAt);
+      if (!current)
+        return unavailableWorkspaceEdit(expectedUpdatedAt, {
+          client: supabase,
+          table: "leads",
+          org: ctx.organization.id,
+          id: leadId,
+        });
       existingCustom = (current.custom_fields as Record<string, unknown>) ?? {};
     }
     const custom = validateCustomFields(

@@ -24,6 +24,10 @@ type Payment = {
   billing_invoices: { invoice_number: string; currency: string } | null;
 };
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "المدفوعات" : "Payments" };
+}
+
 export default async function PaymentsPage({
   params,
   searchParams,

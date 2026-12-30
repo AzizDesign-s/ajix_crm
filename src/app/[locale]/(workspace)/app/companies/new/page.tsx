@@ -10,6 +10,11 @@ import { saveCompany } from "@/features/contacts/actions";
 import { companyFormSections } from "@/features/contacts/form";
 import { requirePermission } from "@/lib/auth/workspace";
 
+export async function generateMetadata() {
+  const t = await getTranslations("companies");
+  return { title: t("new") };
+}
+
 export default async function NewCompanyPage({
   params,
   searchParams,

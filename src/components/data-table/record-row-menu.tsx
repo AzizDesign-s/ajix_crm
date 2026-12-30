@@ -15,11 +15,14 @@ export const RowQuickEdit = createContext<QuickEditTable | null>(null);
 
 export function RecordRowMenu({
   rowId,
+  name,
   href,
   locale,
   readOnly = false,
 }: {
   rowId: string;
+  /** Tells one row's button from the next for people who listen to the page. */
+  name?: string;
   href: string;
   locale: string;
   /** This reader may open the row but not change it. */
@@ -64,7 +67,7 @@ export function RecordRowMenu({
             variant="ghost"
             type="button"
             className="min-h-11 min-w-11 shrink-0 md:min-h-8 md:min-w-8"
-            aria-label={t("Record actions", "إجراءات السجل")}
+            aria-label={[t("Record actions", "إجراءات السجل"), name].filter(Boolean).join(": ")}
           >
             <Ellipsis aria-hidden />
           </Button>

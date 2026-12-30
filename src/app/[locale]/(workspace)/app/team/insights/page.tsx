@@ -17,6 +17,11 @@ import {
 } from "@/features/team/workspace-team-insights-model";
 import type { SearchParams } from "@/lib/list-params";
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceTeamInsights");
+  return { title: t("title") };
+}
+
 export default async function WorkspaceTeamInsights({
   params,
   searchParams,

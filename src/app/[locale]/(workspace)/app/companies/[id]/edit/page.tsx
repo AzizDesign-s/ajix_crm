@@ -10,6 +10,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { redactFields } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("companies");
+  return { title: t("edit") };
+}
+
 export default async function EditCompanyPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   const ctx = await requirePermission("companies.update", { write: true });

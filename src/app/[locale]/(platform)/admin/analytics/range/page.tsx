@@ -15,6 +15,10 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { requestedAnalyticsCurrency } from "@/features/platform/analytics-currency";
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "التحليلات حسب التاريخ" : "Analytics by date" };
+}
+
 export default async function AnalyticsRange({
   params,
   searchParams,

@@ -29,6 +29,7 @@ import { PanelParts } from "./workspace-panel-parts";
 import { WorkspacePlainPanelOptions } from "./workspace-plain-panel-options";
 import type { PanelPerson } from "./workspace-panel-model";
 import { WorkspacePanelLibrary } from "./workspace-panel-library";
+import { arrangePanels } from "./arrange-panels";
 import { WorkspacePanelTools } from "./workspace-panel-tools";
 import { WorkspacePanelOptions } from "./workspace-panel-options";
 import {
@@ -642,19 +643,30 @@ export function WorkspaceWidgetLayout({
           })
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-          {layout.order
-            .filter((id) => !layout.hidden.includes(id))
-            .map((id) => (
-              <div
-                key={id}
-                className={
-                  (hasCardGrid(id) ? "grid min-w-0 grid-cols-2 content-start gap-3 sm:gap-4" : "min-w-0") +
-                  (wide.includes(id) ? " lg:col-span-2" : "")
-                }
-              >
-                {render(id)}
+          {arrangePanels(
+            layout.order.filter((id) => !layout.hidden.includes(id)),
+            hasCardGrid,
+            (id) => wide.includes(id),
+          ).map((block) =>
+            block.cards ? (
+              // The last row grows to the full width, so cards never leave an empty corner.
+              <div key={block.ids.join()} className="flex min-w-0 flex-wrap gap-3 sm:gap-4 lg:col-span-2">
+                {block.ids.map((id) => (
+                  <div
+                    key={id}
+                    className="contents *:h-auto! *:min-w-0 *:flex-[1_1_40%] sm:*:flex-[1_1_11rem] [&>h2]:basis-full"
+                  >
+                    {render(id)}
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              // A grid of one row stretches the panel to the height of its neighbour.
+              <div key={block.ids[0]} className={"grid min-w-0 grid-cols-1" + (block.full ? " lg:col-span-2" : "")}>
+                {render(block.ids[0]!)}
+              </div>
+            ),
+          )}
           {layout.hidden.length === layout.order.length ? (
             <p className="text-sm text-muted">{t("noWidgetsVisible")}</p>
           ) : null}

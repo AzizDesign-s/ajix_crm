@@ -23,7 +23,9 @@ import { notFound } from "next/navigation";
 import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/components/shared/record-panels";
 import { Badge, StatusBadge, toneOf } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Alert } from "@/components/ui/feedback";
+import { RecordQuickBar } from "@/components/shared/record-quick-bar";
 import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { arrangeDetails } from "@/features/customization/record-layout-model";
 import { loadRecordLayout } from "@/features/customization/record-layout-read";
@@ -50,6 +52,11 @@ import { RecordSummary } from "@/features/records/record-summary";
 import { recordMetaItems } from "@/features/records/record-meta";
 import { formatCurrency, formatDateTime, whatsappLink } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("leads") };
+}
+
 export default async function LeadDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -73,6 +80,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
   const t = await getTranslations("leads");
   const tc = await getTranslations("common");
   const tp = await getTranslations("priority");
+  const sectionNames = await getTranslations("recordSections");
   const tn = await getTranslations("nav");
   const supabase = await createClient();
   const { data: lead } = await supabase
@@ -401,8 +409,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
           </NotesCard>
         </div>
         <aside className="space-y-4">
-          <LeadTemperaturePanel ctx={ctx} id={id} />
-          <LeadScorePanel ctx={ctx} id={id} />
           <Card id="record-details" className="scroll-mt-20">
             <CardHeader title={tc("details")} />
             <CardBody>
@@ -411,25 +417,12 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
                 items={
                   [
                     {
-                      label: tc("owner"),
-                      value: visible("owner_id") && lead.owner_id ? names.get(lead.owner_id) : tc("unassigned"),
-                    },
-                    {
                       label: t("source"),
                       value: lead.source_id
                         ? localizedName(sources.find((s) => s.id === lead.source_id) ?? { name: "—" }, locale)
                         : null,
                     },
                     { label: t("campaign"), value: campaigns.find((c) => c.id === lead.campaign_id)?.name ?? null },
-                    visible("score") && { label: t("score"), value: <span className="tabular">{lead.score}/100</span> },
-                    visible("estimated_value") && {
-                      label: t("estimatedValue"),
-                      value: formatCurrency(lead.estimated_value, lead.currency, locale),
-                    },
-                    {
-                      label: t("nextFollowUp"),
-                      value: formatDateTime(lead.next_follow_up_at, locale, ctx.organization.timezone),
-                    },
                     ...recordMetaItems(lead, {
                       visible,
                       names,
@@ -456,7 +449,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
               />
             </CardBody>
           </Card>
-          <LeadBranchPanel ctx={ctx} id={id} />
           {canPreviewAssignment ? (
             <LeadAssignmentPreview
               id={id}
@@ -474,8 +466,20 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ loc
             attachments={panels.attachments}
             canUpload={canEdit}
           />
+          <Disclosure label={sectionNames("more")} className="rounded-xl border border-border bg-surface p-2">
+            <div className="space-y-4">
+              <LeadTemperaturePanel ctx={ctx} id={id} />
+              <LeadScorePanel ctx={ctx} id={id} />
+              <LeadBranchPanel ctx={ctx} id={id} />
+            </div>
+          </Disclosure>
         </aside>
       </div>
+      <RecordQuickBar
+        phone={!lead.archived_at && visible("phone") ? lead.phone : null}
+        canNote={!lead.archived_at && ctx.accessLevel === "write" && Boolean(panels.notes?.editable)}
+        canPlan={!lead.archived_at && canWrite(ctx, "activities.create")}
+      />
     </OptimusCommercialScreen>
   );
 }

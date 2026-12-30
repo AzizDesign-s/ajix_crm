@@ -10,6 +10,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { fieldAccess, redactFields } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("contacts");
+  return { title: t("edit") };
+}
+
 export default async function EditContactPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   const ctx = await requirePermission("contacts.update", { write: true });

@@ -9,6 +9,7 @@ import { resolveWorkspace } from "@/lib/auth/workspace";
 import { toCsv } from "@/lib/csv";
 import { jsonError, requestIdOf } from "@/lib/http";
 import { rangeFromParams } from "@/lib/list-params";
+import { zonedDate } from "@/lib/zoned-day";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     const input = {
       report: "dashboard" as const,
       rows: fileRows,
-      period: `${from.slice(0, 10)} – ${to.slice(0, 10)}`,
+      period: `${zonedDate(from, ctx.organization.timezone)} – ${zonedDate(to, ctx.organization.timezone)}`,
       locale,
       organization: ctx.organization,
     };

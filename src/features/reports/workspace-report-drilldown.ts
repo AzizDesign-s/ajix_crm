@@ -26,7 +26,7 @@ export function reportRowHref(row: ReportRow, ctx: DrilldownContext): string | n
   const { report, filters, lists, period } = ctx;
   const open = (path: string, params: Record<string, string | null | undefined>) =>
     `${path}?${new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v ? [[k, v]] : [])))}`;
-  const dates = ctx.leadDates ? { createdFrom: period.from.slice(0, 10), createdThrough: period.to.slice(0, 10) } : {};
+  const dates = ctx.leadDates ? { createdFrom: period.startDate, createdThrough: period.endDate } : {};
   const leadBase = { view: "all", owner: filters.owner_id, ...dates };
   if (report === "leads_by_status" && lists.leads) {
     const status = only(ctx.statuses, row.label);

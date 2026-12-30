@@ -24,6 +24,11 @@ const path = "/app/billing";
 const columns =
   "id,invoice_number,status,currency,issue_date,due_date,total,amount_paid,credit_total,balance_due" as const;
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceInvoices");
+  return { title: t("title") };
+}
+
 export default async function WorkspaceBilling({
   params,
   searchParams,

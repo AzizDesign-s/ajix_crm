@@ -22,6 +22,7 @@ import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { ACTIVITY_TYPES, LEAD_PRIORITIES } from "@/config/site";
 import { ActivityTypeIcon } from "./activity-type";
+import { ActivityBulkBar } from "./bulk-bar";
 import { requestedActivityType } from "./quick-types";
 import { deleteActivity, saveActivity, setActivityStatus } from "@/features/records/actions";
 import { calendarWallTime } from "@/features/calendar/calendar-time";
@@ -331,12 +332,15 @@ export function ActivityList({
   toolbar,
   footer,
   repeatOrganizationId,
+  assignable = [],
 }: {
   rows: ActivityRow[];
   timezone: string;
   toolbar?: ReactNode;
   footer?: ReactNode;
   repeatOrganizationId?: string;
+  /** People this person may give work to. */
+  assignable?: Option[];
 }) {
   const checklist = useTranslations("taskChecklist");
   const t = useTranslations("activities");
@@ -349,122 +353,161 @@ export function ActivityList({
   const formatLocale = useFormatLocale();
   const { run, pending } = useAction();
   const [now] = useState(() => Date.now());
+  const bulk = useTranslations("activityBulk");
+  // Many activities share a subject, such as "Call to confirm budget". The date tells them apart.
+  const nameOf = (a: ActivityRow) => {
+    const at = a.due_at ?? a.start_at;
+    return at ? `${a.subject}, ${formatDateTime(at, formatLocale, timezone)}` : a.subject;
+  };
+  const [picked, setPicked] = useState<string[]>([]);
+  const open = rows.filter((a) => a.can_edit && a.status !== "completed" && a.status !== "cancelled").map((a) => a.id);
+  const chosen = picked.filter((id) => open.includes(id));
+  const all = open.length > 0 && chosen.length === open.length;
 
   return (
-    <OptimusTable
-      adjustable
-      allowCards
-      toolbar={toolbar}
-      footer={footer}
-      id="workspace-activities"
-      labels={{
-        empty: t("emptyTitle"),
-        columns: locale === "ar" ? "الأعمدة" : "Columns",
-        reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
-      }}
-      emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
-      columns={[
-        { key: "subject", label: locale === "ar" ? "الموضوع" : "Subject", required: true },
-        { key: "type", label: tc("type") },
-        { key: "due", label: tc("date") },
-        { key: "priority", label: tc("priority") },
-        { key: "owner", label: tc("owner") },
-        { key: "actions", label: locale === "ar" ? "الإجراءات" : "Actions", required: true },
-      ]}
-      rows={rows.map((a) => {
-        const at = a.due_at ?? a.start_at;
-        const done = a.status === "completed" || a.status === "cancelled";
-        const overdue = !done && at && Date.parse(at) < now;
-        return {
-          key: a.id,
-          cells: {
-            subject: (
-              <div className="flex max-w-sm min-w-44 items-start gap-2.5 whitespace-normal">
-                <ActivityTypeIcon type={a.type} />
-                <div className="min-w-0">
-                  <Link
-                    href={"/app/activities/" + a.id}
-                    className={cn(
-                      "block py-0.5 text-sm font-medium break-words hover:underline",
-                      done && "text-muted line-through",
-                    )}
+    <>
+      {open.length ? (
+        <div className="mb-3 overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+          <div className="px-4 py-2.5">
+            <Checkbox
+              label={bulk("all")}
+              checked={all ? true : chosen.length ? "indeterminate" : false}
+              onCheckedChange={() => setPicked(all ? [] : open)}
+            />
+          </div>
+          {chosen.length ? <ActivityBulkBar ids={chosen} owners={assignable} onDone={() => setPicked([])} /> : null}
+        </div>
+      ) : null}
+      <OptimusTable
+        adjustable
+        allowCards
+        toolbar={toolbar}
+        footer={footer}
+        id="workspace-activities"
+        labels={{
+          empty: t("emptyTitle"),
+          columns: locale === "ar" ? "الأعمدة" : "Columns",
+          reset: locale === "ar" ? "إعادة ضبط الأعمدة" : "Reset columns",
+        }}
+        emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
+        columns={[
+          { key: "subject", label: locale === "ar" ? "الموضوع" : "Subject", required: true },
+          { key: "type", label: tc("type") },
+          { key: "due", label: tc("date") },
+          { key: "priority", label: tc("priority") },
+          { key: "owner", label: tc("owner") },
+          { key: "actions", label: locale === "ar" ? "الإجراءات" : "Actions", required: true },
+        ]}
+        rows={rows.map((a) => {
+          const at = a.due_at ?? a.start_at;
+          const done = a.status === "completed" || a.status === "cancelled";
+          const overdue = !done && at && Date.parse(at) < now;
+          return {
+            key: a.id,
+            cells: {
+              subject: (
+                <div className="flex max-w-sm min-w-44 items-start gap-2.5 whitespace-normal">
+                  {open.includes(a.id) ? (
+                    <Checkbox
+                      className="mt-1.5"
+                      checked={chosen.includes(a.id)}
+                      onCheckedChange={(on) =>
+                        setPicked((now) => (on ? [...now, a.id] : now.filter((id) => id !== a.id)))
+                      }
+                      aria-label={bulk("pick", { subject: nameOf(a) })}
+                    />
+                  ) : open.length ? (
+                    <span className="w-4 shrink-0" aria-hidden />
+                  ) : null}
+                  <ActivityTypeIcon type={a.type} />
+                  <div className="min-w-0">
+                    <Link
+                      href={"/app/activities/" + a.id}
+                      className={cn(
+                        "block py-0.5 text-sm font-medium break-words hover:underline",
+                        done && "text-muted line-through",
+                      )}
+                    >
+                      <bdi>{a.subject}</bdi>
+                    </Link>
+                    {a.related ? (
+                      <Link
+                        href={a.related.href}
+                        className="block py-1 text-xs break-words text-primary hover:underline"
+                      >
+                        <bdi>{a.related.label}</bdi>
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              ),
+              type: <span className="whitespace-nowrap">{tt(a.type as "task")}</span>,
+              due: at ? (
+                <div className="space-y-1">
+                  <time dateTime={at} className="block sm:whitespace-nowrap">
+                    {formatDateTime(at, formatLocale, timezone)}
+                  </time>
+                  {overdue ? <Badge tone="red">{t("overdue")}</Badge> : null}
+                </div>
+              ) : (
+                "—"
+              ),
+              priority: (
+                <Badge tone={a.priority === "urgent" || a.priority === "high" ? "red" : "slate"}>
+                  {tp(a.priority as "low")}
+                </Badge>
+              ),
+              owner: a.owner_name ? <bdi>{a.owner_name}</bdi> : "—",
+              actions: (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!a.can_edit || pending}
+                    onClick={() =>
+                      void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
+                    }
+                    className="grid size-10 place-items-center rounded-md text-muted hover:text-success disabled:opacity-40"
+                    aria-label={`${a.status === "completed" ? t("reopen") : t("complete")}: ${nameOf(a)}`}
+                    aria-pressed={a.status === "completed"}
                   >
-                    <bdi>{a.subject}</bdi>
-                  </Link>
-                  {a.related ? (
-                    <Link href={a.related.href} className="block py-1 text-xs break-words text-primary hover:underline">
-                      <bdi>{a.related.label}</bdi>
+                    {a.status === "completed" ? (
+                      <CheckCircle2 className="size-5 text-success" aria-hidden />
+                    ) : (
+                      <Circle className="size-5" aria-hidden />
+                    )}
+                  </button>
+                  {a.type === "task" ? (
+                    <Link
+                      href={"/app/activities/" + a.id + "/checklist"}
+                      className={buttonClass("ghost", "icon-sm", "size-10 shrink-0")}
+                      aria-label={`${checklist("title")}: ${nameOf(a)}`}
+                    >
+                      <ClipboardList aria-hidden />
                     </Link>
                   ) : null}
+                  {a.can_repeat && repeatOrganizationId ? (
+                    <RepeatTaskButton id={a.id} organizationId={repeatOrganizationId} timezone={timezone} />
+                  ) : null}
+                  {a.can_delete ? (
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="size-10"
+                      aria-label={`${tc("delete")}: ${nameOf(a)}`}
+                      onClick={() =>
+                        window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
+                        void run(() => deleteActivity(a.id))
+                      }
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  ) : null}
                 </div>
-              </div>
-            ),
-            type: <span className="whitespace-nowrap">{tt(a.type as "task")}</span>,
-            due: at ? (
-              <div className="space-y-1">
-                <time dateTime={at} className="block sm:whitespace-nowrap">
-                  {formatDateTime(at, formatLocale, timezone)}
-                </time>
-                {overdue ? <Badge tone="red">{t("overdue")}</Badge> : null}
-              </div>
-            ) : (
-              "—"
-            ),
-            priority: (
-              <Badge tone={a.priority === "urgent" || a.priority === "high" ? "red" : "slate"}>
-                {tp(a.priority as "low")}
-              </Badge>
-            ),
-            owner: a.owner_name ? <bdi>{a.owner_name}</bdi> : "—",
-            actions: (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={!a.can_edit || pending}
-                  onClick={() =>
-                    void run(() => setActivityStatus(a.id, a.status === "completed" ? "open" : "completed"))
-                  }
-                  className="grid size-10 place-items-center rounded-md text-muted hover:text-success disabled:opacity-40"
-                  aria-label={a.status === "completed" ? t("reopen") : t("complete")}
-                  aria-pressed={a.status === "completed"}
-                >
-                  {a.status === "completed" ? (
-                    <CheckCircle2 className="size-5 text-success" aria-hidden />
-                  ) : (
-                    <Circle className="size-5" aria-hidden />
-                  )}
-                </button>
-                {a.type === "task" ? (
-                  <Link
-                    href={"/app/activities/" + a.id + "/checklist"}
-                    className={buttonClass("ghost", "icon-sm", "size-10 shrink-0")}
-                    aria-label={checklist("title")}
-                  >
-                    <ClipboardList aria-hidden />
-                  </Link>
-                ) : null}
-                {a.can_repeat && repeatOrganizationId ? (
-                  <RepeatTaskButton id={a.id} organizationId={repeatOrganizationId} timezone={timezone} />
-                ) : null}
-                {a.can_delete ? (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    className="size-10"
-                    aria-label={tc("delete")}
-                    onClick={() =>
-                      window.confirm(`${tc("areYouSure")} ${confirmText("record.body")}`) &&
-                      void run(() => deleteActivity(a.id))
-                    }
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
-                ) : null}
-              </div>
-            ),
-          },
-        };
-      })}
-    />
+              ),
+            },
+          };
+        })}
+      />
+    </>
   );
 }

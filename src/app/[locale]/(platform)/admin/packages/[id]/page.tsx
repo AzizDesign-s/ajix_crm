@@ -18,6 +18,11 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("packages") };
+}
+
 export default async function PackageDetail({
   params,
   searchParams,

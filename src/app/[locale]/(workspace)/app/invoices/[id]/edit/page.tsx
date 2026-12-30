@@ -15,6 +15,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("salesInvoices");
+  return { title: t("title") };
+}
+
 export default async function EditInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

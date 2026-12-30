@@ -135,7 +135,13 @@ function RecordRowActions({
           timezone={tz}
         />
       ) : null}
-      <RecordRowMenu rowId={row.id} href={href} locale={plainLocale(locale)} readOnly={row._readOnly === true} />
+      <RecordRowMenu
+        rowId={row.id}
+        name={String(row[col.key] ?? "")}
+        href={href}
+        locale={plainLocale(locale)}
+        readOnly={row._readOnly === true}
+      />
     </>
   );
 }
@@ -157,7 +163,10 @@ function renderCell(
       return (
         <div className="flex min-w-0 items-center gap-1">
           <div className="min-w-0 flex-1">
-            <Link href={href} className="font-medium text-foreground hover:text-primary hover:underline">
+            <Link
+              href={href}
+              className="font-medium text-foreground hover:text-primary hover:underline max-md:inline-block max-md:py-1.5"
+            >
               {empty ? "—" : String(value)}
             </Link>
             {col.subKey && row[col.subKey] ? (
@@ -234,6 +243,8 @@ function renderCell(
   }
 }
 
+const rowName = (rows: Row[], id: string, key: string) => String(rows.find((row) => row.id === id)?.[key] ?? "");
+
 type PreviewContext = {
   scope: string;
   rows: Row[];
@@ -278,7 +289,7 @@ function RecordPreviewDrawer({
           size="icon-sm"
           variant="ghost"
           className="min-h-11 min-w-11 shrink-0 md:min-h-8 md:min-w-8"
-          aria-label={t("open")}
+          aria-label={[t("open"), rowName(context.rows, rowId, context.primaryKey)].filter(Boolean).join(": ")}
           title={t("open")}
         >
           <Eye aria-hidden />
@@ -474,7 +485,9 @@ export function RecordTable({
       : undefined;
   const selectable = Boolean(exportPath || (bulkActions?.length && onBulk));
   const selectPageLabel = ar ? "تحديد صفوف الصفحة الحالية" : "Select rows on this page";
-  const selectRowLabel = ar ? "تحديد الصف" : "Select row";
+  const nameKey = columns.find((column) => column.type === "link")?.key ?? columns[0]?.key ?? "";
+  const selectRowLabel = (row: Row) =>
+    [ar ? "تحديد" : "Select", String(row[nameKey] ?? "") || (ar ? "الصف" : "row")].join(" ");
 
   const pinnedEnd = visibility.layout.pinnedEnd;
   const pinnedStart = visibility.layout.pinnedStart;
@@ -621,7 +634,7 @@ export function RecordTable({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(v) => row.toggleSelected(Boolean(v))}
-            aria-label={selectRowLabel}
+            aria-label={selectRowLabel(row.original)}
           />
         ),
       });
@@ -638,7 +651,7 @@ export function RecordTable({
     params,
     wrapText,
     selectPageLabel,
-    selectRowLabel,
+    nameKey,
     desktopPreview,
     frozenActions,
     t,
@@ -954,7 +967,7 @@ export function RecordTable({
                               <Checkbox
                                 checked={Boolean(selection[row.id])}
                                 onCheckedChange={(v) => setSelection((s) => ({ ...s, [row.id]: Boolean(v) }))}
-                                aria-label={selectRowLabel}
+                                aria-label={selectRowLabel(row)}
                               />
                             ) : null}
                             <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
@@ -1022,7 +1035,7 @@ export function RecordTable({
                           <Checkbox
                             checked={Boolean(selection[row.id])}
                             onCheckedChange={(v) => setSelection((s) => ({ ...s, [row.id]: Boolean(v) }))}
-                            aria-label={selectRowLabel}
+                            aria-label={selectRowLabel(row)}
                           />
                         ) : null}
                         {primary ? (
@@ -1084,6 +1097,7 @@ export function RecordTable({
                             key={h.id}
                             scope="col"
                             data-column={meta?.key}
+                            aria-label={meta?.label}
                             aria-sort={meta?.sortable && sort === meta.key ? tableSortState(direction) : undefined}
                             className={cn(
                               "px-4 text-start font-semibold whitespace-nowrap",
@@ -1188,7 +1202,7 @@ export function RecordTable({
                         <Checkbox
                           checked={Boolean(selection[row.id])}
                           onCheckedChange={(v) => setSelection((s) => ({ ...s, [row.id]: Boolean(v) }))}
-                          aria-label={selectRowLabel}
+                          aria-label={selectRowLabel(row)}
                         />
                       ) : null}
                       <div className="min-w-0 flex-1 space-y-1.5">

@@ -1,3 +1,5 @@
+import { zonedDayStart } from "@/lib/zoned-day";
+
 export const createdDateRangeKeys = ["createdFrom", "createdThrough"] as const;
 const keys = createdDateRangeKeys;
 type DateParams = Pick<URLSearchParams, "getAll">;
@@ -10,7 +12,7 @@ const day = (value: string) => {
 export function hasCreatedDateRange(params: DateParams) {
   return keys.some((key) => params.getAll(key).length > 0);
 }
-export function parseCreatedDateRange(params: DateParams, allowed: boolean) {
+export function parseCreatedDateRange(params: DateParams, allowed: boolean, timezone = "UTC") {
   const f = params.getAll(keys[0]),
     t = params.getAll(keys[1]);
   if (!f.length && !t.length) return { ok: true, range: null } as const;
@@ -23,7 +25,12 @@ export function parseCreatedDateRange(params: DateParams, allowed: boolean) {
     return { ok: false } as const;
   return {
     ok: true,
-    range: { from, through, start: new Date(start).toISOString(), end: new Date(end + dayMs).toISOString() },
+    range: {
+      from,
+      through,
+      start: new Date(zonedDayStart(from, timezone)).toISOString(),
+      end: new Date(zonedDayStart(through, timezone, 1)).toISOString(),
+    },
   } as const;
 }
 export function setCreatedDateRange(current: string, range?: { from: string; through: string }) {

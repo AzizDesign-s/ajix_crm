@@ -6,7 +6,10 @@ import { ActionError, parseInput, runAction, unwrap } from "@/lib/actions";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { getAccessSummary } from "@/lib/auth/session";
 import { automationSchema } from "@/lib/validation/schemas";
+import { automationProblem } from "./automation-readiness";
+import type { AutomationValue } from "./builder";
 
 async function requireAutomation() {
   const ctx = await getWorkspace();
@@ -15,29 +18,57 @@ async function requireAutomation() {
   return ctx;
 }
 
+/** Says in plain words why a rule cannot be switched on, before the database refuses it. */
+async function requireSwitchable(
+  ctx: Awaited<ReturnType<typeof requireAutomation>>,
+  rule: Pick<AutomationValue, "trigger_event" | "conditions" | "actions">,
+) {
+  const problem = automationProblem(rule);
+  if (problem) throw new ActionError((await getTranslations("automation.problem"))(problem), "rule");
+  if (!ctx.role.is_superuser)
+    throw new ActionError("Only an organization administrator can switch on a rule.", "forbidden");
+  if ((await getAccessSummary())?.aal !== "aal2")
+    throw new ActionError("Turn on two-step sign-in first. A rule can be switched on only after it.", "mfa_required");
+}
+
+/** The database keeps its own technical wording for a rule it does not accept. */
+function plainRefusal<T extends { error: { message?: string } | null }>(result: T): T {
+  if (result.error?.message?.startsWith("This workflow requires reviewed activation"))
+    throw new ActionError(
+      "This rule cannot be switched on yet. Check its trigger, conditions and actions, then try again.",
+      "rule",
+    );
+  return result;
+}
+
 export async function saveAutomation(input: unknown, id?: string) {
   return runAction(async () => {
     const ctx = await requireAutomation();
     const data = parseInput(automationSchema, input);
+    if (data.is_active) await requireSwitchable(ctx, data as AutomationValue);
     const supabase = await createClient();
     if (id) {
       unwrap(
-        await supabase
-          .from("automation_workflows")
-          .update(data)
-          .eq("id", z.string().uuid().parse(id))
-          .select("id")
-          .single(),
+        plainRefusal(
+          await supabase
+            .from("automation_workflows")
+            .update(data)
+            .eq("id", z.string().uuid().parse(id))
+            .select("id")
+            .single(),
+        ),
         "updateAutomation",
       );
       return { id };
     }
     const row = unwrap(
-      await supabase
-        .from("automation_workflows")
-        .insert({ ...data, organization_id: ctx.organization.id, created_by: ctx.userId })
-        .select("id")
-        .single(),
+      plainRefusal(
+        await supabase
+          .from("automation_workflows")
+          .insert({ ...data, organization_id: ctx.organization.id, created_by: ctx.userId })
+          .select("id")
+          .single(),
+      ),
       "createAutomation",
     );
     return { id: row.id as string };
@@ -78,15 +109,30 @@ export async function duplicateAutomation(id: string) {
 
 export async function toggleAutomation(id: string, active: boolean) {
   return runAction(async () => {
-    await requireAutomation();
+    const ctx = await requireAutomation();
     const supabase = await createClient();
+    const workflow = z.string().uuid().parse(id);
+    if (active) {
+      const rule = unwrap(
+        await supabase
+          .from("automation_workflows")
+          .select("trigger_event, conditions, actions")
+          .eq("id", workflow)
+          .eq("organization_id", ctx.organization.id)
+          .single(),
+        "readAutomation",
+      );
+      await requireSwitchable(ctx, rule as unknown as AutomationValue);
+    }
     unwrap(
-      await supabase
-        .from("automation_workflows")
-        .update({ is_active: active })
-        .eq("id", z.string().uuid().parse(id))
-        .select("id")
-        .single(),
+      plainRefusal(
+        await supabase
+          .from("automation_workflows")
+          .update({ is_active: active })
+          .eq("id", workflow)
+          .select("id")
+          .single(),
+      ),
       "toggleAutomation",
     );
     return undefined;

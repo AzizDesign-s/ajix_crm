@@ -18,6 +18,11 @@ import type { SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceForecast");
+  return { title: t("title") };
+}
+
 export default async function CurrencyForecast({
   params,
   searchParams,

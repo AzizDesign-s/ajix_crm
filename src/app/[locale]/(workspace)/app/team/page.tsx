@@ -1,3 +1,4 @@
+import { SegmentedGroup, SegmentLink } from "@/components/ui/segmented";
 import { PageHeader } from "@/components/ui/page-header";
 import { readMemberPhotos } from "@/features/team/member-photos";
 import { WorkspaceInvitationHistory } from "@/features/team/workspace-invitation-history";
@@ -35,6 +36,8 @@ export async function generateMetadata() {
   const t = await getTranslations("team");
   return { title: t("title") };
 }
+
+type TeamTab = "people" | "invitations" | "leaving" | "structure";
 
 export default async function TeamPage({
   params,
@@ -180,6 +183,10 @@ export default async function TeamPage({
         ]
       : []),
   ];
+  const tabs = ["people", ...(canManage ? ["invitations", "leaving"] : []), "structure"] as TeamTab[];
+  const tab =
+    first(raw.offboarding) && canManage ? "leaving" : (tabs.find((key) => key === first(raw.tab)) ?? "people");
+  const pending = invitations.data?.length ?? 0;
   return (
     <>
       <PageHeader
@@ -199,173 +206,188 @@ export default async function TeamPage({
           </>
         }
       />
+      <SegmentedGroup label={t("title")} className="mb-4">
+        {tabs.map((key) => (
+          <SegmentLink key={key} active={tab === key} href={"/app/team" + (key === "people" ? "" : "?tab=" + key)}>
+            {t(`tab.${key}`)}
+            {key === "invitations" && pending ? <span className="tabular text-muted">{pending}</span> : null}
+          </SegmentLink>
+        ))}
+      </SegmentedGroup>
       <div className="grid min-w-0 items-start gap-5">
-        <div className="min-w-0 space-y-5">
-          <Card className="min-w-0 overflow-hidden">
-            <CardHeader title={t("members")} />
-            <form method="get" className="space-y-3 border-b border-border px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="min-w-48 flex-1 max-sm:basis-full">
-                  <span className="sr-only">{t("directorySearch")}</span>
-                  <Input
-                    name="q"
-                    type="search"
-                    placeholder={t("directorySearch")}
-                    maxLength={100}
-                    defaultValue={search}
-                  />
-                </label>
-                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
-                  <span className="sr-only">{t("directoryStatus")}</span>
-                  <Select
-                    name="status"
-                    defaultValue={directory.status}
-                    placeholder={t("directoryAllStatuses")}
-                    options={[
-                      { value: "active", label: t("directoryActive") },
-                      { value: "deactivated", label: t("directoryInactive") },
-                      { value: "invited", label: t("directoryInvited") },
-                    ]}
-                  />
-                </label>
-                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
-                  <span className="sr-only">{t("team")}</span>
-                  <Select
-                    name="team"
-                    defaultValue={directory.team}
-                    placeholder={t("directoryAllTeams")}
-                    options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...directoryTeamOptions]}
-                  />
-                </label>
-                <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
-                  <span className="sr-only">{t("role")}</span>
-                  <Select
-                    name="role"
-                    defaultValue={directory.role}
-                    placeholder={t("directoryAllRoles")}
-                    options={directoryRoleOptions}
-                  />
-                </label>
+        <div className="min-w-0 space-y-5 empty:hidden">
+          {tab === "people" ? (
+            <Card className="min-w-0 overflow-hidden">
+              <CardHeader title={t("members")} />
+              <form method="get" className="space-y-3 border-b border-border px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="submit" className={buttonClass("outline")}>
-                    {t("directoryApply")}
-                  </button>
-                  {search ||
-                  directory.status ||
-                  directory.team ||
-                  directory.department ||
-                  directory.branch ||
-                  directory.role ||
-                  directory.license ||
-                  directory.view !== "auto" ? (
-                    <Link href="/app/team" className={buttonClass("ghost")}>
-                      {t("directoryReset")}
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-              <details
-                className="group"
-                open={
-                  Boolean(directory.license || directory.department || directory.branch) || directory.view !== "auto"
-                }
-              >
-                <summary className="inline-flex cursor-pointer items-center gap-2 rounded-md py-1 text-13 font-medium text-primary">
-                  <SlidersHorizontal className="size-4" aria-hidden />
-                  {tc("moreFilters")}
-                </summary>
-                <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <label className="grid min-w-0 gap-1 text-13 text-muted">
-                    {te("license")}
-                    <Select
-                      name="license"
-                      defaultValue={directory.license}
-                      placeholder={t("directoryAllLicenses")}
-                      options={["full", "lite", "billing"].map((value) => ({ value, label: te("licenses." + value) }))}
+                  <label className="min-w-48 flex-1 max-sm:basis-full">
+                    <span className="sr-only">{t("directorySearch")}</span>
+                    <Input
+                      name="q"
+                      type="search"
+                      placeholder={t("directorySearch")}
+                      maxLength={100}
+                      defaultValue={search}
                     />
                   </label>
-                  {departmentFilterAvailable ? (
-                    <label className="grid min-w-0 gap-1 text-13 text-muted">
-                      {t("directoryDepartment")}
-                      <Select
-                        name="department"
-                        defaultValue={directory.department}
-                        placeholder={t("directoryAllDepartments")}
-                        options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...departmentOptions]}
-                      />
-                    </label>
-                  ) : null}
-                  {branchFilterAvailable ? (
-                    <label className="grid min-w-0 gap-1 text-13 text-muted">
-                      {t("directoryBranch")}
-                      <Select
-                        name="branch"
-                        defaultValue={directory.branch}
-                        placeholder={t("directoryAllBranches")}
-                        options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...branchOptions]}
-                      />
-                    </label>
-                  ) : null}
-                  <label className="grid min-w-0 gap-1 text-13 text-muted">
-                    {t("directoryView")}
+                  <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                    <span className="sr-only">{t("directoryStatus")}</span>
                     <Select
-                      name="view"
-                      defaultValue={directory.view}
+                      name="status"
+                      defaultValue={directory.status}
+                      placeholder={t("directoryAllStatuses")}
                       options={[
-                        { value: "auto", label: t("directoryAuto") },
-                        { value: "cards", label: t("directoryCards") },
-                        { value: "table", label: t("directoryTable") },
+                        { value: "active", label: t("directoryActive") },
+                        { value: "deactivated", label: t("directoryInactive") },
+                        { value: "invited", label: t("directoryInvited") },
                       ]}
                     />
                   </label>
+                  <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                    <span className="sr-only">{t("team")}</span>
+                    <Select
+                      name="team"
+                      defaultValue={directory.team}
+                      placeholder={t("directoryAllTeams")}
+                      options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...directoryTeamOptions]}
+                    />
+                  </label>
+                  <label className="min-w-0 max-sm:basis-[calc(50%-0.25rem)] sm:w-34">
+                    <span className="sr-only">{t("role")}</span>
+                    <Select
+                      name="role"
+                      defaultValue={directory.role}
+                      placeholder={t("directoryAllRoles")}
+                      options={directoryRoleOptions}
+                    />
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="submit" className={buttonClass("outline")}>
+                      {t("directoryApply")}
+                    </button>
+                    {search ||
+                    directory.status ||
+                    directory.team ||
+                    directory.department ||
+                    directory.branch ||
+                    directory.role ||
+                    directory.license ||
+                    directory.view !== "auto" ? (
+                      <Link href="/app/team" className={buttonClass("ghost")}>
+                        {t("directoryReset")}
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
-              </details>
-              <p className="text-xs text-muted">
-                {directoryLoadError || filterUnavailable
-                  ? t("directoryLoadUnavailable")
-                  : t("directoryCount", { shown: visibleRows.length, loaded: rows.length })}
-              </p>
-            </form>
-            {directoryLoadError ? (
-              <p role="alert" className="px-5 py-4 text-sm text-muted">
-                {t("directoryLoadUnavailable")}
-              </p>
-            ) : filterUnavailable ? (
-              <p role="alert" className="px-5 py-4 text-sm text-muted">
-                {t("directoryFilterUnavailable")}
-              </p>
-            ) : !visibleRows.length ? (
-              <p className="px-5 py-4 text-sm text-muted">{t(rows.length ? "directoryNoMatches" : "directoryEmpty")}</p>
-            ) : null}
-            <MembersTable
-              members={visibleRows}
-              view={directory.view}
-              photos={await readMemberPhotos(ctx.organization.id)}
-              detailIds={visibleRows
-                .filter(
-                  (person) =>
-                    person.user_id === ctx.userId ||
-                    (canManage &&
-                      (roleById.get(person.role_id)?.rank ?? 0) < myRank &&
-                      canActOnRecord(
-                        ctx,
-                        "team.manage",
-                        person.user_id,
-                        Boolean(ctx.membership.team_id && person.team_id === ctx.membership.team_id),
-                      )),
-                )
-                .map((person) => person.membership_id)}
-              roles={assignableRoles}
-              teams={teamOptions}
-              activeMembers={activeMembers}
-              departments={
-                verifiedManager && teamScope === "all" && departmentList !== null
-                  ? departmentList.filter((d) => !d.archived_at).map((d) => ({ value: d.id, label: d.name }))
-                  : undefined
-              }
-            />
-          </Card>
-          {canManage ? (
+                <details
+                  className="group"
+                  open={
+                    Boolean(directory.license || directory.department || directory.branch) || directory.view !== "auto"
+                  }
+                >
+                  <summary className="inline-flex cursor-pointer items-center gap-2 rounded-md py-1 text-13 font-medium text-primary">
+                    <SlidersHorizontal className="size-4" aria-hidden />
+                    {tc("moreFilters")}
+                  </summary>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="grid min-w-0 gap-1 text-13 text-muted">
+                      {te("license")}
+                      <Select
+                        name="license"
+                        defaultValue={directory.license}
+                        placeholder={t("directoryAllLicenses")}
+                        options={["full", "lite", "billing"].map((value) => ({
+                          value,
+                          label: te("licenses." + value),
+                        }))}
+                      />
+                    </label>
+                    {departmentFilterAvailable ? (
+                      <label className="grid min-w-0 gap-1 text-13 text-muted">
+                        {t("directoryDepartment")}
+                        <Select
+                          name="department"
+                          defaultValue={directory.department}
+                          placeholder={t("directoryAllDepartments")}
+                          options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...departmentOptions]}
+                        />
+                      </label>
+                    ) : null}
+                    {branchFilterAvailable ? (
+                      <label className="grid min-w-0 gap-1 text-13 text-muted">
+                        {t("directoryBranch")}
+                        <Select
+                          name="branch"
+                          defaultValue={directory.branch}
+                          placeholder={t("directoryAllBranches")}
+                          options={[{ value: "unassigned", label: t("directoryUnassigned") }, ...branchOptions]}
+                        />
+                      </label>
+                    ) : null}
+                    <label className="grid min-w-0 gap-1 text-13 text-muted">
+                      {t("directoryView")}
+                      <Select
+                        name="view"
+                        defaultValue={directory.view}
+                        options={[
+                          { value: "auto", label: t("directoryAuto") },
+                          { value: "cards", label: t("directoryCards") },
+                          { value: "table", label: t("directoryTable") },
+                        ]}
+                      />
+                    </label>
+                  </div>
+                </details>
+                <p className="text-xs text-muted">
+                  {directoryLoadError || filterUnavailable
+                    ? t("directoryLoadUnavailable")
+                    : t("directoryCount", { shown: visibleRows.length, loaded: rows.length })}
+                </p>
+              </form>
+              {directoryLoadError ? (
+                <p role="alert" className="px-5 py-4 text-sm text-muted">
+                  {t("directoryLoadUnavailable")}
+                </p>
+              ) : filterUnavailable ? (
+                <p role="alert" className="px-5 py-4 text-sm text-muted">
+                  {t("directoryFilterUnavailable")}
+                </p>
+              ) : !visibleRows.length ? (
+                <p className="px-5 py-4 text-sm text-muted">
+                  {t(rows.length ? "directoryNoMatches" : "directoryEmpty")}
+                </p>
+              ) : null}
+              <MembersTable
+                members={visibleRows}
+                view={directory.view}
+                photos={await readMemberPhotos(ctx.organization.id)}
+                detailIds={visibleRows
+                  .filter(
+                    (person) =>
+                      person.user_id === ctx.userId ||
+                      (canManage &&
+                        (roleById.get(person.role_id)?.rank ?? 0) < myRank &&
+                        canActOnRecord(
+                          ctx,
+                          "team.manage",
+                          person.user_id,
+                          Boolean(ctx.membership.team_id && person.team_id === ctx.membership.team_id),
+                        )),
+                  )
+                  .map((person) => person.membership_id)}
+                roles={assignableRoles}
+                teams={teamOptions}
+                activeMembers={activeMembers}
+                departments={
+                  verifiedManager && teamScope === "all" && departmentList !== null
+                    ? departmentList.filter((d) => !d.archived_at).map((d) => ({ value: d.id, label: d.name }))
+                    : undefined
+                }
+              />
+            </Card>
+          ) : null}
+          {tab === "leaving" ? (
             <WorkspaceOffboardingPreview
               ctx={ctx}
               people={rows}
@@ -374,7 +396,7 @@ export default async function TeamPage({
               locale={locale}
             />
           ) : null}
-          {canManage ? (
+          {tab === "invitations" ? (
             <Card>
               <CardHeader title={t("invitations")} />
               <ul className="divide-y divide-border">
@@ -402,33 +424,39 @@ export default async function TeamPage({
               </ul>
             </Card>
           ) : null}
-          <WorkspaceInvitationHistory ctx={ctx} verified={verifiedManager} locale={locale} roles={roleById} />
+          {tab === "invitations" ? (
+            <WorkspaceInvitationHistory ctx={ctx} verified={verifiedManager} locale={locale} roles={roleById} />
+          ) : null}
         </div>
-        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-          <WorkspaceUnitWorkload ctx={ctx} locale={locale} />
-          <WorkspaceDepartments
-            departments={
-              departments.error || !Array.isArray(departments.data) ? null : (departments.data as WorkspaceDepartment[])
-            }
-            members={rows.map((row) => ({ id: row.membership_id, name: row.name, active: row.status === "active" }))}
-            writable={canManage}
-          />
-          <Card>
-            <CardHeader title={t("teams")} />
-            <TeamsManager
-              teams={(teams ?? []).map((tm) => ({
-                ...tm,
-                count: rows.filter((r) => r.team_id === tm.id).length,
-                leaderManageable: !tm.archived_at && manageableLeadership.has(tm.id),
-                editable:
-                  verifiedManager &&
-                  (teamScope === "all" || (teamScope === "team" && ctx.membership.team_id === tm.id)),
-              }))}
-              members={activeMembers}
-              canManage={verifiedManager && teamScope === "all"}
+        {tab === "structure" ? (
+          <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+            <WorkspaceUnitWorkload ctx={ctx} locale={locale} />
+            <WorkspaceDepartments
+              departments={
+                departments.error || !Array.isArray(departments.data)
+                  ? null
+                  : (departments.data as WorkspaceDepartment[])
+              }
+              members={rows.map((row) => ({ id: row.membership_id, name: row.name, active: row.status === "active" }))}
+              writable={canManage}
             />
-          </Card>
-        </div>
+            <Card>
+              <CardHeader title={t("teams")} />
+              <TeamsManager
+                teams={(teams ?? []).map((tm) => ({
+                  ...tm,
+                  count: rows.filter((r) => r.team_id === tm.id).length,
+                  leaderManageable: !tm.archived_at && manageableLeadership.has(tm.id),
+                  editable:
+                    verifiedManager &&
+                    (teamScope === "all" || (teamScope === "team" && ctx.membership.team_id === tm.id)),
+                }))}
+                members={activeMembers}
+                canManage={verifiedManager && teamScope === "all"}
+              />
+            </Card>
+          </div>
+        ) : null}
       </div>
     </>
   );

@@ -350,6 +350,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
       ) : (
         <ActivityList
           repeatOrganizationId={orgId}
+          assignable={assignable}
           rows={rows}
           timezone={ctx.organization.timezone}
           toolbar={toolbar}

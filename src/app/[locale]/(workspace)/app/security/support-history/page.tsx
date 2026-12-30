@@ -19,6 +19,10 @@ import { formatDateTime, formatNumber } from "@/lib/utils";
 import { notFound } from "next/navigation";
 
 const path = "/app/security/support-history";
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "سجل وصول الدعم" : "Support access history" };
+}
+
 export default async function SupportGrantHistory({
   params,
   searchParams,

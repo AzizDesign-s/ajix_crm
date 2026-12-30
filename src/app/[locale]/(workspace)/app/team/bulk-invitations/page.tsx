@@ -9,6 +9,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceBulkInvitation");
+  return { title: t("title") };
+}
+
 export default async function WorkspaceBulkInvitationPage() {
   const ctx = await requirePermission("team.manage", { write: true });
   const scope = scopeOf(ctx, "team.manage");

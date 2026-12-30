@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePhone } from "@/lib/phone";
 import "./issue-text";
 import { ACTIVITY_STATUSES, ACTIVITY_TYPES, CURRENCIES, LEAD_PRIORITIES, TAX_CATEGORIES } from "@/config/site";
 
@@ -18,6 +19,7 @@ export const phone = z.preprocess(
     .string()
     .trim()
     .regex(/^\+?[0-9 ()\-]{7,20}$/, "Enter a valid phone number")
+    .transform(normalizePhone)
     .optional()
     .nullable(),
 );

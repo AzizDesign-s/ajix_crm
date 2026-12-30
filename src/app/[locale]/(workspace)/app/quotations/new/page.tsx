@@ -16,6 +16,11 @@ import { canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { toIsoDate } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("quotations");
+  return { title: t("new") };
+}
+
 export default async function NewQuotationPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("quotations.create", { write: true });
   if (!quotationPricingEditable(ctx) || !quotationTitleEditable(ctx)) notFound();

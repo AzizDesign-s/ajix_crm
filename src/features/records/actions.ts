@@ -142,6 +142,44 @@ export async function setActivityStatus(activityId: string, input: "open" | "in_
   });
 }
 
+const bulkActivitySchema = z
+  .object({
+    ids: z.array(z.uuid()).min(1).max(100),
+    owner_id: z.uuid().optional(),
+    due_at: z.iso.datetime({ offset: true }).optional(),
+    done: z.literal(true).optional(),
+  })
+  .refine((value) => [value.owner_id, value.due_at, value.done].filter(Boolean).length === 1);
+
+/** One change for several activities. Rows this person may not change are left alone and counted. */
+export async function bulkActivityAction(input: unknown) {
+  return runAction(async () => {
+    const ctx = await getWorkspace();
+    assertWritable(ctx);
+    const data = parseInput(bulkActivitySchema, input);
+    if (!canWrite(ctx, "activities.update")) throw new ActionError("You cannot update this activity.", "forbidden");
+    const row = data.done
+      ? { status: "completed", completed_at: new Date().toISOString(), completed_by: ctx.userId }
+      : stripReadOnlyFields(ctx, "activity", data.owner_id ? { owner_id: data.owner_id } : { due_at: data.due_at });
+    if (!Object.keys(row).length) throw new ActionError("You cannot update this activity.", "forbidden");
+    const ids = [...new Set(data.ids)];
+    const supabase = await createClient();
+    const changed = unwrap(
+      await supabase
+        .from("activities")
+        .update(row)
+        .in("id", ids)
+        .eq("organization_id", ctx.organization.id)
+        .is("deleted_at", null)
+        .in("status", ["open", "in_progress"])
+        .select("id"),
+      "bulkActivities",
+    ) as { id: string }[];
+    if (!changed.length) throw new ActionError("You cannot update this activity.", "forbidden");
+    return { updated: changed.length, requested: ids.length };
+  }, "Activity saved");
+}
+
 export async function deleteActivity(activityId: string) {
   return runAction(async () => {
     const ctx = await getWorkspace();

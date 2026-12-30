@@ -33,6 +33,7 @@ import { CurrencyInput, DateInput, DateTimeInput, Input, PhoneInput, Textarea } 
 import { Select, type Option } from "@/components/ui/select";
 import { SEARCHABLE_FROM, SearchableSelect } from "@/components/ui/searchable-select";
 import { useActionMessage } from "@/hooks/use-action-message";
+import { useSaveFailure } from "@/hooks/use-save-failure";
 import { useLocalePath } from "@/hooks/use-locale-path";
 import type { ActionResult } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -134,6 +135,8 @@ function toDateTimeLocal(value: unknown) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+type RevisedField = { name: string; before: unknown; after: unknown; kept: boolean };
+
 const noSubscription = () => () => {};
 const sameValue = (values: Record<string, unknown>, f: FieldSpec) =>
   Boolean(values[f.name]) && values[f.name] === values[f.sameAs!.field];
@@ -182,9 +185,11 @@ export function RecordForm({
   };
 }) {
   const t = useTranslations("common");
+  const revision = useTranslations("workspaceRecordRevision");
   const router = useRouter();
   const localePath = useLocalePath();
   const readable = useActionMessage();
+  const failed = useSaveFailure();
   const [pending, startTransition] = useTransition();
   const submitting = useRef(false);
 
@@ -206,6 +211,37 @@ export function RecordForm({
   });
   const { register, handleSubmit, control, formState, setError, reset } = form;
   const values = useWatch({ control });
+  const [revised, setRevised] = useState<{
+    base: Record<string, unknown>;
+    from: unknown;
+    changes: RevisedField[] | null;
+  } | null>(null);
+  const latest = JSON.stringify(normalized);
+  // A refreshed page always hands over a new action, even when nothing shown here changed.
+  const waitingFor = revised && !revised.changes && revised.from !== action ? revised.base : null;
+  useEffect(() => {
+    if (!waitingFor) return;
+    const saved = JSON.parse(latest) as Record<string, unknown>;
+    const changes = Object.keys(saved)
+      .filter((name) => JSON.stringify(saved[name]) !== JSON.stringify(waitingFor[name]))
+      .map((name) => ({
+        name,
+        before: waitingFor[name],
+        after: saved[name],
+        // Changed by both: this person's own text stays in the form.
+        kept:
+          JSON.stringify(form.getValues(name) ?? "") !== JSON.stringify(waitingFor[name] ?? "") &&
+          JSON.stringify(form.getValues(name) ?? "") !== JSON.stringify(saved[name] ?? ""),
+      }));
+    const mine = Object.keys(saved).filter(
+      (name) => JSON.stringify(form.getValues(name) ?? "") !== JSON.stringify(waitingFor[name] ?? ""),
+    );
+    const keep = mine.map((name) => [name, form.getValues(name)] as const);
+    form.reset(saved);
+    for (const [name, value] of keep) form.setValue(name, value, { shouldDirty: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the refreshed record arrives as new props
+    setRevised({ base: saved, from: null, changes });
+  }, [form, latest, waitingFor]);
   const draftFields = sections
     .flatMap((s) => s.fields.filter((f) => f.type !== "hidden" && !f.readOnly && !f.concealed))
     .map((f) => f.name);
@@ -284,9 +320,15 @@ export function RecordForm({
               for (const [index, [field, message]] of Object.entries(result.fieldErrors).entries())
                 setError(field, { message }, { shouldFocus: index === 0 });
             }
-            toast.error(result.error);
+            toast.error(result.error, result.code === "record_changed" ? { duration: 10000 } : undefined);
+            if (result.code === "record_changed") {
+              // The refreshed page brings the saved values and lets the next save through.
+              setRevised({ base: normalized, from: action, changes: null });
+              router.refresh();
+            }
             return;
           }
+          setRevised(null);
           toast.success(result.message ?? t("saved"));
           const outcome = recordFormOutcome({ another, allowCreateAnother, redirectTo, id: result.data?.id, stay });
           dropDraft();
@@ -300,7 +342,7 @@ export function RecordForm({
           if (outcome.kind === "navigate") router.push(localePath(outcome.href));
           else router.refresh();
         } catch {
-          toast.error(t("unknownError"));
+          await failed();
         } finally {
           submitting.current = false;
         }
@@ -580,6 +622,62 @@ export function RecordForm({
     );
   };
 
+  const shownText = (name: string, value: unknown) => {
+    const spec = sections.flatMap((s) => s.fields).find((f) => f.name === name);
+    if (value === "" || value === null || value === undefined || value === false) return revision("empty");
+    if (value === true) return "✓";
+    const options = [...(spec?.options ?? []), ...(spec?.groupedOptions ?? [])];
+    const text = [value]
+      .flat()
+      .map((item) => options.find((option) => option.value === item)?.label ?? String(item))
+      .join(", ");
+    return text.length > 120 ? text.slice(0, 119) + "…" : text;
+  };
+  const revisedNote = revised?.changes ? (
+    <Alert tone="warning" title={revision("title")}>
+      {revised.changes.length ? (
+        <ul className="space-y-2">
+          {revised.changes.map((change) => (
+            <li key={change.name}>
+              <span className="[overflow-wrap:anywhere]">
+                {revision("change", {
+                  field: sections.flatMap((s) => s.fields).find((f) => f.name === change.name)?.label ?? change.name,
+                  before: shownText(change.name, change.before),
+                  after: shownText(change.name, change.after),
+                })}
+              </span>
+              <span className="ms-1 font-medium">· {revision(change.kept ? "yours" : "taken")}</span>
+              {change.kept ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="ms-2"
+                  onClick={() => {
+                    form.setValue(change.name, change.after, { shouldDirty: true });
+                    setRevised((now) =>
+                      now?.changes
+                        ? {
+                            ...now,
+                            changes: now.changes.map((row) =>
+                              row.name === change.name ? { ...row, kept: false } : row,
+                            ),
+                          }
+                        : now,
+                    );
+                  }}
+                >
+                  {revision("useTheirs")}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="mt-2">{revision(revised.changes.length ? "saveNow" : "elsewhere")}</p>
+    </Alert>
+  ) : null;
+
   if (platformLayout) {
     return (
       <form onSubmit={onSubmit} noValidate>
@@ -608,6 +706,7 @@ export function RecordForm({
             )
           }
         >
+          {revisedNote}
           {sections.map((section, i) =>
             !section.fields.some(isShown) ? null : (
               <OptimusCreateSection
@@ -641,6 +740,7 @@ export function RecordForm({
           </div>
         </Alert>
       ) : null}
+      {revisedNote}
       {sections.map((section, i) =>
         !section.fields.some(isShown) ? null : (
           <fieldset key={i} className="rounded-xl border border-border bg-surface p-5 shadow-xs">

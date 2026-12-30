@@ -13,6 +13,11 @@ const response = z.object({
   editable: z.boolean(),
   items: z.array(z.object({ id: z.uuid(), label: z.string(), completed: z.boolean() })).max(50),
 });
+export async function generateMetadata() {
+  const t = await getTranslations("taskChecklist");
+  return { title: t("title") };
+}
+
 export default async function TaskChecklistPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requirePermission("activities.read");
   const t = await getTranslations("taskChecklist");

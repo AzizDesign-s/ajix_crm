@@ -28,6 +28,11 @@ const result = z.object({
     )
     .max(100),
 });
+export async function generateMetadata() {
+  const t = await getTranslations("pipelineStageTiming");
+  return { title: t("title") };
+}
+
 export default async function StageTiming({ params }: { params: Promise<{ locale: string }> }) {
   const ctx = await requirePermission("reports.read");
   const { locale } = await params;

@@ -1,9 +1,15 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { formatCurrency, formatNumber } from "@/lib/utils";
-import type { WORKSPACE_REPORTS } from "./workspace-saved-report-model";
+import { INVOICE_VALUE_COLUMNS, orderInvoiceColumns, type WORKSPACE_REPORTS } from "./workspace-saved-report-model";
 
-export const REPORT_CURRENCY_COLUMNS = new Set(["value", "weighted_value", "won_value", "accepted_value"]);
+export const REPORT_CURRENCY_COLUMNS = new Set([
+  "value",
+  "weighted_value",
+  "won_value",
+  "accepted_value",
+  ...INVOICE_VALUE_COLUMNS,
+]);
 const isNumber = (value: unknown) =>
   typeof value === "number" || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value));
 
@@ -20,7 +26,7 @@ type Input = {
 async function table({ report, rows, period, locale }: Input) {
   const t = await getTranslations({ locale, namespace: "reports" });
   const tx = await getTranslations({ locale, namespace: "reportExtras" });
-  const keys = Object.keys(rows[0] ?? {}).filter((key) => key !== "sort_order");
+  const keys = orderInvoiceColumns(Object.keys(rows[0] ?? {}).filter((key) => key !== "sort_order"));
   return {
     title: report === "dashboard" ? tx("dashboardFile") : t(report),
     period: period ? tx("filePeriod", { period }) : tx("fileSnapshot"),

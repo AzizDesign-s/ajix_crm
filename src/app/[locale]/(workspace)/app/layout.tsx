@@ -25,7 +25,8 @@ import { searchPages } from "@/features/shell/search-pages-model";
 import { getAccessSummary } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { workspacePlatformDestination } from "@/lib/auth/workspace-selector";
-import { canWrite } from "@/lib/permissions";
+import { Link } from "@/i18n/navigation";
+import { can, canWrite } from "@/lib/permissions";
 import { FormatPreferencesProvider } from "@/components/format-locale";
 import { loadRequestFormats } from "@/lib/format-request";
 import { createClient } from "@/lib/supabase/server";
@@ -129,7 +130,20 @@ export default async function WorkspaceLayout({
   if (ctx.accessLevel === "read")
     banners.push(
       <Alert key="ro" tone="warning">
-        {tc("readOnlyMode")}
+        {can(ctx, "settings.manage") ? (
+          <>
+            {tc("readOnlyAdmin")}{" "}
+            <Link href="/app/billing" className="font-medium underline">
+              {tc("readOnlyOpenBilling")}
+            </Link>
+            {" · "}
+            <Link href="/app/support" className="font-medium underline">
+              {tc("readOnlySupport")}
+            </Link>
+          </>
+        ) : (
+          tc("readOnlyMode")
+        )}
       </Alert>,
     );
   else if (sub?.status === "grace")

@@ -163,12 +163,12 @@ export function builderCopy(locale: string) {
     title: t("Custom report builder", "منشئ التقارير المخصصة"),
     back: t("Back to reports", "العودة إلى التقارير"),
     description: t(
-      "Choose a dataset, counts, and up to 365 calendar dates (UTC). Only records you can access contribute.",
+      "Choose a dataset, counts, and up to 365 calendar dates. Only records you can access contribute.",
       "اختر مجموعة بيانات ومؤشرات عددية ونطاقًا حتى 365 يومًا بالتوقيت العالمي. تُحتسب السجلات التي يمكنك الوصول إليها فقط.",
     ),
     quotationCount: t("Quotation count", "عدد عروض الأسعار"),
     quotationApprovalHint: t(
-      "Counts reflect the current internal approval status of quotations created in the selected UTC dates, not approvals performed in that period. Customer responses and financial amounts are not included.",
+      "Counts reflect the current internal approval status of quotations created in the selected dates, not approvals performed in that period. Customer responses and financial amounts are not included.",
       "تعكس الأعداد حالة الموافقة الداخلية الحالية لعروض الأسعار المنشأة خلال التواريخ المحددة بالتوقيت العالمي المنسق، وليس الموافقات التي تمت خلالها. لا تشمل ردود العملاء أو المبالغ المالية.",
     ),
     quotationApprovalStatuses: {
@@ -192,13 +192,13 @@ export function builderCopy(locale: string) {
     contactsCount: t("Contact count", "عدد جهات الاتصال"),
     companiesCount: t("Company count", "عدد الشركات"),
     directoryHint: t(
-      "Counts reflect current active or archived records created in the selected UTC dates. Deleted records are excluded.",
+      "Counts reflect current active or archived records created in the selected dates. Deleted records are excluded.",
       "تعكس الأعداد السجلات النشطة أو المؤرشفة حالياً التي أُنشئت خلال التواريخ المحددة بالتوقيت العالمي. تُستبعد السجلات المحذوفة.",
     ),
     directoryStatuses: { active: t("Active", "نشطة"), archived: t("Archived", "مؤرشفة") },
     productCount: t("Product and service count", "عدد المنتجات والخدمات"),
     groupedHint: t(
-      "Counts records created in the selected UTC dates, grouped by their current value. A dash means none is set.",
+      "Counts records created in the selected dates, grouped by their current value. A dash means none is set.",
       "تُحتسب السجلات المنشأة خلال التواريخ المحددة بالتوقيت العالمي، مجمعة حسب قيمتها الحالية. تعني الشرطة عدم وجود قيمة.",
     ),
     productStatuses: { active: t("Active", "نشط"), inactive: t("Inactive", "غير نشط") },
@@ -223,7 +223,7 @@ export function builderCopy(locale: string) {
       completed: t("Currently completed", "مكتملة حاليًا"),
       overdue: t("Currently overdue", "متأخرة حاليًا"),
     },
-    dates: t("Record creation dates (UTC)", "تواريخ إنشاء السجلات (UTC)"),
+    dates: t("Record creation dates", "تواريخ إنشاء السجلات"),
     from: t("From", "من"),
     to: t("To", "إلى"),
     measures: t("Metrics to show", "المؤشرات المعروضة"),
@@ -259,7 +259,7 @@ export function builderMetricCaption(copy: ReturnType<typeof builderCopy>, datas
             : copy.metrics[metric];
 }
 
-/** The last 30 UTC days, filled in to save typing. Nothing runs until the person presses Run. */
+/** The last 30 days, filled in to save typing. Nothing runs until the person presses Run. */
 export function suggestedBuilderDates(now = new Date()) {
   return {
     start: new Date(now.getTime() - 29 * 86_400_000).toISOString().slice(0, 10),

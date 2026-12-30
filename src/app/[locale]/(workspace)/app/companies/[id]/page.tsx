@@ -26,6 +26,11 @@ import { linkedDealItems, RecordSummary } from "@/features/records/record-summar
 import { recordMetaItems } from "@/features/records/record-meta";
 import { formatCurrency } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("companies") };
+}
+
 export default async function CompanyDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

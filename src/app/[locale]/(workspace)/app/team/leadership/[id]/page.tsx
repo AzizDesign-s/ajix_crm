@@ -11,6 +11,11 @@ import { go } from "@/lib/auth/redirect";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("team") };
+}
+
 export default async function TeamLeadership({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requirePermission("team.manage", { write: true });
   if (!can(ctx, "team.read") || (await getAccessSummary())?.aal !== "aal2") return go("/unauthorized");

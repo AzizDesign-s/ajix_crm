@@ -320,11 +320,6 @@ export function RoleEditor({
                       >
                         <div className="min-w-0">
                           <p className="text-sm">{title}</p>
-                          <p className="text-xs text-subtle">
-                            <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">
-                              {p.key}
-                            </bdi>
-                          </p>
                         </div>
                         <div role="radiogroup" aria-label={title} className="grid grid-cols-4 gap-1">
                           {levels.map(([level, label]) => {

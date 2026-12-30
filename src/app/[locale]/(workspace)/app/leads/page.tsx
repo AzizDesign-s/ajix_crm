@@ -164,7 +164,7 @@ export default async function LeadsPage({
     status: advancedStatuses.map(({ value }) => value),
     priority: permitted.includes("priority"),
   });
-  const dateRange = parseCreatedDateRange(url, datesAllowed);
+  const dateRange = parseCreatedDateRange(url, datesAllowed, ctx.organization.timezone);
   const chipCopy = await getTranslations("activeToolbarFilters");
   const leadGroup = advanced.ok ? advanced.group : null;
   const leadLabels = leadGroup
@@ -248,7 +248,7 @@ export default async function LeadsPage({
 
   const columns: ColumnSpec[] = [
     { key: "full_name", label: tc("name"), type: "link", href: "/app/leads", subKey: "company_name", sortable: true },
-    { key: "contact", label: tc("email"), hideOnMobile: true },
+    { key: "contact", label: tc("emailOrPhone"), hideOnMobile: true },
     { key: "status_name", label: t("status"), type: "badge", toneKey: "status_color" },
     { key: "source_name", label: t("source") },
     {

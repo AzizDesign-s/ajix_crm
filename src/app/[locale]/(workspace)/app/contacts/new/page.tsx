@@ -10,6 +10,11 @@ import { contactFormSections } from "@/features/contacts/form";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 
+export async function generateMetadata() {
+  const t = await getTranslations("contacts");
+  return { title: t("new") };
+}
+
 export default async function NewContactPage({
   params,
   searchParams,

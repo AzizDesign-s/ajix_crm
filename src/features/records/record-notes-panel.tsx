@@ -83,6 +83,7 @@ export function RecordNotesPanel({
           }}
         >
           <Textarea
+            id="record-new-note"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={t("placeholder")}

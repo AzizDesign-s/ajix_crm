@@ -7,6 +7,7 @@ import { useAppearancePreference } from "@/components/appearance-preferences-run
 import { Falcon, type FalconMood } from "@/components/motion/falcon";
 import { buttonClass } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
+import { firstName } from "@/lib/first-name";
 import { WORK_SAVED } from "@/hooks/use-action";
 import { cn } from "@/lib/utils";
 import { notificationText } from "@/features/shell/notification-title";
@@ -97,7 +98,7 @@ export function GuideProvider({
       brief,
       unread: brief && readFor === unread ? brief.unread : unread,
       facts: factsForPage(brief?.facts ?? [], pathname),
-      firstName: name.split(" ")[0] ?? "",
+      firstName: firstName(name),
       cue,
       hidden,
       hide: () => setPreference("hidden"),

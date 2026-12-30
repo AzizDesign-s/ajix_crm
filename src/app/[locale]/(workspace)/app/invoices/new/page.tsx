@@ -13,6 +13,11 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("salesInvoices");
+  return { title: t("new") };
+}
+
 export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePermission("quotations.create", { write: true });
   if (!canCreateSalesInvoice(ctx)) notFound();

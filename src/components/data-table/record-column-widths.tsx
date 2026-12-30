@@ -144,7 +144,7 @@ export function RecordResizeHandle({
     : "Drag or use arrow keys to resize. Double-click or press Enter to fit the content, Home for the narrowest, End for the widest, Delete to reset. This browser only.";
   return (
     <>
-      <span id={hintId} className="sr-only">
+      <span id={hintId} hidden>
         {hint}
       </span>
       <span

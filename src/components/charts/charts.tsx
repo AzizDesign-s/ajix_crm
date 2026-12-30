@@ -134,7 +134,7 @@ function useSeries(series: readonly { key: string }[]) {
   return { hidden, toggle, setPointed, faded };
 }
 
-const tick = { fontSize: 11, fill: "var(--muted)" };
+const tick = { fontSize: 12, fill: "var(--muted)" };
 
 function ChartBox({
   height,
@@ -204,7 +204,7 @@ export function BarChartView({
   const rtl = locale === "ar";
   return (
     <ChartBox
-      height={slanted ? height + 40 : height}
+      height={slanted ? height + 74 : height}
       onWidth={setWidth}
       legend={
         (legend ?? bars.length > 1) ? (
@@ -259,7 +259,7 @@ export function BarChartView({
             <YAxis
               type="category"
               dataKey={xKey}
-              width={120}
+              width={Math.min(200, Math.max(120, Math.round((width || 600) * 0.34)))}
               tick={tick}
               axisLine={false}
               tickLine={false}
@@ -280,10 +280,10 @@ export function BarChartView({
                 ? {
                     angle: rtl ? 35 : -35,
                     textAnchor: "end",
-                    height: 70,
+                    height: 104,
                     tickFormatter: (name: unknown) => {
                       const text = String(name ?? "");
-                      return text.length > 16 ? text.slice(0, 15) + "…" : text;
+                      return text.length > 24 ? text.slice(0, 23) + "…" : text;
                     },
                   }
                 : {})}

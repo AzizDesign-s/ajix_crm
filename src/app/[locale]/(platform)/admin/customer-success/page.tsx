@@ -12,6 +12,10 @@ import { requirePlatform } from "@/lib/auth/platform";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatNumber } from "@/lib/utils";
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "صحة العملاء ونجاحهم" : "Customer Health & Success" };
+}
+
 export default async function CustomerSuccessPage({ params }: { params: Promise<{ locale: string }> }) {
   await requirePlatform("analytics.read");
   await requirePlatform("organizations.read");

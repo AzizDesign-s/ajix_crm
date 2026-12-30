@@ -4,7 +4,11 @@ import { ReportFigures } from "@/features/reports/report-figures";
 import { reportGroups } from "@/features/reports/report-figures-model";
 import { ReportNav } from "@/features/reports/report-nav";
 import { ReportTools } from "@/features/reports/report-tools";
-import { savedReportHref } from "@/features/reports/workspace-saved-report-model";
+import {
+  INVOICE_VALUE_COLUMNS,
+  orderInvoiceColumns,
+  savedReportHref,
+} from "@/features/reports/workspace-saved-report-model";
 import { FiscalSalesTargetPanel } from "@/features/reports/fiscal-sales-target-panel";
 import { MonthlySalesTargetPanel } from "@/features/reports/monthly-sales-target-panel";
 import { ChevronDown, Download, FileSpreadsheet, FileText, GitCompareArrows } from "lucide-react";
@@ -43,12 +47,13 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { buildQueryString, first, type SearchParams } from "@/lib/list-params";
 import { can, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { zonedDate } from "@/lib/zoned-day";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
 
 type ReportKey = (typeof REPORTS)[number];
 
-const CURRENCY_COLUMNS = new Set(["value", "weighted_value", "won_value", "accepted_value"]);
-const MONTHLY = new Set<ReportKey>(["conversion", "revenue_by_month"]);
+const CURRENCY_COLUMNS = new Set(["value", "weighted_value", "won_value", "accepted_value", ...INVOICE_VALUE_COLUMNS]);
+const MONTHLY = new Set<ReportKey>(["conversion", "revenue_by_month", "customer_invoices"]);
 /** Long name lists read better as horizontal bars; the table below still shows every row. */
 const RANKED = new Set<ReportKey>([
   "customer_value",
@@ -81,7 +86,7 @@ export default async function ReportsPage({
   const td = await getTranslations("metricDefinitions");
   const sp = await searchParams;
   const report = (REPORTS.find((r) => r === first(sp.report)) ?? "leads_by_status") as ReportKey;
-  const period = workspaceReportRange(sp, report);
+  const period = workspaceReportRange(sp, report, new Date(), ctx.organization.timezone);
   const dateScoped = reportHasDateRange(report);
   const ar = locale === "ar";
   const filters = Object.fromEntries(
@@ -136,7 +141,7 @@ export default async function ReportsPage({
     string,
     string | number | null
   >[];
-  const keys = rows[0] ? Object.keys(rows[0]).filter((k) => k !== "sort_order") : [];
+  const keys = orderInvoiceColumns(rows[0] ? Object.keys(rows[0]).filter((k) => k !== "sort_order") : []);
   const numeric = keys.filter(
     (c) =>
       c !== "label" &&
@@ -327,7 +332,7 @@ export default async function ReportsPage({
           </div>
           {period?.kind === "custom" ? (
             <p className="text-sm text-muted">
-              {ar ? "الفترة المحددة بالتوقيت العالمي:" : "Selected reporting dates (UTC):"}{" "}
+              {ar ? "الفترة المحددة:" : "Selected reporting dates:"}{" "}
               <bdi>
                 {period.startDate} – {period.endDate}
               </bdi>
@@ -399,7 +404,7 @@ export default async function ReportsPage({
                 <ReportComparisonCard
                   comparison={comparison}
                   measure={columnLabel(chartKey)}
-                  dates={`${earlier.from.slice(0, 10)} – ${earlier.to.slice(0, 10)}`}
+                  dates={`${zonedDate(earlier.from, ctx.organization.timezone)} – ${zonedDate(earlier.to, ctx.organization.timezone)}`}
                   show={(value) => fmt(chartKey, value)}
                   locale={locale}
                 />

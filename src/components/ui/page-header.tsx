@@ -134,17 +134,20 @@ export function LinkTabs({
   active,
   className,
   itemClassName,
+  label,
 }: {
   tabs: { key: string; label: string; href: string; count?: number }[];
   active: string;
   className?: string;
   itemClassName?: string;
+  /** Set when the page also has the section's own tabs. */
+  label?: string;
 }) {
   const t = useTranslations("sectionNav");
   return (
     <nav
       className={cn("mb-5 flex scrollbar-thin gap-1 overflow-x-auto border-b border-border", className)}
-      aria-label={t("sections")}
+      aria-label={label ?? t("views")}
     >
       {tabs.map((tab) => (
         <Link

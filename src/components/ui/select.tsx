@@ -10,7 +10,7 @@ export function FilterSelect({ className, children, ...props }: ComponentProps<"
   return (
     <span className={cn("relative inline-flex max-w-44 min-w-0", className)}>
       <select
-        className="h-9 w-full min-w-0 appearance-none truncate rounded-md border border-control bg-surface ps-3 pe-8 text-13 text-foreground transition-colors duration-150 hover:border-border-strong focus:border-ring focus:ring-3 focus:ring-ring/20 focus:outline-none disabled:cursor-not-allowed disabled:text-muted data-[active=true]:border-action data-[active=true]:bg-primary-soft data-[active=true]:font-medium"
+        className="h-9 w-full min-w-0 appearance-none truncate rounded-md border border-control bg-surface ps-3 pe-8 text-base text-foreground transition-colors duration-150 hover:border-border-strong focus:border-ring focus:ring-3 focus:ring-ring/20 focus:outline-none disabled:cursor-not-allowed disabled:text-muted data-[active=true]:border-action data-[active=true]:bg-primary-soft data-[active=true]:font-medium md:text-13"
         {...props}
       >
         {children}

@@ -19,6 +19,10 @@ import { formatNumber } from "@/lib/utils";
 const path = "/admin/automation";
 const windows = ["7", "30"] as const;
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "مواعيد الاشتراكات القادمة" : "Upcoming subscription deadlines" };
+}
+
 export default async function AutomationPreviewPage({
   params,
   searchParams,

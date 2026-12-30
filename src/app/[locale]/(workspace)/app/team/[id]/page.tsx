@@ -33,6 +33,11 @@ const row = z.object({
   branch: z.string().nullable(),
   scope: z.enum(["own", "manager"]),
 });
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("team") };
+}
+
 export default async function EmployeeDirectoryDetail({ params }: { params: Promise<{ id: string; locale: string }> }) {
   const ctx = await getWorkspace();
   const t = await getTranslations("workspaceEmployeeDetail");

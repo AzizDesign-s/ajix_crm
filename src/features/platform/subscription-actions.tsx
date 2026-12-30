@@ -9,6 +9,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
 import { Select, type Option } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
+import { formatDate } from "@/lib/utils";
 import { changeSubscription } from "./actions";
 import { mainSubscriptionAction, subscriptionActionHelp } from "./subscription-action-help";
 import { commercialCopy } from "./commercial-copy";
@@ -58,8 +59,12 @@ export function SubscriptionActions({
   currentVersionId,
   currentCycle,
   hasPeriodEnd,
+  orgName,
+  trialEndsAt,
 }: {
   orgId: string;
+  orgName: string;
+  trialEndsAt?: string | null;
   status: string;
   versions: (Option & { monthly: number | null; annual: number | null })[];
   scheduled: boolean;
@@ -88,7 +93,11 @@ export function SubscriptionActions({
       disabled: !versions.length,
     },
     { key: "activate", label: t("activate"), show: ["trialing", "grace", "expired", "suspended"].includes(status) },
-    { key: "start_trial", label: t("startTrial"), show: ["expired", "cancelled", "trialing"].includes(status) },
+    {
+      key: "start_trial",
+      label: status === "trialing" ? t("extendTrial") : t("startTrial"),
+      show: ["expired", "cancelled", "trialing"].includes(status),
+    },
     { key: "renew", label: t("renew"), show: ["active", "grace", "expired"].includes(status) },
     { key: "change_package", label: t("changePackage"), show: status !== "cancelled", disabled: !otherVersions.length },
     { key: "update_limits", label: t("limits"), show: status !== "cancelled" },
@@ -133,6 +142,18 @@ export function SubscriptionActions({
   const reason = open === "cancel" || open === "suspend" || open === "expire";
   const price = open === "activate" || open === "renew" || open === "change_package" || open === "new_subscription";
   const limits = open === "update_limits";
+  const trialDays = Number(f.days);
+  const [openedAt] = useState(() => Date.now());
+  const trialHint =
+    Number.isInteger(trialDays) && trialDays >= 1 && trialDays <= 365
+      ? t("trialHint", { date: formatDate(new Date(openedAt + trialDays * 86_400_000).toISOString(), locale) })
+      : t("allowedRange", { min: 1, max: 365 });
+  const trialEarlier =
+    status === "trialing" &&
+    Boolean(trialEndsAt) &&
+    Boolean(trialHint) &&
+    openedAt + trialDays * 86_400_000 < Date.parse(trialEndsAt!) - 86_400_000;
+  const trialNow = status === "trialing" && trialEndsAt ? formatDate(trialEndsAt, locale) : null;
   const numberField = (k: keyof Fields, label: string, min: number, max?: number, step = 1, hint?: string) => (
     <FormField label={label} error={errors[k]} hint={hint}>
       <Input type="number" min={min} max={max} step={step} value={f[k]} onChange={(e) => set(k, e.target.value)} />
@@ -145,7 +166,7 @@ export function SubscriptionActions({
       if (!f[k].trim() && !required) return;
       const n = Number(f[k]);
       if (!f[k].trim() || !Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n)))
-        invalid[k] = c.numberError;
+        invalid[k] = max > 100000 ? c.numberError : t("allowedRange", { min, max });
     };
     if (duration) number("months", 1, 36, true);
     if (trial) number("days", 1, 365, true);
@@ -223,8 +244,8 @@ export function SubscriptionActions({
         onOpenChange={(o) => {
           if (!o && !pending) setOpen(null);
         }}
-        title={current?.label ?? ""}
-        description={c.subscriptionActionHelp}
+        title={current ? t("orgStatusTitle", { action: current.label, name: orgName }) : ""}
+        description={(open && helps[open]) || c.subscriptionActionHelp}
         size="sm"
         footer={
           <>
@@ -261,7 +282,9 @@ export function SubscriptionActions({
             </FormField>
           ) : null}
           {duration ? numberField("months", t("months"), 1, 36) : null}
-          {trial ? numberField("days", t("trialDays"), 1, 365) : null}
+          {trial && trialNow ? <p className="text-sm text-muted">{t("trialNow", { date: trialNow })}</p> : null}
+          {trial ? numberField("days", t("trialDays"), 1, 365, 1, trialHint) : null}
+          {trial && trialEarlier ? <Alert tone="warning">{t("trialEarlier")}</Alert> : null}
           {price ? numberField("price", t("orgWizard.customPrice"), 0, 999999999999, 0.01, c.customPriceHint) : null}
           {open === "change_package" && hasPeriodEnd ? (
             <FormField label={t("effective")}>

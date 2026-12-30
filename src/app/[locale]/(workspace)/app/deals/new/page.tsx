@@ -17,6 +17,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("deals");
+  return { title: t("new") };
+}
+
 export default async function NewDealPage({
   params,
   searchParams,

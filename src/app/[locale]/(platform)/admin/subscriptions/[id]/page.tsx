@@ -59,6 +59,11 @@ type Sub = {
   package_versions: Pick<Offer, "id" | "version" | "packages"> | null;
 };
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("subscriptions") };
+}
+
 export default async function SubscriptionDetail({
   params,
   searchParams,
@@ -325,6 +330,8 @@ export default async function SubscriptionDetail({
                     {offers.error ? <Alert tone="warning">{c.packageRequired}</Alert> : null}
                     <SubscriptionActions
                       orgId={sub.organization_id}
+                      orgName={orgName}
+                      trialEndsAt={sub.trial_ends_at}
                       status={sub.status}
                       versions={versions}
                       currentVersionId={sub.package_versions?.id}

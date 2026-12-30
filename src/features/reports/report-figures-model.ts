@@ -17,7 +17,15 @@ export const columnTotal = (rows: readonly ReportRow[], column: string) =>
 /** How the list beside a report is arranged. Every report belongs to one group. */
 export const reportGroups = {
   leads: ["leads_by_status", "lead_sources", "conversion", "campaign_performance"],
-  sales: ["pipeline", "won_lost", "sales_performance", "forecast", "quotations", "revenue_by_month"],
+  sales: [
+    "pipeline",
+    "won_lost",
+    "sales_performance",
+    "forecast",
+    "quotations",
+    "revenue_by_month",
+    "customer_invoices",
+  ],
   customers: ["customer_value", "companies_by_industry", "product_performance"],
   people: ["activities", "team_performance", "department_performance", "branch_performance", "employee_workload"],
 } as const;

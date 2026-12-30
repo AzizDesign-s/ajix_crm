@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
+import { AutomationGate } from "@/features/automation/automation-gate";
 import { AutomationTemplateCards } from "@/features/automation/automation-template-cards";
 import { LinkTabs, PageHeader } from "@/components/ui/page-header";
 import { AutomationRowActions } from "@/features/automation/builder";
@@ -206,10 +207,13 @@ export default async function AutomationPage({
     const result = runs(key);
     return result ? [{ key, color, icon, ...result }] : [];
   });
+  const gate =
+    canManage && !error ? await AutomationGate({ admin: ctx.role.is_superuser, next: "/app/automation" }) : null;
   return (
     <>
       {header}
       {tabs}
+      {gate ? <div className="mb-5">{gate}</div> : null}
       {!error && rows.length ? (
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard

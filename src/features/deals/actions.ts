@@ -30,7 +30,13 @@ export async function saveDeal(input: Record<string, unknown>, id?: string, expe
         .eq("organization_id", ctx.organization.id);
       if (expectedUpdatedAt !== undefined) query = query.is("deleted_at", null).eq("updated_at", expectedUpdatedAt);
       const { data: current } = await query.maybeSingle();
-      if (!current) return unavailableWorkspaceEdit(expectedUpdatedAt);
+      if (!current)
+        return unavailableWorkspaceEdit(expectedUpdatedAt, {
+          client: supabase,
+          table: "deals",
+          org: ctx.organization.id,
+          id,
+        });
       return saveOwnedRecord({
         table: "deals",
         entity: "deal",

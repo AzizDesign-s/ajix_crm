@@ -12,6 +12,10 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { can, scopeOf } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "الدعوات المقيّدة" : "Restricted invitations" };
+}
+
 export default async function WorkspaceRestrictedInvitationPage({ params }: { params: Promise<{ locale: string }> }) {
   const ctx = await requirePermission("team.manage", { write: true });
   const { locale } = await params;

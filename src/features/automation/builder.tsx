@@ -15,33 +15,16 @@ import { useAction } from "@/hooks/use-action";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { AutomationSummary } from "./automation-summary";
+import { READY_ACTIONS, READY_FIELDS, READY_TRIGGERS, automationProblem } from "./automation-readiness";
 import { WorkflowPreview } from "./workflow-preview";
 import { automationFields } from "./workflow-preview-model";
 import { deleteAutomation, duplicateAutomation, saveAutomation, toggleAutomation } from "./actions";
 
-const TRIGGERS = [
-  "lead.created",
-  "lead.assigned",
-  "lead.status_changed",
-  "deal.created",
-  "deal.stage_changed",
-  "quotation.approved",
-  "task.overdue",
-] as const;
-const FIELDS = [
-  "source_key",
-  "status_key",
-  "priority",
-  "score",
-  "estimated_value",
-  "value",
-  "owner_id",
-  "stage_id",
-  "pipeline_id",
-  "total",
-] as const;
+// Only what can really run is offered. A rule saved earlier with something else still shows it.
+const TRIGGERS = [...READY_TRIGGERS, "task.overdue"] as const;
 const OPERATORS = ["eq", "neq", "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"] as const;
-const ACTIONS = ["assign_owner", "create_task", "notify", "send_email", "update_field", "add_tag"] as const;
+const keep = (offered: readonly string[], current: unknown) =>
+  typeof current === "string" && current && !offered.includes(current) ? [...offered, current] : offered;
 
 type Condition = { field: string; operator: string; value?: string };
 type Action = Record<string, string | number> & { type: string };
@@ -81,6 +64,7 @@ export function AutomationBuilder({
   tags,
   choices = {},
   companion,
+  gate = null,
 }: {
   id?: string;
   initial?: AutomationValue;
@@ -91,6 +75,8 @@ export function AutomationBuilder({
   choices?: Record<string, Option[]>;
   /** Shown above the summary, for example the AJIX panel on a new automation. */
   companion?: ReactNode;
+  /** What this person must do before any rule can be switched on. Drafts can always be saved. */
+  gate?: ReactNode;
 }) {
   const t = useTranslations("automation");
   const tc = useTranslations("common");
@@ -134,7 +120,10 @@ export function AutomationBuilder({
   };
   const nameOf = (field: string, stored: string) =>
     named[field]?.find((option) => option.value === stored)?.label ?? stored;
-  const fields = automationFields(value.trigger_event);
+  const fields = automationFields(value.trigger_event).filter((field) =>
+    (READY_FIELDS as readonly string[]).includes(field),
+  );
+  const problem = automationProblem(value);
 
   return (
     <form
@@ -177,10 +166,18 @@ export function AutomationBuilder({
             <div className="border-t border-border pt-4 sm:col-span-2">
               <Switch
                 checked={value.is_active}
+                disabled={!value.is_active && Boolean(problem || gate)}
                 onCheckedChange={(v) => set("is_active", v)}
                 label={tc("active")}
                 description={t("activeHint")}
               />
+              {problem ? (
+                <Alert tone="info" className="mt-3">
+                  {t(`problem.${problem}`)}
+                </Alert>
+              ) : gate ? (
+                <div className="mt-3">{gate}</div>
+              ) : null}
             </div>
           </CardBody>
         </Card>
@@ -193,7 +190,7 @@ export function AutomationBuilder({
                 const v = e.target.value;
                 set("trigger_event", v);
               }}
-              options={opt(TRIGGERS, "triggers")}
+              options={opt(keep(TRIGGERS, value.trigger_event), "triggers")}
               aria-label={t("trigger")}
             />
           </Step>
@@ -240,10 +237,7 @@ export function AutomationBuilder({
                             const v = e.target.value;
                             setCondition(i, { field: v, value: "" });
                           }}
-                          options={opt(
-                            FIELDS.filter((field) => fields.includes(field) || field === c.field),
-                            "fields",
-                          )}
+                          options={opt(keep(fields, c.field), "fields")}
                         />
                       </FormField>
                       <FormField label={t("operator")}>
@@ -326,7 +320,7 @@ export function AutomationBuilder({
                           const v = e.target.value;
                           setAction(i, defaultsFor(v));
                         }}
-                        options={opt(ACTIONS, "actionTypes")}
+                        options={opt(keep(READY_ACTIONS, a.type), "actionTypes")}
                       />
                     </FormField>
                     <Button
@@ -418,7 +412,8 @@ export function AutomationBuilder({
                       <FormField label={t("dueInHours")}>
                         <Input
                           type="number"
-                          min={0}
+                          min={1}
+                          max={720}
                           value={Number(a.due_in_hours ?? 24)}
                           onChange={(e) => setAction(i, { due_in_hours: Number(e.target.value) })}
                         />
@@ -449,7 +444,7 @@ export function AutomationBuilder({
                             { value: "score", label: names("score") },
                             { value: "status_key", label: tl("status") },
                             { value: "probability", label: names("probability") },
-                          ]}
+                          ].filter((option) => option.value === "priority" || option.value === a.field)}
                         />
                       </FormField>
                       <FormField label={tc("value")} required>

@@ -11,6 +11,11 @@ import { saveProduct } from "@/features/products/actions";
 import { productFormSections } from "@/features/products/form";
 import { requirePermission } from "@/lib/auth/workspace";
 
+export async function generateMetadata() {
+  const t = await getTranslations("products");
+  return { title: t("new") };
+}
+
 export default async function NewProductPage({
   params,
   searchParams,

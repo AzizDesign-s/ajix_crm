@@ -11,6 +11,11 @@ const ADDED_REPORTS: Record<string, { fields: string[]; owner: string; permissio
   customer_value: { fields: [...WON, "deal.company_id", "company.name"], owner: "deal", permission: "companies.read" },
   companies_by_industry: { fields: ["company.industry"], owner: "company", permission: "companies.read" },
   product_performance: { fields: ["quotation.total", "quotation.currency", "product.name"], owner: "quotation" },
+  customer_invoices: {
+    fields: ["quotation.total", "quotation.currency"],
+    owner: "quotation",
+    permission: "quotations.read",
+  },
   campaign_performance: { fields: ["lead.campaign_id", "lead.converted_at"], owner: "lead" },
   department_performance: { fields: UNIT, owner: "deal" },
   branch_performance: { fields: UNIT, owner: "deal", permission: "team.read" },
@@ -56,7 +61,8 @@ export function reportFieldsAllowed(ctx: FieldContext, report: string, ownerFilt
       !can({ permissions, modules, accessLevel, role: ctx.role }, added.permission)
     )
       return false;
-    if (report === "product_performance" && !quotationPricingVisible(ctx)) return false;
+    if ((report === "product_performance" || report === "customer_invoices") && !quotationPricingVisible(ctx))
+      return false;
     if (ownerFilter && !visible(added.owner, "owner_id")) return false;
     return added.fields.every((name) => {
       const [entity, field] = name.split(".") as [string, string];

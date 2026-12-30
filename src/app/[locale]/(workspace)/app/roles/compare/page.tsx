@@ -71,6 +71,11 @@ function Matrix({ rows, left, right, label }: { rows: Row[]; left: string; right
   );
 }
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceRoleComparison");
+  return { title: t("title") };
+}
+
 export default async function WorkspaceRoleComparison({
   params,
   searchParams,

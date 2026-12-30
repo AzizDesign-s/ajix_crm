@@ -17,7 +17,9 @@ export function Checkbox({
     <RCheckbox.Root
       id={props.id ?? id}
       className={cn(
-        "peer flex size-4 shrink-0 items-center justify-center rounded border border-field bg-surface transition-colors hover:border-field-hover disabled:opacity-50 data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=indeterminate]:border-action data-[state=indeterminate]:bg-action",
+        "peer relative flex size-5 shrink-0 items-center justify-center rounded border border-field bg-surface transition-colors hover:border-field-hover disabled:opacity-50 data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=indeterminate]:border-action data-[state=indeterminate]:bg-action md:size-4",
+        // Alone in a list row there is no label to tap, so the area around the box counts too.
+        !label && "before:absolute before:-inset-2 before:content-['']",
         className,
       )}
       {...props}

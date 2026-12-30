@@ -12,6 +12,11 @@ import { canWrite } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatRelative } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("duplicates");
+  return { title: t("title") };
+}
+
 export default async function DuplicatesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const ctx = await requirePermission("leads.read");

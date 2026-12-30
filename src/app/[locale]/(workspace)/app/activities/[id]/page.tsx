@@ -30,6 +30,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("activities") };
+}
+
 export default async function ActivityDetail({ params }: { params: Promise<{ id: string; locale: string }> }) {
   const { id, locale } = await params;
   const ctx = await requirePermission("activities.read");

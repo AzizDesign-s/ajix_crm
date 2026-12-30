@@ -8,6 +8,7 @@ import {
   localizedName,
   memberOptions,
 } from "@/features/crm/lookups";
+import { AutomationGate } from "@/features/automation/automation-gate";
 import { AutomationBuilder, type AutomationValue } from "@/features/automation/builder";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,10 @@ export async function AutomationEditor({
   const orgId = ctx.organization.id;
   const supabase = await createClient();
   const locale = await getLocale();
+  const gate = await AutomationGate({
+    admin: ctx.role.is_superuser,
+    next: id ? `/app/automation/${id}` : "/app/automation/new",
+  });
   const [members, tags, sources, statuses, pipelines, { data: templates }] = await Promise.all([
     memberOptions(orgId),
     getTags(orgId),
@@ -44,6 +49,7 @@ export async function AutomationEditor({
       id={id}
       initial={initial}
       companion={companion}
+      gate={gate}
       choices={{
         source_key: sources.map((row) => ({ value: row.key, label: localizedName(row, locale) })),
         status_key: statuses.map((row) => ({ value: row.key, label: localizedName(row, locale) })),

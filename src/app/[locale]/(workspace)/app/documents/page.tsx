@@ -33,6 +33,11 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { createClient } from "@/lib/supabase/server";
 import { formatBytes, formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("workspaceDocuments");
+  return { title: t("title") };
+}
+
 export default async function WorkspaceDocuments({
   params,
   searchParams,

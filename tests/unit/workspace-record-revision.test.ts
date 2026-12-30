@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { createClient } from "@/lib/supabase/server";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/features/crm/lookups", () => ({ memberNameMap: async () => new Map([["other", "Sara"]]) }));
+vi.mock("@/lib/auth/workspace", () => ({
+  getWorkspace: async () => ({ userId: "me", organization: { id: "another" } }),
+}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => () => "Changed or unavailable; reload" }));
 vi.mock("@/lib/actions", () => ({
   ActionError: class extends Error {

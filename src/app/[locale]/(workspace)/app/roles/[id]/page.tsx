@@ -21,6 +21,11 @@ import { requirePermission } from "@/lib/auth/workspace";
 import { canWrite, type RecordScope } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("roles") };
+}
+
 export default async function RolePage({
   params,
   searchParams,

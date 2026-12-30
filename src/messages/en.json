@@ -99,7 +99,16 @@
     "unavailable": "Scoring is unavailable or the values are invalid."
   },
   "workspaceRecordRevision": {
-    "changed": "This record changed or is no longer available. Reload it before saving again."
+    "changed": "Someone saved this record after you opened it. Your text is kept. Check what changed at the top, then save again.",
+    "changedBy": "{name} saved this record after you opened it. Your text is kept. Check what changed at the top, then save again.",
+    "title": "Changed while you were editing",
+    "change": "{field}: was {before}, now {after}",
+    "yours": "You changed this too. Your version is in the form.",
+    "taken": "Added to the form.",
+    "useTheirs": "Use the saved version",
+    "empty": "empty",
+    "elsewhere": "Something outside this form changed. Save again to keep your changes.",
+    "saveNow": "Save again when it looks right."
   },
   "litePrivateCommentReview": {
     "title": "Lite private comment review",
@@ -1042,7 +1051,7 @@
     "comment": "Comment",
     "areYouSure": "Are you sure?",
     "cannotUndo": "This action cannot be undone.",
-    "readOnlyMode": "This workspace is read-only. Contact your administrator to renew the subscription.",
+    "readOnlyMode": "The subscription has ended, so nothing can be added or changed for now. Ask your workspace administrator to renew it.",
     "configurationRequired": "Configuration required",
     "notConfigured": "Not configured",
     "configured": "Configured",
@@ -1098,7 +1107,14 @@
     "dismiss": "Dismiss",
     "readMore": "Read more",
     "exportMenu": "Export",
-    "moreDetails": "More details ({count, plural, one {# optional field} other {# optional fields}})"
+    "moreDetails": "More details ({count, plural, one {# optional field} other {# optional fields}})",
+    "saveOffline": "No internet connection. Your text is still here. Save again when you are back online.",
+    "saveSignedOut": "You are signed out. Your text is still here. Sign in again in a new tab, then come back and save.",
+    "signInAgain": "Sign in again",
+    "emailOrPhone": "Email / phone",
+    "readOnlyAdmin": "The subscription has ended, so nothing can be added or changed for now. To renew it, see what is due under Billing or write to AJIX support.",
+    "readOnlyOpenBilling": "Open Billing",
+    "readOnlySupport": "Contact AJIX support"
   },
   "priority": {
     "low": "Low",
@@ -1716,9 +1732,9 @@
   },
   "createdDateFilter": {
     "title": "Created date",
-    "help": "Choose both dates. The range includes both calendar days in UTC and may cover up to 366 days.",
-    "from": "From (UTC)",
-    "through": "Through (UTC)",
+    "help": "Choose both dates. Both days are included, and the range may cover up to 366 days.",
+    "from": "From",
+    "through": "Through",
     "apply": "Apply dates",
     "clear": "Clear dates",
     "invalid": "Enter a valid start and end date spanning no more than 366 days.",
@@ -2014,7 +2030,11 @@
         "title": "Workspace access",
         "description": "Work with permissions set for your role."
       }
-    }
+    },
+    "readOnlyTitle": "The subscription has ended",
+    "readOnlyBody": "You can still open and read everything. Adding and changing records works again after the subscription is renewed.",
+    "readOnlyBilling": "See subscription and billing",
+    "readOnlyBack": "Back to the dashboard"
   },
   "dashboard": {
     "customizeWidgets": "Customize dashboard",
@@ -2050,7 +2070,7 @@
     "acceptedQuotations": "Accepted quotations",
     "acceptedQuotationsHint": "Customer responses accepted in the selected date range",
     "upcomingActivities": "Upcoming (7 days)",
-    "overdueTasks": "Overdue tasks",
+    "overdueTasks": "Overdue activities",
     "leadsByStatus": "Leads by status",
     "leadSourcesDescription": "Lead counts by source for the selected creation period; conversion uses those leads that have converted.",
     "leadSourcesTotal": "{count, plural, one {# source} other {# sources · scroll to see all}}",
@@ -2074,7 +2094,13 @@
     "nothingDue": "Nothing due. Enjoy the calm.",
     "scopeNote": "Figures include only records you are allowed to see.",
     "currencyNote": "Monetary totals include {currency} records only.",
-    "loadError": "Could not load the dashboard."
+    "loadError": "Could not load the dashboard.",
+    "openInvoices": "Unpaid invoices",
+    "openInvoicesHint": "{count} waiting for payment",
+    "overdueInvoices": "Overdue invoices",
+    "overdueInvoicesHint": "{count} past the due date",
+    "receivedInvoices": "Received this month",
+    "receivedInvoicesHint": "Payments on customer invoices"
   },
   "directoryRestore": {
     "open": "Deleted records",
@@ -2987,7 +3013,8 @@
     "campaign_performance": "Campaign performance",
     "department_performance": "Department performance",
     "branch_performance": "Branch performance",
-    "employee_workload": "Employee workload"
+    "employee_workload": "Employee workload",
+    "customer_invoices": "Customer invoices"
   },
   "offboardingPreview": {
     "complete": "Reassign and deactivate",
@@ -3113,7 +3140,13 @@
     "inviteRoleHint": "Decides what they can see and change.",
     "inviteTeamHint": "You can change this later.",
     "moreInvites": "Other invitations",
-    "chooseRole": "Choose a role"
+    "chooseRole": "Choose a role",
+    "tab": {
+      "people": "People",
+      "invitations": "Invitations",
+      "leaving": "Someone is leaving",
+      "structure": "Teams and departments"
+    }
   },
   "workspaceEffectiveRole": {
     "mfaRequired": "Requires verified two-step sign-in",
@@ -3762,7 +3795,19 @@
     "actionsHint": "What should AJIX do? Actions run from top to bottom.",
     "chooseValue": "Choose…",
     "personalTitle": "Timing and personal notices",
-    "personalNote": "Extra settings for the saved automation. They are separate from the switch above."
+    "personalNote": "Extra settings for the saved automation. They are separate from the switch above.",
+    "problem": {
+      "overdue": "Reminders for late tasks do not use this switch. Save the rule, then turn on “My scheduled overdue-task reminders” on its page.",
+      "trigger": "Only rules about leads can be switched on: a lead is created, assigned or changes status.",
+      "condition": "A rule can be switched on only with conditions on priority, lead source, score or owner.",
+      "action": "A rule can be switched on only with these actions: create a task, send an in-app notice, change the priority, add a tag.",
+      "field": "A rule can only change the priority. Choose Priority in “Update field”.",
+      "repeat": "Use each kind of action once in a rule. Put the second one in another rule.",
+      "hours": "A task must be due in 1 to 720 hours."
+    },
+    "mfaTitle": "Two-step sign-in is needed to switch on a rule",
+    "mfaBody": "You can write and save rules now. To switch one on, first turn on two-step sign-in, or confirm it for this visit.",
+    "adminOnly": "Only an organization administrator can switch on a rule. You can still save drafts."
   },
   "notifications": {
     "title": "Notifications",
@@ -4411,7 +4456,23 @@
     "integrationEnvNote": "Read from server environment variables; secret values are never displayed.",
     "noAccessOrgs": "No access",
     "invoicePackageFilled": "The first line is this customer's current package and price. Change it if this invoice is for something else.",
-    "invoiceNoPackage": "This customer has no paid package, so enter the item and price yourself."
+    "invoiceNoPackage": "This customer has no paid package, so enter the item and price yourself.",
+    "orgStatusTitle": "{action}: {name}",
+    "orgStatusEffect": {
+      "active": "People of this organization can sign in and work again, as far as their subscription allows.",
+      "suspended": "Everyone in this organization loses access at once. Nothing is deleted, and you can reactivate it at any time.",
+      "archived": "Everyone in this organization loses access at once and it is marked as archived. Nothing is deleted, and you can reactivate it later.",
+      "offboarding": "Everyone in this organization loses access at once and the time for keeping its data starts. When that time ends, the data can be deleted for good. Until then you can reactivate it."
+    },
+    "extendTrial": "Extend trial",
+    "trialHint": "Counted from today, from 1 to 365 days. The trial will end on {date}.",
+    "trialNow": "The trial now ends on {date}.",
+    "allowedRange": "Enter a number from {min} to {max}.",
+    "people": "People",
+    "peopleHint": "Who can sign in to this organization. Up to 50 are shown.",
+    "peopleNone": "Nobody has joined yet.",
+    "peopleError": "The list could not be loaded.",
+    "trialEarlier": "This is earlier than the date the trial ends now. The customer would get fewer days."
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -5322,8 +5383,8 @@
     "activeHint": "Open right now",
     "lost": "Lost deals",
     "lostHint": "Lost in this period",
-    "overdue": "Overdue tasks",
-    "overdueHint": "Past due right now",
+    "overdue": "Overdue activities",
+    "overdueHint": "All kinds, past due right now",
     "change": "Compared with the previous period",
     "changeHint": "The {days} days before this period. Records are counted by who owns them today.",
     "changeValue": "{now} now, {before} before ({change})",
@@ -5605,7 +5666,7 @@
     "stopComparing": "Stop comparing",
     "goals": "Goals",
     "comparison": "Compared with the previous period",
-    "comparisonDates": "Previous period (UTC): {dates}",
+    "comparisonDates": "Previous period: {dates}",
     "comparisonUnavailable": "The previous period could not be loaded.",
     "thisPeriod": "This period: {measure}",
     "previousPeriod": "Previous period: {measure}",
@@ -5614,8 +5675,8 @@
     "previousColumn": "Previous period",
     "records": "Records",
     "openRecords": "Open records",
-    "recordsNote": "Opens the matching list. Lead lists also use whole report days, in UTC. Deal, quotation and activity lists show matching records from any date.",
-    "filePeriod": "Period (UTC): {period}",
+    "recordsNote": "Opens the matching list. Lead lists also use whole report days. Deal, quotation and activity lists show matching records from any date.",
+    "filePeriod": "Period: {period}",
     "fileSnapshot": "Current snapshot",
     "fileFooter": "Contains only records the exporting person can see.",
     "column": {
@@ -5652,17 +5713,23 @@
       "open_deals": "Open deals",
       "open_activities": "Open activities",
       "section": "Section",
-      "window": "Measured"
+      "window": "Measured",
+      "invoices": "Invoices",
+      "invoiced_value": "Invoiced",
+      "received_value": "Received",
+      "outstanding_value": "Still due",
+      "overdue_value": "Late"
     },
     "definition": {
-      "revenue_by_month": "Deals by the month they were won, in UTC. Values count only deals in the workspace currency.",
+      "revenue_by_month": "Deals by the month they were won. Values count only deals in the workspace currency.",
       "customer_value": "Deals won in the period with a linked company you can see. The 50 highest are listed; values count only deals in the workspace currency.",
       "companies_by_industry": "Companies added in the period, grouped by the industry on their record.",
       "product_performance": "Lines on the current version of quotations created in the period. Accepted value includes tax and counts only quotations in the workspace currency. The 50 highest are listed.",
       "campaign_performance": "Leads created in the period that are linked to a campaign. Conversions may have happened later.",
       "department_performance": "Records count for the department their owner belongs to today.",
       "branch_performance": "Records count for the branch their owner belongs to today.",
-      "employee_workload": "Open records each member owns right now."
+      "employee_workload": "Open records each member owns right now.",
+      "customer_invoices": "Invoices by the month of their invoice date. Drafts and cancelled invoices are left out. Amounts count only invoices in the workspace currency."
     },
     "dashboardFile": "Dashboard",
     "window": {
@@ -6121,7 +6188,8 @@
     "activities": "Activities",
     "timeline": "Notes and timeline",
     "details": "Details",
-    "attachments": "Files"
+    "attachments": "Files",
+    "more": "Rating, score and branch"
   },
   "recordSummary": {
     "id": "ID",
@@ -6446,7 +6514,8 @@
     "restrictedInvitations": "Restricted invitations",
     "security": "Security",
     "supportHistory": "Support access history",
-    "updates": "Product updates"
+    "updates": "Product updates",
+    "views": "Views of this list"
   },
   "metricDefinitions": {
     "title": "Metric definitions",
@@ -6513,7 +6582,8 @@
       "campaign_performance": "Leads created in the period for each campaign, with how many have been converted by now.",
       "department_performance": "Leads and won deals in the period, counted for the department their owner belongs to today.",
       "branch_performance": "Leads and won deals in the period, counted for the branch their owner belongs to today.",
-      "employee_workload": "Open leads, deals and activities each active member owns now, and how many activities are overdue."
+      "employee_workload": "Open leads, deals and activities each active member owns now, and how many activities are overdue.",
+      "customer_invoices": "Invoices sent to customers in the period, by month: how much was invoiced, received, is still due, and is late today."
     }
   },
   "recordLayouts": {
@@ -7256,7 +7326,10 @@
     "siDelete": "An issued invoice cannot be deleted. Cancel it instead.",
     "siDays": "Choose between 0 and 365 days.",
     "siLong": "The text is too long.",
-    "siDeal": "Deal not found."
+    "siDeal": "Deal not found.",
+    "autoMfa": "Turn on two-step sign-in first. A rule can be switched on only after it.",
+    "autoOwner": "Only an organization administrator can switch on a rule.",
+    "autoOther": "This rule cannot be switched on yet. Check its trigger, conditions and actions, then try again."
   },
   "charts": {
     "series": "Show or hide series",
@@ -7361,7 +7434,8 @@
     "ready": "Everything needed is here. You can save.",
     "needed": "Needed details",
     "filled": "filled in",
-    "missing": "still needed"
+    "missing": "still needed",
+    "fix": "Something needs correcting. Look for the red message."
   },
   "invoiceDesign": {
     "title": "Choose an invoice design",
@@ -7573,5 +7647,25 @@
     "dueDaysHint": "The due date is set this many days after the invoice date",
     "locked": "This invoice is already issued and can no longer be edited.",
     "openInvoice": "Open invoice"
+  },
+  "recordQuickBar": {
+    "label": "Quick actions",
+    "call": "Call",
+    "note": "Note",
+    "followUp": "Follow-up"
+  },
+  "activityBulk": {
+    "label": "Change selected activities",
+    "selected": "{count, plural, one {1 activity selected} other {# activities selected}}",
+    "owner": "Give to",
+    "chooseOwner": "Choose a person",
+    "reassign": "Reassign",
+    "due": "New due date",
+    "move": "Move",
+    "done": "Mark as done",
+    "clear": "Clear selection",
+    "all": "Select every open activity on this page",
+    "pick": "Select {subject}",
+    "partly": "{done} of {total} changed. The rest are not yours to change."
   }
 }

@@ -25,6 +25,11 @@ import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
 const text = "text-sm whitespace-pre-wrap wrap-anywhere";
 
+export async function generateMetadata() {
+  const t = await getTranslations("salesInvoices");
+  return { title: t("title") };
+}
+
 export default async function InvoicePage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

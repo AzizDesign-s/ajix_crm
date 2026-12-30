@@ -2,6 +2,7 @@
 
 import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useSaveFailure } from "@/hooks/use-save-failure";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ export function RecordQuickEditModal({
   const tc = useTranslations("common");
   const tp = useTranslations("priority");
   const router = useRouter();
+  const failed = useSaveFailure();
   const form = useId();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -68,7 +70,7 @@ export function RecordQuickEditModal({
         router.refresh();
         onClose();
       } catch {
-        setProblem(tc("unknownError"));
+        setProblem(await failed());
       }
     });
   }

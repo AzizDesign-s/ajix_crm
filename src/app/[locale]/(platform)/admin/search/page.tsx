@@ -17,6 +17,10 @@ import type { SearchParams } from "@/lib/list-params";
 
 const limitPerSource = 10;
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "البحث في سجلات المنصة" : "Search platform records" };
+}
+
 export default async function RecordSearch({
   params,
   searchParams,
@@ -40,8 +44,8 @@ export default async function RecordSearch({
       <PageHeader
         title={title}
         description={t(
-          "Find organizations, packages and invoice numbers you can access. Up to 10 results per section.",
-          "ابحث عن المؤسسات والباقات وأرقام الفواتير التي تملك صلاحية عرضها. حتى 10 نتائج لكل قسم.",
+          "Find organizations by name or by a person’s name, email or phone, and packages and invoice numbers. Up to 10 results per section.",
+          "ابحث عن المؤسسات بالاسم أو باسم شخص أو بريده أو هاتفه، وعن الباقات وأرقام الفواتير. حتى 10 نتائج لكل قسم.",
         )}
       />
       {!sources.length ? (
@@ -55,7 +59,7 @@ export default async function RecordSearch({
           className="mb-6 flex min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4 sm:p-5"
         >
           <FormField
-            label={t("Name or invoice number", "الاسم أو رقم الفاتورة")}
+            label={t("Name, email, phone or invoice number", "الاسم أو البريد أو الهاتف أو رقم الفاتورة")}
             className="min-w-0 basis-full sm:flex-1"
             htmlFor="admin-search"
           >
@@ -113,6 +117,9 @@ export default async function RecordSearch({
                       <li key={row.id} className="py-2">
                         <Link href={row.href} className="block font-medium break-words hover:underline">
                           <bdi>{row.label}</bdi>
+                          {row.detail ? (
+                            <span className="block text-13 font-normal text-muted">{row.detail}</span>
+                          ) : null}
                         </Link>
                       </li>
                     ))}

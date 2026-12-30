@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/errors";
+import { useSaveFailure } from "./use-save-failure";
 
 /** Sent on the window after a server action succeeds, for parts of the page that keep their own copy of the day. */
 export const WORK_SAVED = "ajix-work-saved";
@@ -13,6 +14,7 @@ export const WORK_SAVED = "ajix-work-saved";
 export function useAction() {
   const t = useTranslations("common");
   const router = useRouter();
+  const failed = useSaveFailure();
   const [pending, startTransition] = useTransition();
 
   const run = useCallback(
@@ -35,12 +37,12 @@ export function useAction() {
               resolve(false);
             }
           } catch {
-            toast.error(t("unknownError"));
+            await failed();
             resolve(false);
           }
         });
       }),
-    [router, t],
+    [router, t, failed],
   );
 
   return { run, pending };

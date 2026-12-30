@@ -13,6 +13,11 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("admin");
+  return { title: t("invoiceNew") };
+}
+
 export default async function NewInvoicePage({
   params,
   searchParams,

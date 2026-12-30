@@ -7,7 +7,7 @@ import { Falcon } from "@/components/motion/falcon";
 import { cn } from "@/lib/utils";
 
 type Field = { id: string; label: string; done: boolean };
-type Reading = { name: string; fields: Field[] };
+type Reading = { invalid: boolean; name: string; fields: Field[] };
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const REQUIRED = ["input", "select", "textarea"].map((tag) => tag + "[required]").join(",");
@@ -25,7 +25,11 @@ function read(frame: Element): Reading {
   const first = frame.querySelector<HTMLInputElement>(
     "input:is([type='text'], :not([type])):not([readonly], [disabled], [role='combobox'])",
   );
-  return { name: first?.value.trim() ?? "", fields: fields.filter((field) => field.label) };
+  return {
+    invalid: Boolean(frame.querySelector("[aria-invalid='true']")),
+    name: first?.value.trim() ?? "",
+    fields: fields.filter((field) => field.label),
+  };
 }
 
 /**
@@ -35,7 +39,7 @@ function read(frame: Element): Reading {
 export function CreateBuddy({ title, compact }: { title: string; compact?: boolean }) {
   const t = useTranslations("createBuddy");
   const root = useRef<HTMLDivElement>(null);
-  const [reading, setReading] = useState<Reading>({ name: "", fields: [] });
+  const [reading, setReading] = useState<Reading>({ invalid: false, name: "", fields: [] });
   useEffect(() => {
     const frame = root.current?.closest("[data-create-frame]");
     if (!frame) return;
@@ -61,9 +65,9 @@ export function CreateBuddy({ title, compact }: { title: string; compact?: boole
       frame.removeEventListener("change", update);
     };
   }, []);
-  const { name, fields } = reading;
+  const { name, fields, invalid } = reading;
   const done = fields.filter((field) => field.done).length;
-  const complete = fields.length > 0 && done === fields.length;
+  const complete = fields.length > 0 && done === fields.length && !invalid;
   return (
     <div ref={root} data-create-buddy="" data-compact={compact ? "" : undefined} className="create-buddy hero dark">
       <div className={cn("flex items-center gap-4", !compact && "lg:block")}>
@@ -80,11 +84,13 @@ export function CreateBuddy({ title, compact }: { title: string; compact?: boole
             {name || t("start")}
           </p>
           <p className="mt-1 text-sm text-muted" aria-live="polite">
-            {fields.length === 0
-              ? t("noRequired")
-              : complete
-                ? t("ready")
-                : t("progress", { done, total: fields.length })}
+            {invalid
+              ? t("fix")
+              : fields.length === 0
+                ? t("noRequired")
+                : complete
+                  ? t("ready")
+                  : t("progress", { done, total: fields.length })}
           </p>
         </div>
       </div>

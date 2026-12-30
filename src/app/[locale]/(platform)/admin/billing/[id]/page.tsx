@@ -22,6 +22,11 @@ import { canPlatform } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("billing") };
+}
+
 export default async function InvoiceDetail({
   params,
   searchParams,

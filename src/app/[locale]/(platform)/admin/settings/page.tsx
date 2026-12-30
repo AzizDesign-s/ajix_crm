@@ -22,9 +22,18 @@ import { first, type SearchParams } from "@/lib/list-params";
 import { canPlatform } from "@/lib/permissions";
 
 const base = "/admin/settings";
-export async function generateMetadata() {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const t = await getTranslations("nav");
-  return { title: t("platformSettings") };
+  const copy = settingsHubCopy((await params).locale);
+  const tab = first((await searchParams).tab);
+  const name = tab && Object.hasOwn(copy, tab) ? copy[tab as keyof typeof copy] : null;
+  return { title: typeof name === "string" ? `${name} · ${t("platformSettings")}` : t("platformSettings") };
 }
 export default async function PlatformSettingsPage({
   params,

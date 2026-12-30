@@ -470,11 +470,13 @@ export function OrgStatusControls({
   orgId,
   status,
   slug: orgSlug,
+  name,
   canDelete,
 }: {
   orgId: string;
   status: string;
   slug: string;
+  name: string;
   canDelete: boolean;
 }) {
   const t = useTranslations("admin");
@@ -513,7 +515,8 @@ export function OrgStatusControls({
       <Modal
         open={target !== null}
         onOpenChange={(o) => !o && setTarget(null)}
-        title={options.find((o) => o.key === target)?.label ?? ""}
+        title={target ? t("orgStatusTitle", { action: options.find((o) => o.key === target)?.label ?? "", name }) : ""}
+        description={target ? t(`orgStatusEffect.${target}` as "orgStatusEffect.active") : undefined}
         size="sm"
         footer={
           <>
@@ -521,13 +524,14 @@ export function OrgStatusControls({
               {tc("cancel")}
             </Button>
             <Button
+              variant={target === "active" ? "primary" : "danger"}
               loading={pending}
               disabled={target !== "active" && reason.trim().length < 3}
               onClick={() =>
                 void run(() => setOrganizationStatus(orgId, target!, reason), { onSuccess: () => setTarget(null) })
               }
             >
-              {tc("confirm")}
+              {options.find((o) => o.key === target)?.label ?? tc("confirm")}
             </Button>
           </>
         }

@@ -4,6 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { ImportWizard } from "@/features/imports/import-wizard";
 import { requirePermission } from "@/lib/auth/workspace";
 
+export async function generateMetadata() {
+  const [t, tn] = await Promise.all([getTranslations("imports"), getTranslations("nav")]);
+  return { title: `${t("title")} · ${tn("products")}` };
+}
+
 export default async function ImportProductsPage() {
   await requirePermission("products.import", { write: true });
   const t = await getTranslations("imports");

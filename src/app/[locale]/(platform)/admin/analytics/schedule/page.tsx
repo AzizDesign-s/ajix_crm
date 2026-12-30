@@ -10,6 +10,10 @@ import { requirePlatform } from "@/lib/auth/platform";
 import type { SearchParams } from "@/lib/list-params";
 import { formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "معاينة جدول تحديث التقرير" : "Report refresh schedule preview" };
+}
+
 export default async function AnalyticsSchedulePreview({
   params,
   searchParams,

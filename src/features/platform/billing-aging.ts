@@ -2,6 +2,9 @@
 const day = 86_400_000;
 const uaeOffset = 4 * 60 * 60 * 1000;
 
+/** Today in the UAE. An unpaid invoice due before it is late. */
+export const unpaidPastDue = (now: Date) => new Date(now.getTime() + uaeOffset).toISOString().slice(0, 10);
+
 export function invoiceAging(value: string | undefined, now: Date) {
   const date = (daysAgo: number) => new Date(now.getTime() + uaeOffset - daysAgo * day).toISOString().slice(0, 10);
   switch (value) {

@@ -19,6 +19,11 @@ import { canWrite, fieldAccess } from "@/lib/permissions";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: t("quotations") };
+}
+
 export default async function EditQuotationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requirePermission("quotations.update", { write: true });

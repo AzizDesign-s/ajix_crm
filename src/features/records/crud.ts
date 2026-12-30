@@ -57,7 +57,13 @@ export async function saveOwnedRecord<T extends Record<string, unknown>>(opts: {
     if (opts.expectedUpdatedAt !== undefined)
       query = query.is("deleted_at", null).eq("updated_at", opts.expectedUpdatedAt);
     const { data: current } = await query.maybeSingle();
-    if (!current) return unavailableWorkspaceEdit(opts.expectedUpdatedAt);
+    if (!current)
+      return unavailableWorkspaceEdit(opts.expectedUpdatedAt, {
+        client: supabase,
+        table: opts.table,
+        org: ctx.organization.id,
+        id: opts.id,
+      });
     existing = (current.custom_fields as Record<string, unknown>) ?? {};
   }
   const custom = validateCustomFields(

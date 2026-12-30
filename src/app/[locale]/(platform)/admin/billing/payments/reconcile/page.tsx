@@ -3,6 +3,10 @@ import { canPlatform } from "@/lib/permissions";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { requirePlatform } from "@/lib/auth/platform";
 import { ReconcileForm } from "./form";
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: (await params).locale === "ar" ? "مقارنة المدفوعات" : "Payment comparison" };
+}
+
 export default async function ReconciliationPage({ params }: { params: Promise<{ locale: string }> }) {
   const access = await requirePlatform("billing.read");
   const ar = (await params).locale === "ar";

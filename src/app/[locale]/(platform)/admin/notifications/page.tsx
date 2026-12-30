@@ -11,6 +11,11 @@ import { Link } from "@/i18n/navigation";
 import { requirePlatform } from "@/lib/auth/platform";
 import { cn, formatDateTime } from "@/lib/utils";
 
+export async function generateMetadata() {
+  const t = await getTranslations("notifications");
+  return { title: t("title") };
+}
+
 export default async function PlatformNotificationsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   await requirePlatform();

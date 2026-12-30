@@ -119,6 +119,8 @@ export async function requirePermission(permission: string, options: { write?: b
     const moduleKey = permission.split(".")[0] ?? "";
     if (!hasModule(ctx, moduleKey) && !["integrations", "audit"].includes(moduleKey))
       return go(`/app/unavailable?module=${moduleKey}`);
+    if (options.write && ctx.accessLevel === "read" && can(ctx, permission))
+      return go("/unauthorized?reason=read_only");
     return go("/unauthorized");
   }
   return ctx;

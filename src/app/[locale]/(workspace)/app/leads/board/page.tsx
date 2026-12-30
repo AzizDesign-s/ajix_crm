@@ -17,6 +17,11 @@ import { createClient } from "@/lib/supabase/server";
 
 const PER_COLUMN = 50;
 
+export async function generateMetadata() {
+  const t = await getTranslations("leads");
+  return { title: `${t("title")} · ${t("board")}` };
+}
+
 export default async function LeadBoardPage({
   params,
   searchParams,

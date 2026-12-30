@@ -45,6 +45,7 @@ export async function workspaceMatchQuery({
       ? parseCreatedDateRange(
           filterParams,
           !hidden.has("created_at") && plan.view !== "archived" && !needsSafeDirectory(ctx),
+          ctx.organization.timezone,
         )
       : null;
   if (leadDates && !leadDates.ok)

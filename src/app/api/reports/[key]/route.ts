@@ -3,7 +3,7 @@ import { reportFieldsAllowed, reportUsesLeadSourceFilter } from "@/features/repo
 import { resolveWorkspace } from "@/lib/auth/workspace";
 import { toCsv } from "@/lib/csv";
 import { jsonError, requestIdOf } from "@/lib/http";
-import { WORKSPACE_REPORTS } from "@/features/reports/workspace-saved-report-model";
+import { orderInvoiceColumns, WORKSPACE_REPORTS } from "@/features/reports/workspace-saved-report-model";
 import {
   reportDateParams,
   reportHasDateRange,
@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   if (!["csv", "xlsx", "pdf"].includes(format))
     return jsonError(400, "invalid_format", "Choose CSV, Excel or PDF.", requestId);
   const sp = Object.fromEntries(url.searchParams.entries());
-  const period = workspaceReportRange(reportDateParams(url.searchParams), key);
+  const period = workspaceReportRange(reportDateParams(url.searchParams), key, new Date(), ctx.organization.timezone);
   if (!period) return jsonError(400, "invalid_range", "Choose a supported reporting date range.", requestId);
   const filters = Object.fromEntries(
     [
@@ -63,7 +63,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     const input = {
       report: key as (typeof WORKSPACE_REPORTS)[number],
       rows,
-      period: reportHasDateRange(key) ? `${period.from.slice(0, 10)} – ${period.to.slice(0, 10)}` : null,
+      period: reportHasDateRange(key) ? `${period.startDate} – ${period.endDate}` : null,
       locale,
       organization: ctx.organization,
       name: await reportValueNames(key, ctx.organization.id, locale),
@@ -79,7 +79,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
       },
     });
   }
-  const columns = Object.keys(rows[0] ?? {}).map((k) => ({ key: k, label: k }));
+  const columns = orderInvoiceColumns(Object.keys(rows[0] ?? {})).map((k) => ({ key: k, label: k }));
   return new NextResponse(toCsv(columns, rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",

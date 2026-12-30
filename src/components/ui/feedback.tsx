@@ -42,15 +42,19 @@ export function EmptyState({
   icon,
   className,
   compact,
+  level = 3,
 }: {
   title: string;
   body?: string;
   action?: ReactNode;
   icon?: ReactNode;
+  /** 2 when nothing but the page title comes before it. */
+  level?: 2 | 3;
   className?: string;
   /** One quiet line, for small panels where an illustration would outweigh the content. */
   compact?: boolean;
 }) {
+  const Heading = `h${level}` as const;
   if (compact)
     return (
       <div className={cn("flex flex-wrap items-center gap-3 text-sm text-muted", className)}>
@@ -67,7 +71,7 @@ export function EmptyState({
       ) : (
         <Falcon mood="search" className="mb-3" />
       )}
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      <Heading className="text-base font-semibold text-foreground">{title}</Heading>
       {body ? <p className="mt-1 max-w-md text-sm text-muted">{body}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
