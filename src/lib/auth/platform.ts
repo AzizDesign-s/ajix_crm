@@ -30,8 +30,7 @@ export async function requirePlatform(permission?: string) {
 /** Server action counterpart to the page guard. RLS and RPCs re-check permissions. */
 export async function requirePlatformAction(permission: string): Promise<PlatformAccess> {
   const decision = decidePlatformAccess(await getAccessSummary());
-  if (decision.kind === "mfa_required")
-    throw new ActionError("Verify two-factor authentication first.", "mfa_required");
+  if (decision.kind === "mfa_required") throw new ActionError("Verify two-step sign-in first.", "mfa_required");
   if (decision.kind !== "allowed") throw new ActionError("Platform access required.", "forbidden");
   if (!canPlatform(decision.access, permission))
     throw new ActionError("You do not have permission to do this.", "forbidden");

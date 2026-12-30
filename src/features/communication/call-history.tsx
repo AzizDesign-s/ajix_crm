@@ -5,7 +5,9 @@ import { buttonClass } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
 import { Link } from "@/i18n/navigation";
 import { escapeSearch, type SearchParams } from "@/lib/list-params";
-import { can, type WorkspaceContext } from "@/lib/permissions";
+import { activityOwnerOptions } from "@/features/crm/lookups";
+import { LogCall } from "./log-call";
+import { can, canWrite, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import type { ActivityRow } from "@/features/activities/activity-row";
@@ -80,6 +82,7 @@ export async function CallHistory({
             ]}
             resultCount={total}
           >
+            {canWrite(ctx, "activities.create") ? <LogCall owners={await activityOwnerOptions(ctx)} /> : null}
             <Link href="/app/activities" className={buttonClass("outline", "sm")}>
               {t("callOpenActivities")}
             </Link>

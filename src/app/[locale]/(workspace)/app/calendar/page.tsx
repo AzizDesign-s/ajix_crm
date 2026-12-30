@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/ui/feedback";
 import { Card } from "@/components/ui/card";
 
 import { CalendarView, type CalendarEvent, type CalendarViewMode } from "@/features/calendar/calendar-view";
-import { activityOwnerOptions, memberNameMap, memberOptions } from "@/features/crm/lookups";
+import { activityOwnerOptions, meetingPeopleOptions, memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
 import { canWrite } from "@/lib/permissions";
@@ -56,11 +56,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     .order("due_at", { ascending: true })
     .order("id")
     .limit(2000);
-  const [names, owners, assignable, availabilityOwners] = await Promise.all([
+  const [names, owners, assignable, availabilityOwners, people] = await Promise.all([
     memberNameMap(ctx.organization.id),
     memberOptions(ctx.organization.id),
     activityOwnerOptions(ctx),
     workspaceAvailabilityPeople(ctx.organization.id),
+    meetingPeopleOptions(ctx),
   ]);
   const availabilityPeople = (availabilityOwners ?? []).flatMap((value) => {
     const label = value === ctx.userId ? availability("me") : names.get(value);
@@ -133,6 +134,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             timezone={ctx.organization.timezone}
             owners={owners}
             assignable={assignable}
+            people={people}
             who={who}
             filters={filters}
             canCreate={canWrite(ctx, "activities.create")}

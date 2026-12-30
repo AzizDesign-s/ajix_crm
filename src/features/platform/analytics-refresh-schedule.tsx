@@ -48,10 +48,7 @@ export async function AnalyticsRefreshSchedule({
         </p>
         {!mfa ? (
           <Alert tone="warning">
-            {label(
-              "Verify two-factor authentication to manage this schedule.",
-              "تحقق من المصادقة الثنائية لإدارة هذا الجدول.",
-            )}
+            {label("Verify two-step sign-in to manage this schedule.", "أكمل التحقق بخطوتين لإدارة هذا الجدول.")}
           </Alert>
         ) : !available ? (
           <Alert tone="warning">

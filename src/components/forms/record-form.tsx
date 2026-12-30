@@ -440,7 +440,7 @@ export function RecordForm({
                 >
                   <MultiSelect
                     label={f.label}
-                    placeholder={f.placeholder ?? "-"}
+                    placeholder={f.placeholder ?? "—"}
                     value={selected}
                     options={options}
                     onChange={field.onChange}

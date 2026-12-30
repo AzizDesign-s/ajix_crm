@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/controls";
 import { Alert } from "@/components/ui/feedback";
-import { IMPORT_FIELDS, type ImportEntity, type ImportField } from "@/lib/import";
+import { IMPORT_FIELDS, skippedColumns, type ImportEntity, type ImportField } from "@/lib/import";
 import { toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { previewImport, runImport, validateImport } from "./actions";
@@ -54,6 +54,14 @@ export function ImportWizard({
   const [result, setResult] = useState<{ imported: number; failed: number } | null>(null);
   const [pending, start] = useTransition();
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+
+  const skipped = preview ? skippedColumns(preview.headers, mapping) : [];
+  const skippedNote = skipped.length ? (
+    <Alert tone="warning" title={t("columnsSkipped", { count: skipped.length })}>
+      <bdi>{skipped.join(", ")}</bdi>
+      {step === 2 ? <span className="block">{t("columnsSkippedHelp")}</span> : null}
+    </Alert>
+  ) : null;
 
   const steps = [t("step1"), t("step2"), t("step3")];
 
@@ -201,6 +209,7 @@ export function ImportWizard({
             description={`${file?.name} · ${preview.total}`}
             actions={<FileSpreadsheet className="size-5 text-muted" />}
           />
+          {skippedNote ? <CardBody>{skippedNote}</CardBody> : null}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-surface-muted/60 text-xs text-muted">
@@ -267,6 +276,7 @@ export function ImportWizard({
         <Card>
           <CardHeader title={t("step3")} />
           <CardBody className="space-y-4">
+            {skippedNote}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-border p-3">
                 <p className="text-xs text-muted">{t("valid")}</p>

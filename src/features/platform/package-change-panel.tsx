@@ -28,8 +28,8 @@ export async function PackageChangePanel({
         <CardHeader
           title={title}
           description={t(
-            "Complete two-factor verification to view package inquiries.",
-            "أكمل التحقق الثنائي لعرض استفسارات الباقات.",
+            "Complete two-step sign-in to view package inquiries.",
+            "أكمل التحقق بخطوتين لعرض استفسارات الباقات.",
           )}
           actions={
             <TwoFactorLink

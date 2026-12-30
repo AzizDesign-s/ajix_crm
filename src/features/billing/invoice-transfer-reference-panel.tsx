@@ -25,10 +25,7 @@ export async function InvoiceTransferReferencePanel({
       <Card>
         <CardHeader
           title={title}
-          description={t(
-            "Complete two-factor verification to access references.",
-            "أكمل التحقق الثنائي للوصول إلى المراجع.",
-          )}
+          description={t("Complete two-step sign-in to access references.", "أكمل التحقق بخطوتين للوصول إلى المراجع.")}
           actions={<TwoFactorLink next={(platform ? "/admin/billing/" : "/app/billing?invoice=") + invoice} />}
         />
       </Card>

@@ -84,7 +84,7 @@ export async function TeamSalesTargetPanel({
                   { label: t("won"), value: row.won === null ? "—" : money(row.won) },
                   {
                     label: t("achievement"),
-                    value: row.percentage === null ? "–" : formatNumber(Number(row.percentage), locale) + "%",
+                    value: row.percentage === null ? "—" : formatNumber(Number(row.percentage), locale) + "%",
                   },
                 ]}
               />

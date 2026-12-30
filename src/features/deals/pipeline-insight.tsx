@@ -29,7 +29,7 @@ export async function PipelineInsight({
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const share = (part: number, entered: number) => {
     const rate = conversionRate(part, entered);
-    return rate === null ? "–" : `${percent.format(rate)} (${formatNumber(part, locale)})`;
+    return rate === null ? "—" : `${percent.format(rate)} (${formatNumber(part, locale)})`;
   };
   return (
     <Card className="min-w-0">

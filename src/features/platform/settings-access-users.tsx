@@ -9,6 +9,7 @@ import { requirePlatform } from "@/lib/auth/platform";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { PlatformInviteForm, PlatformUserControls } from "./components";
+import { StaffInviteControls } from "./staff-invite-controls";
 import { accessRoleText, settingsAccessCopy } from "./settings-access-copy";
 
 export default async function SettingsAccessUsers({ locale }: { locale: string }) {
@@ -58,7 +59,7 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
             title={tn("platformUsers")}
             description={
               locale === "ar"
-                ? "تغييرات الوصول تتطلب مصادقة ثنائية. إيقاف الحساب يمنع الوصول إلى المنصة، لكنه لا يلغي جلسات مزود الهوية."
+                ? "تغييرات الوصول تتطلب التحقق بخطوتين. إيقاف الحساب يمنع الوصول إلى المنصة، لكنه لا يلغي جلسات مزود الهوية."
                 : "Access changes require two-step sign-in. Deactivation blocks platform access; it does not revoke identity-provider sessions."
             }
           />
@@ -131,6 +132,9 @@ export default async function SettingsAccessUsers({ locale }: { locale: string }
                     <span className="text-xs text-muted">
                       {copy.expires}: {formatDate(invitation.expires_at, locale)}
                     </span>
+                    {mfaConfirmed && (fullAccess || role?.key !== "super_admin") ? (
+                      <StaffInviteControls invite={invitation.id} email={invitation.email} />
+                    ) : null}
                   </li>
                 );
               })}

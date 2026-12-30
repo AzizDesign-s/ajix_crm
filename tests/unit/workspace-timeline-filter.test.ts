@@ -227,7 +227,7 @@ it("retains a valid assignment diff while ignoring null and scalar historical au
     },
   };
   const rows = timelineDisplayRows([entry], names, copy);
-  expect(rows[0]?.changes).toEqual([{ field: "owner id", from: "-", to: "Visible assigned owner" }]);
+  expect(rows[0]?.changes).toEqual([{ field: "owner id", from: "—", to: "Visible assigned owner" }]);
   expect(matchedCount(match([entry], { keyword: "private scalar marker" }))).toBe(0);
   expect(matchedCount(match([entry], { keyword: "Visible assigned owner" }))).toBe(1);
 });

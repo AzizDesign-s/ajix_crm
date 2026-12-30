@@ -10,6 +10,7 @@ import { getWorkspace } from "@/lib/auth/workspace";
 import { workspaceFormats } from "@/lib/format-preferences";
 import { personalFormats } from "@/lib/format-request";
 import { DisplayCopyCard } from "@/features/profile/display-copy-card";
+import { saveProfileTheme } from "@/features/profile/actions";
 import { ProfileView } from "@/features/profile/profile-view";
 import { AppearancePreferencesForm } from "@/features/platform/settings-personal-controls";
 
@@ -38,7 +39,7 @@ export default async function ProfilePage() {
       display={
         <>
           <div id="preferences" className="scroll-mt-24">
-            <AppearancePreferencesForm locale={locale} />
+            <AppearancePreferencesForm locale={locale} onTheme={saveProfileTheme} />
           </div>
           <FormatPreferencesForm saved={formats} workspace={workspaceFormats(ctx.settings)} />
           <DisplayCopyCard />

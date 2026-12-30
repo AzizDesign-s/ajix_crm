@@ -117,7 +117,7 @@ export default async function SubscriptionDetail({
   const orgHref = "/admin/organizations/" + sub.organization_id;
   const status = (value: string) => t(("subStatus." + value) as "subStatus.active");
   const description = (p: Sub["package_versions"] | null) =>
-    p?.packages?.name ? p.packages.name + " v" + p.version : "-";
+    p?.packages?.name ? p.packages.name + " v" + p.version : "—";
   const scheduled =
     sub.scheduled_change && typeof sub.scheduled_change === "object" && !Array.isArray(sub.scheduled_change)
       ? (sub.scheduled_change as Record<string, unknown>)
@@ -184,7 +184,7 @@ export default async function SubscriptionDetail({
     <>
       <PageHeader
         title={orgName}
-        description={packageValue === "-" ? c.subscriptionsIntro : packageValue}
+        description={packageValue === "—" ? c.subscriptionsIntro : packageValue}
         breadcrumbs={[{ label: tn("subscriptions"), href: list }, { label: orgName }]}
         meta={
           <>
@@ -269,14 +269,14 @@ export default async function SubscriptionDetail({
             />
             <StatCard
               label={t("userLimit")}
-              value={sub.user_limit === null ? "-" : formatNumber(sub.user_limit, locale)}
+              value={sub.user_limit === null ? "—" : formatNumber(sub.user_limit, locale)}
               icon={<UsersRound />}
               color="people"
             />
             <StatCard
               label={tp("storageLimit")}
               value={
-                sub.storage_limit_mb === null ? "-" : <bdi dir="ltr">{formatBytes(sub.storage_limit_mb * 1048576)}</bdi>
+                sub.storage_limit_mb === null ? "—" : <bdi dir="ltr">{formatBytes(sub.storage_limit_mb * 1048576)}</bdi>
               }
               icon={<HardDrive />}
               color="documents"

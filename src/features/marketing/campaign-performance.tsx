@@ -316,7 +316,7 @@ export async function CampaignPerformance({
                 </span>
               ),
               channel: t(`channels.${row.channel}`),
-              utm: <bdi className="block max-w-44 break-words whitespace-normal">{row.utm_campaign ?? "-"}</bdi>,
+              utm: <bdi className="block max-w-44 break-words whitespace-normal">{row.utm_campaign ?? "—"}</bdi>,
               status: <StatusBadge status={row.status} label={t(`statuses.${row.status}`)} />,
               dates: dates.has(row.id) ? (
                 <span className="block text-sm whitespace-nowrap">
@@ -351,11 +351,11 @@ export async function CampaignPerformance({
               cost_per_lead:
                 value?.cost_per_lead && value.currency
                   ? formatCurrency(value.cost_per_lead, value.currency, locale)
-                  : "-",
+                  : "—",
               budget:
                 row.planned_budget !== null && row.budget_currency
                   ? formatCurrency(row.planned_budget, row.budget_currency, locale)
-                  : "-",
+                  : "—",
               actions: <CampaignRowMenu label={tc("actions") + ": " + row.name} items={rowPanels(row)} />,
             },
           };

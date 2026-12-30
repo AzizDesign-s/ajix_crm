@@ -133,11 +133,23 @@ export default async function AdminDashboard({
               note={
                 t("activeOrgs") +
                 " " +
-                formatNumber(d.organizations.active ?? 0, locale) +
+                formatNumber(d.organizations.paying ?? d.organizations.active ?? 0, locale) +
                 " · " +
                 t("trialOrgs") +
                 " " +
-                formatNumber(d.organizations.trial ?? 0, locale)
+                formatNumber(d.organizations.on_trial ?? d.organizations.trial ?? 0, locale) +
+                (d.organizations.paying === undefined
+                  ? ""
+                  : " · " +
+                    t("noAccessOrgs") +
+                    " " +
+                    formatNumber(
+                      Math.max(
+                        0,
+                        (d.organizations.total ?? 0) - d.organizations.paying - (d.organizations.on_trial ?? 0),
+                      ),
+                      locale,
+                    ))
               }
             />
             <OptimusMetricTile

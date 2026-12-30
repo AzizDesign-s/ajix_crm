@@ -132,7 +132,7 @@ export function InviteButton({ roles, teams, disabled }: { roles: Option[]; team
               <Input name="email" type="email" dir="ltr" autoComplete="off" required />
             </FormField>
             <FormField label={t("role")} required hint={t("inviteRoleHint")}>
-              <Select name="role_id" options={roles} />
+              <Select name="role_id" options={roles} placeholder={t("chooseRole")} defaultValue="" required />
             </FormField>
             <FormField label={t("team")} hint={t("inviteTeamHint")}>
               <Select name="team_id" options={teams} placeholder={t("directoryUnassigned")} />
@@ -242,7 +242,7 @@ export function MembersTable({
               </div>
               <div className="min-w-0">
                 <dt className="text-xs text-muted">{employeeDetail("license")}</dt>
-                <dd className="break-words">{m.license_key ? employeeDetail("licenses." + m.license_key) : "-"}</dd>
+                <dd className="break-words">{m.license_key ? employeeDetail("licenses." + m.license_key) : "—"}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-xs text-muted">{t("team")}</dt>
@@ -317,9 +317,9 @@ export function MembersTable({
               <tr key={m.membership_id}>
                 <td className="px-4 py-2.5">{memberIdentity(m)}</td>
                 <td className="px-4 py-2.5">{m.role_name}</td>
-                <td className="px-4 py-2.5">{m.license_key ? employeeDetail("licenses." + m.license_key) : "-"}</td>
+                <td className="px-4 py-2.5">{m.license_key ? employeeDetail("licenses." + m.license_key) : "—"}</td>
                 <td className="px-4 py-2.5 text-muted">
-                  <p>{m.team_name ?? "-"}</p>
+                  <p>{m.team_name ?? "—"}</p>
                   {m.department_name ? (
                     <p className="mt-1 text-xs">
                       {t("directoryDepartment")}: {m.department_name}
@@ -653,7 +653,7 @@ export function TeamsManager({
                 </p>
               ) : null}
               <p className="text-xs text-muted">
-                {t("leader")}: {members.find((m) => m.value === team.leader_id)?.label ?? "-"} · {team.count}
+                {t("leader")}: {members.find((m) => m.value === team.leader_id)?.label ?? "—"} · {team.count}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

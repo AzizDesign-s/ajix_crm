@@ -65,7 +65,7 @@ export async function MonthlySalesTargetPanel({ orgId, locale }: { orgId: string
                 label: t("Achievement", "نسبة الإنجاز"),
                 value:
                   parsed.data.target === null
-                    ? "–"
+                    ? "—"
                     : new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(
                         parsed.data.achieved / parsed.data.target,
                       ),

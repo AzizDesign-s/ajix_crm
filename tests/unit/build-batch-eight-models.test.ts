@@ -202,7 +202,7 @@ describe("records", () => {
     expect(rows[0]).toMatchObject({
       kind: "assignment",
       title: "<assignment.changed>",
-      changes: [{ field: "Owner", from: "Sara", to: "-" }],
+      changes: [{ field: "Owner", from: "Sara", to: "—" }],
     });
     expect(JSON.stringify(rows)).not.toContain(id(2));
     expect(rows[1]?.title).toBe("<file.removed>: plan.pdf");

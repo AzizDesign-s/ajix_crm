@@ -51,7 +51,7 @@ const words = {
       not_pending: "This inquiry is no longer actionable.",
       conflict: "The current subscription changed. Refresh and try again.",
       invalid: "Enter a valid number of seats.",
-      forbidden: "Requires authorized access and two-factor verification.",
+      forbidden: "Requires authorized access and two-step sign-in.",
       unavailable: "Could not confirm the result.",
     },
   },

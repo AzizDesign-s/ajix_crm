@@ -16,6 +16,7 @@ const staticLinks = {
   "/app/team": "team.read",
   "/app/settings/support-access": "settings.manage",
   "/app/settings/subscription": "settings.manage",
+  "/app/billing": "settings.manage",
   "/app/settings/integrations": "integrations.manage",
   "/app/approvals": "quotations.read",
 } as const;

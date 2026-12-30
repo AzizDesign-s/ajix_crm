@@ -206,7 +206,7 @@ export default async function SubscriptionsPage({
             ) : null}
             {canViewOrg ? orgs : null}
             <Link href="/admin/automation" className={buttonClass("outline")}>
-              {locale === "ar" ? "معاينة الأتمتة" : "Automation preview"}
+              {locale === "ar" ? "المواعيد القادمة" : "Upcoming deadlines"}
             </Link>
           </div>
         }

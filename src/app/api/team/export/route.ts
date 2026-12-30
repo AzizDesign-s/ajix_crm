@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!resolved.ok) return jsonError(resolved.status, "forbidden", "Workspace access required.", id);
   const ctx = resolved.ctx;
   if (!can(ctx, "team.read") || !can(ctx, "team.export") || (await getAccessSummary())?.aal !== "aal2")
-    return jsonError(403, "forbidden", "Directory export permission and MFA are required.", id);
+    return jsonError(403, "forbidden", "Directory export permission and two-step sign-in are required.", id);
   const db = await createClient();
   const result = await db.rpc("workspace_export_employee_directory", { p_org: ctx.organization.id, p_confirm: true });
   if (result.error)

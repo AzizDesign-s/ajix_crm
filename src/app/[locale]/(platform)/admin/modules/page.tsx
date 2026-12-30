@@ -158,8 +158,8 @@ export default async function ModulesPage({
                     </Badge>
                   ),
                 },
-                { label: c.requires, value: selectedInfo.prerequisites.map(mName).join(", ") || "-" },
-                { label: c.usedBy, value: selectedInfo.dependents.join(", ") || "-" },
+                { label: c.requires, value: selectedInfo.prerequisites.map(mName).join(", ") || "—" },
+                { label: c.usedBy, value: selectedInfo.dependents.join(", ") || "—" },
                 ...(!selectedInfo.system
                   ? [
                       {
@@ -260,11 +260,11 @@ export default async function ModulesPage({
                       category: <Badge>{c[m.category as keyof typeof c] ?? m.category}</Badge>,
                       status: <Badge tone={m.is_available || info.system ? "green" : "slate"}>{c[info.state]}</Badge>,
                       usage: info.system
-                        ? "-"
+                        ? "—"
                         : info.workspaceCount === null
                           ? c.usageUnknown
                           : formatNumber(info.workspaceCount, locale),
-                      dependencies: info.prerequisites.map(mName).join(", ") || "-",
+                      dependencies: info.prerequisites.map(mName).join(", ") || "—",
                       actions: (
                         <AdminRowAction href={hrefFor(m.key) + "#module-details"} label={tc("details")} kind="view" />
                       ),

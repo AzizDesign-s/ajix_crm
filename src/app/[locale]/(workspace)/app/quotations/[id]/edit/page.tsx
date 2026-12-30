@@ -1,3 +1,4 @@
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -14,7 +15,7 @@ import {
 import { quotationInternalNote, quotationVersionPublicColumns } from "@/features/quotations/internal-note-model";
 import { QuotationBuilder, type BuilderItem } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
-import { fieldAccess } from "@/lib/permissions";
+import { canWrite, fieldAccess } from "@/lib/permissions";
 import { requirePermission } from "@/lib/auth/workspace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -115,6 +116,8 @@ export default async function EditQuotationPage({ params }: { params: Promise<{ 
           contacts={lookups.contacts}
           companies={lookups.companies}
           deals={lookups.deals}
+          canAddCompany={canWrite(ctx, "companies.create") && !needsSafeDirectory(ctx)}
+          canAddContact={canWrite(ctx, "contacts.create") && !needsSafeDirectory(ctx)}
           defaultVat={Number(ctx.settings.tax_settings?.default_rate ?? siteConfig.defaultVatRate)}
           approvalRequired={q.approval_required}
         />

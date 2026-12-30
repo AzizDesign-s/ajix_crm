@@ -175,7 +175,7 @@ export function RecordNotesPanel({
                       {t("pinned")}
                     </span>
                   ) : null}
-                  <span>{n.mine ? t("own") : n.authorId && names[n.authorId] ? names[n.authorId] : "-"}</span>
+                  <span>{n.mine ? t("own") : n.authorId && names[n.authorId] ? names[n.authorId] : "—"}</span>
                   <time dateTime={n.createdAt}>{formatDateTime(n.createdAt, formatLocale, timezone)}</time>
                   {n.updatedAt !== n.createdAt ? <span>{t("changed")}</span> : null}
                 </div>

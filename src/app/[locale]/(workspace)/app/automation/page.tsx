@@ -284,7 +284,7 @@ export default async function AutomationPage({
                   ))}
                 </span>
               ) : (
-                "-"
+                "—"
               ),
               runs: formatNumber(w.run_count, locale),
               ...(usage.success

@@ -4,6 +4,9 @@ import { z } from "zod";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/badge";
+import { Plus } from "lucide-react";
+import { buttonClass } from "@/components/ui/button";
+import { quotationPricingEditable, quotationTitleEditable } from "@/features/quotations/pdf-model";
 import { Link } from "@/i18n/navigation";
 import { canWrite, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -50,10 +53,9 @@ export async function RelatedWorkspaceRecords({
   contactArchived?: boolean;
   companyArchived?: boolean;
 }) {
-  const [t, nav, common, quotations, db, archive] = await Promise.all([
+  const [t, nav, quotations, db, archive] = await Promise.all([
     getTranslations("relatedWorkspaceRecords"),
     getTranslations("nav"),
-    getTranslations("common"),
     getTranslations("quotations"),
     createClient(),
     getTranslations("contactArchive"),
@@ -72,6 +74,13 @@ export async function RelatedWorkspaceRecords({
       {parent === "companies" ? <CompanyCommercialHistory ctx={ctx} id={id} locale={locale} /> : null}
     </>
   );
+  const open = parent === "companies" ? !companyArchived : !contactArchived;
+  const canAdd = {
+    contacts: open && parent === "companies" && canWrite(ctx, "contacts.create"),
+    deals: open && canWrite(ctx, "deals.create"),
+    quotations:
+      open && canWrite(ctx, "quotations.create") && quotationPricingEditable(ctx) && quotationTitleEditable(ctx),
+  };
   if (error || !result.success)
     return (
       <>
@@ -94,16 +103,13 @@ export async function RelatedWorkspaceRecords({
             <CardHeader
               title={t("group", { records: nav(kind) })}
               actions={
-                (kind === "contacts" &&
-                  parent === "companies" &&
-                  !companyArchived &&
-                  canWrite(ctx, "contacts.create")) ||
-                (kind === "deals" && parent === "contacts" && !contactArchived && canWrite(ctx, "deals.create")) ? (
+                canAdd[kind] ? (
                   <Link
-                    className="text-sm text-primary hover:underline"
+                    className={buttonClass("outline", "sm")}
                     href={`/app/${kind}/new?${parent === "companies" ? "company" : "contact"}=${id}`}
                   >
-                    {common("add")}
+                    <Plus aria-hidden />
+                    {t(`new.${kind}`)}
                   </Link>
                 ) : undefined
               }

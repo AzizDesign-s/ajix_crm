@@ -26,7 +26,7 @@ export async function BillingContactCard({ org, editable }: { org: string; edita
           <DescriptionList
             items={(["name", "email", "phone", "address", "city"] as const).map((key) => ({
               label: tc(key),
-              value: contact[key] ? <bdi className="break-words">{contact[key]}</bdi> : "–",
+              value: contact[key] ? <bdi className="break-words">{contact[key]}</bdi> : "—",
             }))}
           />
         ) : (

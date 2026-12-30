@@ -392,7 +392,7 @@ export default async function SupportDeskPage({
                   ),
                   scope: (
                     <div className="max-w-xs whitespace-normal">
-                      {(grant.module_scope ?? []).map((key: string) => moduleLabels.get(key) ?? key).join(", ") || "–"}
+                      {(grant.module_scope ?? []).map((key: string) => moduleLabels.get(key) ?? key).join(", ") || "—"}
                       <p className="mt-1 text-xs text-muted">
                         {t("durationHours")}: {grant.duration_hours}
                       </p>

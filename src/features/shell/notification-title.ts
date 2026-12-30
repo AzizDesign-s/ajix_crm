@@ -12,6 +12,10 @@ const sentences: [en: string, ar: string][] = [
   ["Leads assigned to you: {0}", "عملاء محتملون أُسندوا إليك: {0}"],
   ["Deals assigned to you: {0}", "صفقات أُسندت إليك: {0}"],
   ["Activities assigned to you: {0}", "أنشطة أُسندت إليك: {0}"],
+  ["New invoice {0}, due {1}", "فاتورة جديدة {0} مستحقة في {1}"],
+  ["Customer accepted quotation {0}", "قبل العميل عرض السعر {0}"],
+  ["Customer declined quotation {0}", "رفض العميل عرض السعر {0}"],
+  ["Customer asked for changes to quotation {0}", "طلب العميل تعديل عرض السعر {0}"],
   ["Your deal was marked as won", "تم تسجيل صفقتك كصفقة رابحة"],
   ["Your deal was marked as lost", "تم تسجيل صفقتك كصفقة خاسرة"],
   ["You were added to a meeting", "تمت إضافتك إلى اجتماع"],
@@ -78,15 +82,25 @@ const compile = (from: 0 | 1) =>
   sentences.map((pair) => ({ test: pattern(pair[from]), say: pair[from === 0 ? 1 : 0] }));
 const rules = { ar: compile(0), en: compile(1) };
 
+/** Notices saved with the older name are shown with the name the rest of the CRM uses. */
+const plainName = (text: string) =>
+  text
+    .replace(/^Two-factor (?:authentication|help)/u, (found) =>
+      found.endsWith("help") ? "Two-step sign-in help" : "Two-step sign-in",
+    )
+    .replace(/two-factor authentication/gu, "two-step sign-in")
+    .replace(/المصادقة الثنائية/gu, "التحقق بخطوتين");
+
 export function notificationText(value: string, locale: string): string;
 export function notificationText(value: string | null, locale: string): string | null;
 export function notificationText(value: string | null, locale: string) {
   if (!value) return value;
   for (const { test, say } of rules[locale === "ar" ? "ar" : "en"]) {
     const match = test.exec(value);
-    if (match) return say.replace(/\{(\d)\}/g, (_, index: string) => match[Number(index) + 1] ?? "");
+    if (match) return plainName(say).replace(/\{(\d)\}/g, (_, index: string) => match[Number(index) + 1] ?? "");
   }
-  return value;
+  const own = rules[locale === "ar" ? "en" : "ar"].some(({ test }) => test.test(value));
+  return own ? plainName(value) : value;
 }
 
 /** Puts repeats of one kind behind the newest of them, keeping the order they arrived in. */

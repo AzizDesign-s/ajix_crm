@@ -241,7 +241,7 @@
     "confirm": "Confirm other-session sign-out",
     "requested": "Other-session sign-out requested. Your current session is still verified.",
     "confirmationRequired": "Confirm the account-wide action before continuing.",
-    "verify": "Verify your current session with two-factor authentication before trying again.",
+    "verify": "Verify your current session with two-step sign-in before trying again.",
     "requestFailed": "Could not request sign-out of other sessions. No result was verified.",
     "couldNotVerify": "Could not verify the result. Check your current sign-in before trying again."
   },
@@ -441,7 +441,7 @@
     "previewLoading": "Loading preview…",
     "previewError": "This image couldn’t be previewed. Close this window and try Download if you still have access.",
     "title": "Documents",
-    "description": "Files attached to CRM records you can currently access in this workspace. This is a read-only directory, not a workspace export or backup.",
+    "description": "Every file kept with a CRM record that you may open. Upload a new file here, or from the record itself.",
     "loadError": "Could not load documents.",
     "empty": "No documents on this page.",
     "download": "Download",
@@ -457,7 +457,13 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
-    "pageLimit": "This directory shows up to {limit} documents. Open the CRM record to find older attachments."
+    "pageLimit": "This directory shows up to {limit} documents. Open the CRM record to find older attachments.",
+    "upload": "Upload file",
+    "uploadTitle": "Upload a file",
+    "uploadHelp": "A file is kept with a customer record, so the people who can open that record can find it.",
+    "uploadRecord": "Where does it belong?",
+    "uploadRecordHint": "Search a lead, contact, company, deal, quotation or product.",
+    "uploadFile": "File"
   },
   "workspaceBranches": {
     "leadCountsHint": "A lead counts for the branch chosen on it. When no branch is chosen, it counts for the branch of the person who owns it. Deleted, archived and converted leads are left out.",
@@ -1574,7 +1580,7 @@
   },
   "quotationCustomerLink": {
     "manage": "Customer response link",
-    "manageHelp": "Create a private link for the recipient to accept or decline this already-sent version. Creating a link revokes the previous one. It expires in 48 hours or when the quote expires, whichever comes first. Nothing is sent automatically. Anyone with the link can respond, so only share it with the intended recipient.",
+    "manageHelp": "Create a private link where the customer reads this quotation, with its items and prices, and accepts or declines it. The link works until the quotation's last valid day, or until you create a new one. Nothing is sent automatically. Anyone with the link can read the quotation and answer, so share it only with the customer.",
     "issue": "Create new link",
     "revoke": "Revoke link",
     "copy": "Copy private link",
@@ -1582,7 +1588,7 @@
     "revoked": "Response link revoked.",
     "copied": "Private link copied.",
     "publicTitle": "Respond to a quotation",
-    "publicHelp": "Use this link only if the sender already shared the quotation with you and you are authorized to respond. This page does not display the quotation document or prices.",
+    "publicHelp": "Read the items and the price, then accept or decline. Use this link only if the sender shared the quotation with you and you may answer for your company.",
     "done": "Your response was recorded.",
     "version": "Version {n}",
     "accepted": "Accept quotation",
@@ -1590,7 +1596,7 @@
     "confirmDecision": "Confirm your decision: {decision}. You can only respond once.",
     "confirm": "Record my decision",
     "back": "Go back",
-    "open": "Open response link",
+    "open": "Open quotation",
     "close": "Close",
     "steps": {
       "open": "Open your private link",
@@ -1599,9 +1605,10 @@
     },
     "quotation": "Quotation",
     "openTitle": "Ready when you are",
-    "openHelp": "Opening the link shows the quotation number. Nothing is recorded until you confirm.",
+    "openHelp": "Opening the link shows the quotation with its items and total. Nothing is recorded until you confirm.",
     "doneHelp": "You can close this page.",
-    "failedHelp": "Each link takes one response and expires. Ask the person who sent the quotation for a new one."
+    "failedHelp": "Each link takes one response and expires. Ask the person who sent the quotation for a new one.",
+    "from": "From"
   },
   "teamSalesTargets": {
     "title": "Monthly team sales targets",
@@ -1674,7 +1681,7 @@
   "leadOwnerCapacity": {
     "title": "Lead assignment capacity",
     "description": "Set an optional open-lead limit for an active Full employee. Least-load and round robin use the stricter of this limit and the preview limit. Leave blank to clear it. No leads are reassigned automatically.",
-    "mfa": "Verify your identity with two-factor authentication before managing capacity.",
+    "mfa": "Verify your identity with two-step sign-in before managing capacity.",
     "empty": "No eligible employees.",
     "member": "Choose employee",
     "limit": "Open-lead limit",
@@ -1849,7 +1856,7 @@
     },
     "mfaPanel": {
       "portalBadge": "Account security",
-      "heroEyebrow": "Two-factor authentication",
+      "heroEyebrow": "Two-step sign-in",
       "heroTitle": "An extra layer of",
       "heroAccent": "protection.",
       "description": "Use your authenticator app to confirm it’s you before entering your AJIX CRM workspace.",
@@ -1914,7 +1921,7 @@
     "passwordErrors": {
       "current": "Your current password is incorrect.",
       "same": "Choose a password different from your current one.",
-      "mfa": "Verify your two-factor code, then change your password.",
+      "mfa": "Enter your two-step sign-in code, then change your password.",
       "expired": "Your reset link has expired. Request a new one.",
       "failed": "Could not complete the request. Please try again."
     },
@@ -1946,11 +1953,11 @@
     },
     "inviteWrongAccount": "You are signed in as {email}, but this invitation is for a different address.",
     "fullName": "Full name",
-    "mfaSetupTitle": "Set up two-factor authentication",
+    "mfaSetupTitle": "Set up two-step sign-in",
     "mfaSetupSubtitle": "Scan the QR code with an authenticator app (Google Authenticator, 1Password, Microsoft Authenticator), then enter the 6-digit code.",
     "mfaStart": "Set up authenticator",
     "mfaStartSubtitle": "Create a new QR code to link your authenticator app.",
-    "mfaVerifyTitle": "Two-factor verification",
+    "mfaVerifyTitle": "Two-step sign-in",
     "mfaVerifySubtitle": "Enter the 6-digit code from your authenticator app.",
     "mfaCode": "Authentication code",
     "verify": "Verify",
@@ -2101,7 +2108,7 @@
   "restrictedNewIdentity": {
     "heading": "New account enrollment unavailable",
     "reason": "Restricted links currently work only with an existing email-confirmed account. This CRM does not yet verify a new recipient’s mailbox before creating their account. A manually shared link is not proof of mailbox ownership.",
-    "alternative": "For an existing confirmed account, use the existing-account link workflow on this page. The recipient must sign in to the exact account and complete two-factor verification before redemption.",
+    "alternative": "For an existing confirmed account, use the existing-account link workflow on this page. The recipient must sign in to the exact account and complete two-step sign-in before redemption.",
     "preview": "Check workspace eligibility only",
     "eligible": "Workspace and role checks passed. New account enrollment is still unavailable, and nothing was sent or reserved.",
     "notEligible": "Workspace and role checks did not pass. New account enrollment is still unavailable, and nothing was sent or reserved.",
@@ -2532,7 +2539,24 @@
     "documentTitle": "Quotation",
     "openQuotation": "Open quotation",
     "approveTitle": "Approve this quotation?",
-    "approveBody": "The price is locked and the quotation can be sent to the customer. To change it later, someone has to make a new version."
+    "approveBody": "The price is locked and the quotation can be sent to the customer. To change it later, someone has to make a new version.",
+    "nextStep": "The customer accepted. What is next?",
+    "nextStepDeal": "Create a deal from this quotation so the sale is counted in your pipeline and reports. The customer and amount are filled in for you.",
+    "nextStepWin": "Open the deal “{deal}” and mark it as won.",
+    "nextStepDone": "The deal “{deal}” is already closed. Nothing more is needed here.",
+    "openDeal": "Open deal",
+    "createDeal": "Create deal",
+    "dealFromQuotation": "Filled in from the accepted quotation. Check it and save.",
+    "dealNotLinked": "Deal created, but it could not be linked to the quotation.",
+    "contactsOfCompany": "People at this company, and people without a company.",
+    "confirm": {
+      "sentTitle": "Did you send this quotation?",
+      "sentBody": "{number} will show as sent and can no longer be edited. The CRM does not email it for you with this button.",
+      "acceptedTitle": "Did the customer accept?",
+      "acceptedBody": "{number} will be recorded as accepted. This cannot be changed afterwards.",
+      "declinedTitle": "Did the customer decline?",
+      "declinedBody": "{number} will be recorded as declined. You can still create a new version for the customer."
+    }
   },
   "activities": {
     "seriesHint": "Repeats are created now in {timezone}, not sent as reminders. Up to 52 additional dates; empty end date means 90 days.",
@@ -2570,7 +2594,7 @@
     "everyone": "Everyone I can see",
     "emptyTitle": "No activities",
     "emptyBody": "Schedule calls, meetings and follow-ups so nothing slips through.",
-    "logCall": "Log call",
+    "logCall": "Log a call",
     "logWhatsApp": "Log WhatsApp",
     "addNote": "Add note",
     "notePlaceholder": "Write a note…",
@@ -2593,7 +2617,15 @@
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly"
-    }
+    },
+    "customer": "Customer",
+    "customerHint": "Search a lead, contact, company or deal, so this shows on their page.",
+    "guests": "Colleagues joining",
+    "guestsHint": "They see the meeting in their calendar and get a notice.",
+    "guestsAdd": "Add a colleague",
+    "guestRemove": "Remove {name}",
+    "guestsMissed": "{count, plural, one {The meeting is saved, but # colleague could not be added.} other {The meeting is saved, but # colleagues could not be added.}}",
+    "guestsNone": "Your access does not include colleagues’ activities, so a manager adds them to the meeting."
   },
   "calendarAvailability": {
     "title": "Calendar availability",
@@ -3079,10 +3111,11 @@
     "sendInvitation": "Send invitation",
     "inviteRoleHint": "Decides what they can see and change.",
     "inviteTeamHint": "You can change this later.",
-    "moreInvites": "Other invitations"
+    "moreInvites": "Other invitations",
+    "chooseRole": "Choose a role"
   },
   "workspaceEffectiveRole": {
-    "mfaRequired": "Requires verified two-factor authentication",
+    "mfaRequired": "Requires verified two-step sign-in",
     "fieldRestricted": "Blocked by field restrictions",
     "title": "Effective role preview",
     "description": "Preview the saved role for an active full-license member in this workspace.",
@@ -3110,7 +3143,7 @@
     "memberCountUnavailable": "Member count unavailable",
     "productCostRead": "View private product costs",
     "productCostWrite": "Edit private product costs",
-    "productCostNote": "Internal costs are off by default and available only through explicit custom-role grants. Delegation requires verified two-factor authentication and all-record authority. Editing costs also requires product editing access. Assign cost roles only to already-active Full members. Resolve pending invitations before adding a cost grant.",
+    "productCostNote": "Internal costs are off by default and available only through explicit custom-role grants. Delegation requires verified two-step sign-in and all-record authority. Editing costs also requires product editing access. Assign cost roles only to already-active Full members. Resolve pending invitations before adding a cost grant.",
     "activityFieldGroup": "Activities",
     "activityParticipantsField": "Meeting participants",
     "activityOutcomeField": "Activity outcome",
@@ -3521,7 +3554,9 @@
       "sheet": "The workbook has no sheets.",
       "header": "The file has no header row.",
       "rows": "Imports are limited to {limit, number} rows."
-    }
+    },
+    "columnsSkipped": "{count, plural, one {# column will not be imported} other {# columns will not be imported}}",
+    "columnsSkippedHelp": "Choose a field for each one below, or continue without them."
   },
   "automation": {
     "leadNotice": {
@@ -3980,7 +4015,7 @@
     "empty": "No accessible Full workspaces.",
     "home": "Return to sign-in home",
     "back": "Back to current workspace",
-    "twoFactorNeeded": "Verify with two-factor authentication to open: {names}",
+    "twoFactorNeeded": "Verify with two-step sign-in to open: {names}",
     "verify": "Verify now"
   },
   "workspaceRestrictedSeatSummary": {
@@ -4156,10 +4191,10 @@
     "preferences": "Preferences",
     "security": "Security",
     "changePassword": "Change password",
-    "mfa": "Two-factor authentication",
+    "mfa": "Two-step sign-in",
     "mfaEnabled": "Enabled",
     "mfaDisabled": "Not enabled",
-    "setupMfa": "Set up 2FA",
+    "setupMfa": "Set up two-step sign-in",
     "signOutEverywhere": "Sign out of all sessions",
     "signOutEverywhereHint": "Revokes every active session, including this one.",
     "timezone": "Time zone",
@@ -4172,7 +4207,7 @@
     },
     "sections": "Profile sections",
     "personalHint": "Your name, photo and contact details.",
-    "securityHint": "Your password, two-factor authentication and sessions.",
+    "securityHint": "Your password, two-step sign-in and sessions.",
     "display": "Display",
     "displayHint": "Colours, text size, dates and numbers. Only you see these choices.",
     "startSection": "Start page",
@@ -4372,7 +4407,10 @@
     "rolesReadOnly": "These roles are built in and can only be viewed here. Assign them to staff on the Platform Users page.",
     "settingsNote": "Settings are stored as JSON and changes are audited. Currently only \"identity\" is used by the application (issuer details on invoice PDFs); the other groups are stored for future use and do not change behaviour yet.",
     "auditAppendOnly": "Append-only: audit entries cannot be edited or deleted.",
-    "integrationEnvNote": "Read from server environment variables; secret values are never displayed."
+    "integrationEnvNote": "Read from server environment variables; secret values are never displayed.",
+    "noAccessOrgs": "No access",
+    "invoicePackageFilled": "The first line is this customer's current package and price. Change it if this invoice is for something else.",
+    "invoiceNoPackage": "This customer has no paid package, so enter the item and price yourself."
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -4498,7 +4536,12 @@
     "limited": "Showing 5 linked records",
     "open": "Open",
     "won": "Won",
-    "lost": "Lost"
+    "lost": "Lost",
+    "new": {
+      "contacts": "New contact",
+      "deals": "New deal",
+      "quotations": "New quotation"
+    }
   },
   "directoryTags": {
     "title": "Tags",
@@ -4546,7 +4589,7 @@
     "description": "Internal only. Access requires an Organization Administrator or an explicitly authorized custom role. Costs stay out of quotations, exports, and the product catalogue.",
     "notSet": "No cost recorded",
     "currencyChanged": "The product now uses {currency}. The saved cost is still in its original currency and has not been converted.",
-    "readOnly": "Editing requires a verified two-factor session and product update access.",
+    "readOnly": "Editing requires a session verified with two-step sign-in and product update access.",
     "amount": "Unit cost ({currency})",
     "inputHint": "Enter the exact amount using a decimal point (for example, 12.50).",
     "save": "Save internal cost",
@@ -4717,7 +4760,8 @@
     "theme": "Switch to {theme} theme",
     "english": "Switch to English",
     "arabic": "Switch to Arabic",
-    "workspace": "Switch to {name}"
+    "workspace": "Switch to {name}",
+    "pages": "Pages"
   },
   "leadRecycle": {
     "title": "Recycle lead",
@@ -5199,7 +5243,7 @@
   "employeeAccount": {
     "title": "Account support",
     "description": "Help with this employee's sign-in. You never see or set their password.",
-    "unavailable": "Account support is unavailable. Sign in with two-factor authentication and check your administrator access.",
+    "unavailable": "Account support is unavailable. Use two-step sign-in and check your administrator access.",
     "sharedAccount": "This account is also used outside this workspace, so sign-in details and sessions are not shown or changed here.",
     "lastSignIn": "Last sign-in",
     "never": "Never signed in",
@@ -5221,7 +5265,7 @@
     "title": "Signed-in sessions",
     "description": "Where your AJIX account is signed in, across all workspaces.",
     "current": "This session",
-    "twoFactor": "Two-factor verified",
+    "twoFactor": "Verified with two-step sign-in",
     "unknownDevice": "Unknown device",
     "started": "Signed in: {date}",
     "lastRenewed": "Last renewed: {date}",
@@ -5361,7 +5405,7 @@
   "accessReview": {
     "title": "Access review",
     "description": "Confirm who should still have access to this workspace. Decisions are recorded in the audit log.",
-    "needsTwoFactor": "Access review is unavailable. Sign in with two-factor and check your administrator access.",
+    "needsTwoFactor": "Access review is unavailable. Use two-step sign-in and check your administrator access.",
     "start": "Start access review",
     "started": "Started {date}. Members who join later are included in the next review.",
     "remaining": "{count, plural, =0 {Every active member has been reviewed.} one {# member left to review.} other {# members left to review.}}",
@@ -5714,7 +5758,8 @@
     "teamTarget": "Team target",
     "employeeTotal": "Members’ targets",
     "notSet": "Not set",
-    "over": "{amount} over"
+    "over": "{amount} over",
+    "twoStepNeeded": "Setting a goal needs two-step sign-in, because goals are visible to the whole team. Confirm it once and the form opens here."
   },
   "bulkRecords": {
     "addTag": "Add tag",
@@ -6215,7 +6260,7 @@
     "title": "Related settings",
     "security": {
       "title": "Security",
-      "body": "Two-factor status, sessions, access review and support access."
+      "body": "Two-step sign-in status, sessions, access review and support access."
     },
     "notifications": {
       "title": "Notifications",
@@ -6286,13 +6331,13 @@
       "sent": "Your administrators have been notified in AJIX.",
       "already": "Your administrators were already notified in the last 24 hours.",
       "support": "No workspace administrator can reset this account. Contact the AJIX team that manages your workspace.",
-      "not_needed": "This account does not need a two-factor reset.",
+      "not_needed": "This account does not need a two-step sign-in reset.",
       "failed": "The request could not be sent. Try again later."
     },
-    "reset": "Reset two-factor",
-    "resetTitle": "Reset this employee's two-factor authentication?",
+    "reset": "Reset two-step sign-in",
+    "resetTitle": "Reset this employee's two-step sign-in?",
     "resetBody": "Their authenticators are removed and every session ends. Until they set it up again, their password alone opens the account. If the password may be known to someone else, send a password reset first.",
-    "resetDone": "Two-factor authentication reset. The employee must sign in again.",
+    "resetDone": "Two-step sign-in reset. The employee must sign in again.",
     "identity": "How did you confirm their identity?",
     "identityHint": "Your answer is kept in the audit log.",
     "checks": {
@@ -6301,8 +6346,8 @@
       "known_phone": "Called their known phone number"
     },
     "shared": "This account is also used outside this workspace, so it cannot be reset here.",
-    "none": "This employee has no two-factor authentication to reset.",
-    "failed": "Two-factor authentication could not be reset. Check your access and try again."
+    "none": "This employee has no two-step sign-in to reset.",
+    "failed": "Two-step sign-in could not be reset. Check your access and try again."
   },
   "authenticators": {
     "title": "Authenticator apps",
@@ -6327,7 +6372,7 @@
   },
   "securityPolicy": {
     "title": "Security policy",
-    "description": "Who must use two-factor authentication in this workspace.",
+    "description": "Who must use two-step sign-in in this workspace.",
     "unavailable": "The security policy is unavailable right now.",
     "rules": {
       "optional": "Optional for everyone",
@@ -6340,10 +6385,10 @@
       "active": "In force"
     },
     "historyRule": "{rule}, from {date}",
-    "setUpNow": "This policy applies to you. Set up two-factor authentication to keep your access.",
+    "setUpNow": "This policy applies to you. Set up two-step sign-in to keep your access.",
     "setUp": "Set up now",
-    "verifyFirst": "Sign in with two-factor authentication to change this policy.",
-    "rule": "Two-factor authentication",
+    "verifyFirst": "Use two-step sign-in to change this policy.",
+    "rule": "Two-step sign-in",
     "starts": "Starts",
     "now": "Immediately",
     "inDays": "In {count} days",
@@ -6559,7 +6604,7 @@
     "title": "Full workspace export",
     "description": "One Excel file with leads, contacts, companies, deals, products, quotations with their versions and lines, activities and notes, including archived records.",
     "limits": "Organization administrators only, up to {rows} rows in total. Each export is recorded in the audit log.",
-    "needsTwoFactor": "Sign in with two-factor authentication to use this.",
+    "needsTwoFactor": "Use two-step sign-in to use this.",
     "openSecurity": "Open security",
     "action": "Export everything",
     "confirmTitle": "Export the full workspace?",
@@ -6570,7 +6615,7 @@
     "notIncluded": "Not included",
     "notIncludedList": "Deleted records, uploaded files, tags, internal quotation notes, emails, support tickets, team and role settings, workspace settings, billing and the audit log",
     "error": {
-      "two_factor_required": "Sign in with two-factor authentication first.",
+      "two_factor_required": "Use two-step sign-in first.",
       "rate_limited": "You can export three times an hour. Try again later.",
       "export_too_large": "The workspace is too large for one file. Export each list separately.",
       "export_incomplete": "Records changed during the export. Try again.",
@@ -7059,7 +7104,7 @@
     "systemModulesAreAlwaysEnabled": "System modules are always enabled.",
     "enablePrerequisiteModulesBeforeEnablingThisModul": "Enable prerequisite modules before enabling this module.",
     "youCannotChangeYourOwnPlatformAccess": "You cannot change your own platform access.",
-    "verifyTwoFactorAuthenticationFirst": "Verify two-factor authentication first.",
+    "verifyTwoFactorAuthenticationFirst": "Verify two-step sign-in first.",
     "chooseAnOrganization": "Choose an organization.",
     "theInvoiceOrOrganizationIsNoLongerAvailable": "The invoice or organization is no longer available.",
     "onlyADraftForTheOriginalOrganizationCanBeEdited": "Only a draft for the original organization can be edited.",
@@ -7115,7 +7160,7 @@
     "youDoNotHavePermissionToManageEmployeeAccounts": "You do not have permission to manage employee accounts.",
     "tooManyResetEmailsTryAgainLater": "Too many reset emails. Try again later.",
     "theResetEmailCouldNotBeRequestedTryAgainLater": "The reset email could not be requested. Try again later.",
-    "twoFactorAuthenticationWasNotReset": "Two-factor authentication was not reset.",
+    "twoFactorAuthenticationWasNotReset": "Two-step sign-in was not reset.",
     "thisAccountIsAlsoUsedOutsideThisWorkspaceSoItsSe": "This account is also used outside this workspace, so its sessions stay open.",
     "youDoNotHavePermissionToInviteUsers": "You do not have permission to invite users.",
     "tooManyInvitationsTryAgainLater": "Too many invitations. Try again later.",
@@ -7182,7 +7227,10 @@
     "use110UppercaseLettersDigitsOr": "Use 1–10 uppercase letters, digits or -",
     "enterTheNumericFacebookPageId": "Enter the numeric Facebook Page ID",
     "lowercaseLettersDigitsAndHyphens263": "Lowercase letters, digits and hyphens (2–63)",
-    "pleaseSignInAgain": "Please sign in again."
+    "pleaseSignInAgain": "Please sign in again.",
+    "invitationCancelled": "Invitation cancelled",
+    "invitationRenewed": "Invitation renewed",
+    "thisInvitationIsNoLongerPendingRefreshThePage": "This invitation is no longer pending. Refresh the page."
   },
   "charts": {
     "series": "Show or hide series",
@@ -7246,7 +7294,8 @@
     "guide": "Falcon guide",
     "guideHint": "The falcon tells you what is new and what is waiting for you.",
     "guideShown": "Show the falcon",
-    "guideHidden": "Hide the falcon"
+    "guideHidden": "Hide the falcon",
+    "themeAccount": "Applies here at once and is kept on your account for your next device."
   },
   "guide": {
     "label": "AJIX falcon guide",
@@ -7382,5 +7431,26 @@
     "sameEmail": "same email",
     "samePhone": "same phone",
     "help": "Open it to check. You can still save this lead if it is a different person."
+  },
+  "staffInvites": {
+    "resend": "Send again",
+    "resendTo": "Send again: invitation to {email}",
+    "cancel": "Cancel invitation",
+    "cancelTo": "Cancel invitation to {email}",
+    "cancelTitle": "Cancel this invitation?",
+    "cancelBody": "The link already sent will stop working for"
+  },
+  "recordPicker": {
+    "placeholder": "Type a name",
+    "none": "Nothing found with this name.",
+    "searching": "Searching…",
+    "clear": "Remove {name}"
+  },
+  "quickCustomer": {
+    "newCompany": "New company",
+    "newContact": "New contact",
+    "contactOf": "Works at {company}",
+    "firstName": "First name",
+    "lastName": "Last name"
   }
 }

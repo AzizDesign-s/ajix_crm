@@ -16,22 +16,22 @@ export async function AutomationDraftPanel({ locale, status }: { locale: string;
   return (
     <Card>
       <CardHeader
-        title={t("Subscription deadline drafts", "مسودات مواعيد الاشتراكات")}
+        title={t("Saved checks", "عمليات الفحص المحفوظة")}
         description={t(
-          "Save a deadline definition for later review. Drafts never run, schedule jobs, or send notifications.",
-          "احفظ تعريف الموعد للمراجعة لاحقًا. لا تُشغّل المسودات أي مهام ولا تجدولها ولا ترسل إشعارات.",
+          "A saved check is a name and a number of days. It does nothing until you press Count now.",
+          "الفحص المحفوظ هو اسم وعدد أيام. لا يفعل شيئًا حتى تضغط احسب الآن.",
         )}
       />
       <CardBody className="space-y-4">
         {result.error || !drafts.success ? (
-          <ErrorState title={t("Could not load saved drafts", "تعذر تحميل المسودات المحفوظة")} />
+          <ErrorState title={t("Could not load the saved checks", "تعذر تحميل عمليات الفحص المحفوظة")} />
         ) : (
           <>
             <form action={saveAutomationDraft.bind(null, locale)} className="flex flex-wrap items-end gap-3">
-              <FormField label={t("Draft name", "اسم المسودة")} className="min-w-0 flex-1 basis-56" required>
+              <FormField label={t("Name", "الاسم")} className="min-w-0 flex-1 basis-56" required>
                 <Input maxLength={80} name="name" />
               </FormField>
-              <FormField label={t("Deadline window", "المدة قبل الموعد")} className="basis-40">
+              <FormField label={t("Ending within", "تنتهي خلال")} className="basis-40">
                 <Select
                   name="days"
                   options={[
@@ -41,35 +41,38 @@ export async function AutomationDraftPanel({ locale, status }: { locale: string;
                 />
               </FormField>
               <button className={buttonClass("primary")} type="submit">
-                {t("Save draft", "حفظ المسودة")}
+                {t("Save check", "حفظ الفحص")}
               </button>
             </form>
             {status === "saved" ? (
               <div role="status">
                 <Alert tone="success">
-                  {t("Draft saved. Nothing was scheduled.", "حُفظت المسودة دون جدولة أي مهمة.")}
+                  {t("Check saved. Nothing runs by itself.", "حُفظ الفحص، ولا يعمل شيء من تلقاء نفسه.")}
                 </Alert>
               </div>
             ) : null}
             {status === "invalid" || status === "failed" ? (
               <Alert tone="danger">
                 {t(
-                  "Could not save the draft. Check your input and permissions.",
-                  "تعذر حفظ المسودة. تحقق من البيانات والصلاحيات.",
+                  "Could not save the check. Check the name and your access.",
+                  "تعذر حفظ الفحص. راجع الاسم وصلاحياتك.",
                 )}
               </Alert>
             ) : null}
             {status === "preview-recorded" ? (
               <div role="status">
                 <Alert tone="success">
-                  {t("Preview recorded. No notifications were sent.", "سُجلت المعاينة دون إرسال أي إشعار.")}
+                  {t(
+                    "Counted and added to the history. Nothing was sent.",
+                    "تم الحساب وأضيف إلى السجل دون إرسال أي شيء.",
+                  )}
                 </Alert>
               </div>
             ) : null}
             {status === "preview-failed" ? (
-              <Alert tone="danger">{t("Could not record the preview.", "تعذر تسجيل المعاينة.")}</Alert>
+              <Alert tone="danger">{t("Could not save the count.", "تعذر حفظ العدد.")}</Alert>
             ) : null}
-            <h3 className="text-sm font-semibold">{t("Latest 50 drafts", "أحدث ٥٠ مسودة")}</h3>
+            <h3 className="text-sm font-semibold">{t("Latest 50 saved checks", "أحدث ٥٠ فحصًا محفوظًا")}</h3>
             {drafts.data.length ? (
               <ul className="divide-y divide-border">
                 {drafts.data.map((draft) => (
@@ -89,16 +92,16 @@ export async function AutomationDraftPanel({ locale, status }: { locale: string;
                       <button
                         type="submit"
                         className={buttonClass("outline", "sm")}
-                        aria-label={t("Run preview", "تشغيل المعاينة") + ": " + draft.name}
+                        aria-label={t("Count now", "احسب الآن") + ": " + draft.name}
                       >
-                        {t("Run preview", "تشغيل المعاينة")}
+                        {t("Count now", "احسب الآن")}
                       </button>
                     </form>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">{t("No drafts yet.", "لا توجد مسودات بعد.")}</p>
+              <p className="text-sm text-muted">{t("No saved checks yet.", "لا توجد عمليات فحص محفوظة بعد.")}</p>
             )}
           </>
         )}

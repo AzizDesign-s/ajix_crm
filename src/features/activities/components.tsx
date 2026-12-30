@@ -1,9 +1,13 @@
 "use client";
 
+import { toast } from "sonner";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { RecordPicker, type PickedRecord } from "@/components/shared/record-picker";
+import { meetingParticipants } from "@/features/calendar/meeting-participants-action";
 import { useFormatLocale } from "@/components/format-locale";
 import { RepeatTaskButton } from "./repeat-task-button";
 
-import { CheckCircle2, Circle, ClipboardList, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardList, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -47,6 +51,7 @@ export function ActivityForm({
   defaults,
   calendarTimezone,
   recurrenceTimezone,
+  people,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -54,6 +59,8 @@ export function ActivityForm({
   defaults?: Record<string, string>;
   calendarTimezone?: string;
   recurrenceTimezone?: string;
+  /** Colleagues who can be asked to join a meeting. */
+  people?: Option[];
 }) {
   const t = useTranslations("activities");
   const tc = useTranslations("common");
@@ -64,13 +71,21 @@ export function ActivityForm({
   const [type, setType] = useState(defaults?.type ?? "task");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const scheduled = type === "meeting";
+  const [customer, setCustomer] = useState<PickedRecord | null>(null);
+  const [guests, setGuests] = useState<Option[]>([]);
+  const [repeats, setRepeats] = useState(false);
+  // A call that already happened needs its result, not a due date or a repeat.
+  const logged = defaults?.status === "completed";
+  const call = type === "call";
+  const linked = ["lead_id", "contact_id", "company_id", "deal_id", "quotation_id"].some((key) => defaults?.[key]);
+  const inviting = scheduled && !repeats && Boolean(people?.length);
   const iso = (v: FormDataEntryValue | null, zone?: string) =>
     !v ? null : zone ? calendarWallTime(String(v), zone) : new Date(String(v)).toISOString();
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={t("new")}
+      title={logged ? t("logCall") : t("new")}
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -105,17 +120,34 @@ export function ActivityForm({
             const r = await saveActivity({
               subject: f.get("subject"),
               description: f.get("description"),
-              priority: f.get("priority"),
+              // Not asked for a call that already happened.
+              priority: f.get("priority") ?? undefined,
               ...values,
               location: f.get("location"),
               owner_id: f.get("owner_id"),
               recurrence: f.get("recurrence"),
               recurrence_until: f.get("recurrence_until"),
               all_day: f.get("all_day") === "on",
+              ...(call
+                ? {
+                    direction: f.get("direction"),
+                    duration_minutes: f.get("duration_minutes"),
+                    outcome: f.get("outcome"),
+                  }
+                : {}),
+              ...(customer ? { [`${customer.kind}_id`]: customer.id } : {}),
               ...(defaults ?? {}),
               type,
             });
-            if (!r.ok) setErrors(r.fieldErrors ?? {});
+            if (!r.ok) {
+              setErrors(r.fieldErrors ?? {});
+              return r;
+            }
+            let missed = 0;
+            for (const guest of inviting ? guests : [])
+              if ((await meetingParticipants(r.data.id, "add", guest.value)).status !== "saved") missed += 1;
+            // The meeting itself is saved, so this is a note beside the success message.
+            if (missed) toast.warning(t("guestsMissed", { count: missed }));
             return r;
           });
           if (ok) onOpenChange(false);
@@ -124,24 +156,58 @@ export function ActivityForm({
         {calendarTimezone ? (
           <p className="text-sm text-muted sm:col-span-2">{calendar("timezoneNote", { timezone: calendarTimezone })}</p>
         ) : null}
-        <FormField label={tc("type")}>
-          <Select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            options={ACTIVITY_TYPES.map((v) => ({ value: v, label: tt(v) }))}
-          />
-        </FormField>
-        <FormField label={tc("priority")}>
-          <Select
-            name="priority"
-            defaultValue="medium"
-            options={LEAD_PRIORITIES.map((p) => ({ value: p, label: tp(p) }))}
-          />
-        </FormField>
+        {logged ? null : (
+          <FormField label={tc("type")}>
+            <Select
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              options={ACTIVITY_TYPES.map((v) => ({ value: v, label: tt(v) }))}
+            />
+          </FormField>
+        )}
+        {logged ? null : (
+          <FormField label={tc("priority")}>
+            <Select
+              name="priority"
+              defaultValue="medium"
+              options={LEAD_PRIORITIES.map((p) => ({ value: p, label: tp(p) }))}
+            />
+          </FormField>
+        )}
         <FormField label={t("subject")} required error={errors.subject} className="sm:col-span-2">
           <Input name="subject" maxLength={300} />
         </FormField>
-        {scheduled ? (
+        {linked ? null : (
+          <FormField label={t("customer")} hint={t("customerHint")} className="sm:col-span-2">
+            <RecordPicker
+              label={t("customer")}
+              kinds={["lead", "contact", "company", "deal"]}
+              value={customer}
+              onChange={setCustomer}
+            />
+          </FormField>
+        )}
+        {call ? (
+          <>
+            <FormField label={t("direction")}>
+              <Select
+                name="direction"
+                defaultValue="outbound"
+                options={[
+                  { value: "outbound", label: t("outbound") },
+                  { value: "inbound", label: t("inbound") },
+                ]}
+              />
+            </FormField>
+            <FormField label={t("duration")} error={errors.duration_minutes}>
+              <Input name="duration_minutes" type="number" min={0} max={1440} />
+            </FormField>
+            <FormField label={t("outcome")} error={errors.outcome} className="sm:col-span-2">
+              <Input name="outcome" maxLength={1000} />
+            </FormField>
+          </>
+        ) : null}
+        {logged ? null : scheduled ? (
           <>
             <FormField label={t("startAt")} required error={errors.start_at}>
               <DateTimeInput name="start_at" />
@@ -158,29 +224,71 @@ export function ActivityForm({
             <DateTimeInput name="due_at" />
           </FormField>
         )}
+        {scheduled && people?.length === 0 ? (
+          <p className="text-xs text-muted sm:col-span-2">{t("guestsNone")}</p>
+        ) : null}
+        {inviting ? (
+          <div className="sm:col-span-2">
+            <FormField label={t("guests")} hint={t("guestsHint")}>
+              <SearchableSelect
+                label={t("guests")}
+                value=""
+                clearable={false}
+                placeholder={t("guestsAdd")}
+                options={(people ?? []).filter((person) => !guests.some((guest) => guest.value === person.value))}
+                onChange={(value) => {
+                  const person = people?.find((option) => option.value === value);
+                  if (person) setGuests((list) => [...list, person]);
+                }}
+              />
+            </FormField>
+            {guests.length ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {guests.map((guest) => (
+                  <li key={guest.value}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={t("guestRemove", { name: guest.label })}
+                      onClick={() => setGuests((list) => list.filter((other) => other.value !== guest.value))}
+                    >
+                      <bdi>{guest.label}</bdi>
+                      <X />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         <FormField label={tc("owner")}>
           <Select name="owner_id" options={owners} />
         </FormField>
-        <FormField
-          label={t("recurrence")}
-          hint={t("seriesHint", { timezone: calendarTimezone ?? recurrenceTimezone ?? "" })}
-        >
-          <Select
-            name="recurrence"
-            options={[
-              { value: "", label: t("recurrenceNone") },
-              { value: "daily", label: t("recurrences.daily") },
-              { value: "weekly", label: t("recurrences.weekly") },
-              { value: "monthly", label: t("recurrences.monthly") },
-            ]}
-          />
-        </FormField>
-        <FormField label={`${t("recurrence")} · ${tc("to")}`}>
-          <DateInput name="recurrence_until" />
-        </FormField>
-        <div className="sm:col-span-2">
-          <Checkbox name="all_day" label={t("allDay")} />
-        </div>
+        {logged ? null : (
+          <>
+            <FormField
+              label={t("recurrence")}
+              hint={t("seriesHint", { timezone: calendarTimezone ?? recurrenceTimezone ?? "" })}
+            >
+              <Select
+                name="recurrence"
+                onChange={(event) => setRepeats(Boolean(event.target.value))}
+                options={[
+                  { value: "", label: t("recurrenceNone") },
+                  { value: "daily", label: t("recurrences.daily") },
+                  { value: "weekly", label: t("recurrences.weekly") },
+                  { value: "monthly", label: t("recurrences.monthly") },
+                ]}
+              />
+            </FormField>
+            <FormField label={`${t("recurrence")} · ${tc("to")}`}>
+              <DateInput name="recurrence_until" />
+            </FormField>
+            <div className="sm:col-span-2">
+              <Checkbox name="all_day" label={t("allDay")} />
+            </div>
+          </>
+        )}
         <FormField label={tc("description")} className="sm:col-span-2">
           <Textarea name="description" rows={3} />
         </FormField>
@@ -190,7 +298,7 @@ export function ActivityForm({
 }
 
 /** The page's main action. A quick-create link opens the same form through the address. */
-export function NewActivity({ owners, timezone }: { owners: Option[]; timezone: string }) {
+export function NewActivity({ owners, people, timezone }: { owners: Option[]; people?: Option[]; timezone: string }) {
   const t = useTranslations("activities");
   const params = useSearchParams();
   const router = useRouter();
@@ -209,6 +317,7 @@ export function NewActivity({ owners, timezone }: { owners: Option[]; timezone: 
           if (!o && params.get("new")) router.replace(window.location.pathname);
         }}
         owners={owners}
+        people={people}
         recurrenceTimezone={timezone}
         defaults={params.get("new") && requested ? { type: requested } : undefined}
       />
@@ -299,14 +408,14 @@ export function ActivityList({
                 {overdue ? <Badge tone="red">{t("overdue")}</Badge> : null}
               </div>
             ) : (
-              "–"
+              "—"
             ),
             priority: (
               <Badge tone={a.priority === "urgent" || a.priority === "high" ? "red" : "slate"}>
                 {tp(a.priority as "low")}
               </Badge>
             ),
-            owner: a.owner_name ? <bdi>{a.owner_name}</bdi> : "–",
+            owner: a.owner_name ? <bdi>{a.owner_name}</bdi> : "—",
             actions: (
               <div className="flex items-center gap-1">
                 <button

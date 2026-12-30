@@ -491,3 +491,7 @@ Local test copy only. Passed: 1,044 unit tests, types, lint, translations (6,220
 ### Improvements from the QA report (30 December, branch `testing`)
 
 Local test copy only. All 46 points of `docs/testing/QA-REPORT.md` changed and viewed again. Passed: 1,052 unit tests, types, lint, format, translations (6,312 keys), production build; database main suite 201 passed and 263 skipped, plus the separate suites; 31 groups of signed-in desktop checks (513 steps), some only after updating the check to the new screens or repeating it alone. Two faults found on the way were fixed. Phone versions of the older checks were not repeated. Limits are listed in the report.
+
+### Improvements from the third QA round (30 December, branch `testing`)
+
+Local test copy only. The 27 points of `docs/testing/QA-REPORT-ROUND-3.md` were changed and tried again as Super Admin, organization admin, manager, employee and customer, with six screens also on phone in Arabic. That retest found two faults (a logged call was not saved; colleagues were offered who could not be added), both fixed. Passed: 1,063 unit tests, types, lint, format, translations (6,372 keys), production build; database main suite 206 passed and 263 skipped, one part after a repeat because parts running together had blocked each other; 14 groups of older signed-in desktop checks, several only when repeated alone or after updating the check to the new screens. The separate database suites and the phone versions of the older checks were not repeated; the one for the customer link was edited but not run.

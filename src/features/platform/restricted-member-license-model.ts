@@ -54,7 +54,7 @@ export const copy = {
       over_capacity: "No seat is available in the destination license pool.",
       missing_permission: "The member’s current role does not have the required permission.",
       work_reassignment_required: "Reassign the member’s incompatible open work before continuing.",
-      forbidden: "This action requires authorized platform access and two-factor verification.",
+      forbidden: "This action requires authorized platform access and two-step sign-in.",
       error: "Could not verify the result. Refresh before trying again.",
     },
   },

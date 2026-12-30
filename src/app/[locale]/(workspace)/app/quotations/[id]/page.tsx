@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import { ActivitiesPanel, AttachmentsPanel, NotesCard, Timeline } from "@/components/shared/record-panels";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { PageHeader, DescriptionList } from "@/components/ui/page-header";
 import { integrations } from "@/config/server-env";
@@ -54,7 +55,7 @@ export default async function QuotationDetailPage({
   const supabase = await createClient();
   const { data: q } = await supabase
     .from("quotations")
-    .select("*, contacts(id, full_name, email), companies(id,name,archived_at), deals(id, name)")
+    .select("*, contacts(id, full_name, email), companies(id,name,archived_at), deals(id, name, status)")
     .eq("id", id)
     .eq("organization_id", ctx.organization.id)
     .is("deleted_at", null)
@@ -107,7 +108,7 @@ export default async function QuotationDetailPage({
   void recordRecentlyViewed("quotation", id);
   const contact = q.contacts as unknown as { id: string; full_name: string; email: string | null } | null;
   const company = q.companies as unknown as { id: string; name: string; archived_at: string | null } | null;
-  const deal = q.deals as unknown as { id: string; name: string } | null;
+  const deal = q.deals as unknown as { id: string; name: string; status: string } | null;
   const money = (v: number | string) => formatCurrency(v, q.currency, locale);
   const viewingCurrent = version?.id === q.current_version_id;
   const team =
@@ -205,6 +206,26 @@ export default async function QuotationDetailPage({
         <Alert tone="success" className="mb-4">
           <Lock className="me-1 inline size-3.5" />
           {t("locked")}
+        </Alert>
+      ) : null}
+      {viewingCurrent && q.customer_status === "accepted" ? (
+        <Alert
+          tone="info"
+          className="mb-4"
+          title={t("nextStep")}
+          action={
+            deal ? (
+              <Link href={`/app/deals/${deal.id}`} className={buttonClass("primary", "sm")}>
+                {t("openDeal")}
+              </Link>
+            ) : canWrite(ctx, "deals.create") && canUpdate ? (
+              <Link href={`/app/deals/new?quotation=${id}`} className={buttonClass("primary", "sm")}>
+                {t("createDeal")}
+              </Link>
+            ) : undefined
+          }
+        >
+          {deal ? t(deal.status === "open" ? "nextStepWin" : "nextStepDone", { deal: deal.name }) : t("nextStepDeal")}
         </Alert>
       ) : null}
       {!viewingCurrent ? (

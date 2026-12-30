@@ -22,7 +22,7 @@ export default async function RestrictedInviteAcceptPage({ params }: { params: P
         )}
         steps={[
           session ? t("Signed in", "تم تسجيل الدخول") : t("Sign in", "تسجيل الدخول"),
-          t("Verify two-factor authentication", "التحقق بخطوتين"),
+          t("Verify two-step sign-in", "التحقق بخطوتين"),
           t("Accept the invitation", "قبول الدعوة"),
         ]}
         current={ready ? 2 : session ? 1 : 0}
@@ -35,7 +35,7 @@ export default async function RestrictedInviteAcceptPage({ params }: { params: P
               <div className="space-y-5">
                 <p className="text-sm text-muted">
                   {t(
-                    "Sign in, complete two-factor verification, then reopen the original invitation link or paste its code here.",
+                    "Sign in, complete two-step sign-in, then reopen the original invitation link or paste its code here.",
                     "سجل الدخول وأكمل التحقق بخطوتين، ثم أعد فتح رابط الدعوة الأصلي أو ألصق رمزه هنا.",
                   )}
                 </p>
@@ -43,7 +43,7 @@ export default async function RestrictedInviteAcceptPage({ params }: { params: P
                   className={buttonClass("primary", "lg", "w-full")}
                   href={session ? "/mfa?next=%2Frestricted%2Faccept" : "/login?next=%2Frestricted%2Faccept"}
                 >
-                  {session ? t("Verify two-factor authentication", "التحقق بخطوتين") : t("Sign in", "تسجيل الدخول")}
+                  {session ? t("Verify two-step sign-in", "التحقق بخطوتين") : t("Sign in", "تسجيل الدخول")}
                 </Link>
               </div>
             )}

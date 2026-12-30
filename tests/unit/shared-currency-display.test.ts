@@ -27,9 +27,9 @@ describe("shared localized currency display", () => {
       minimumFractionDigits: 0,
     }).format(0);
     expect(formatCurrency(0)).toBe(expected);
-    expect(formatCurrency(null)).toBe("-");
-    expect(formatCurrency("   ")).toBe("-");
-    expect(formatCurrency("not a value")).toBe("-");
-    expect(formatCurrency(10, "invalid")).toBe("-");
+    expect(formatCurrency(null)).toBe("—");
+    expect(formatCurrency("   ")).toBe("—");
+    expect(formatCurrency("not a value")).toBe("—");
+    expect(formatCurrency(10, "invalid")).toBe("—");
   });
 });

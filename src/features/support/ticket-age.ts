@@ -12,5 +12,5 @@ export function ticketAgeLabel(createdAt: string, now: number, locale: string) {
   const age = ticketAge(createdAt, now);
   return age
     ? new Intl.NumberFormat(locale, { style: "unit", unit: age.unit, unitDisplay: "short" }).format(age.value)
-    : "–";
+    : "—";
 }

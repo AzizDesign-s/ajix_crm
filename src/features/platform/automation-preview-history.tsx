@@ -14,27 +14,24 @@ export async function AutomationPreviewHistory({ locale }: { locale: string }) {
   return (
     <Card>
       <CardHeader
-        title={t("Manual preview history", "سجل المعاينات اليدوية")}
-        description={t(
-          "Latest 50 saved previews. Counts do not represent jobs or notifications.",
-          "أحدث ٥٠ معاينة محفوظة. لا تمثل الأعداد مهام أو إشعارات.",
-        )}
+        title={t("Count history", "سجل الأعداد")}
+        description={t("The latest 50 counts made with Count now.", "أحدث ٥٠ عددًا تم حسابها بزر احسب الآن.")}
       />
       {result.error || !history.success ? (
-        <ErrorState title={t("Could not load preview history", "تعذر تحميل سجل المعاينات")} />
+        <ErrorState title={t("Could not load the count history", "تعذر تحميل سجل الأعداد")} />
       ) : (
         <OptimusTable
           id="automation-preview-history"
           columns={[
-            { key: "draft", label: t("Draft", "المسودة"), required: true },
-            { key: "window", label: t("Window (days)", "المدة (بالأيام)") },
-            { key: "matches", label: t("Matches", "النتائج المطابقة") },
-            { key: "time", label: t("Preview time (UTC)", "وقت المعاينة (UTC)") },
+            { key: "draft", label: t("Saved check", "الفحص المحفوظ"), required: true },
+            { key: "window", label: t("Days", "الأيام") },
+            { key: "matches", label: t("Subscriptions", "الاشتراكات") },
+            { key: "time", label: t("Counted at (UTC)", "وقت الحساب (UTC)") },
           ]}
           labels={{
             columns: ui.columns,
             reset: ui.reset,
-            empty: t("No manual previews yet.", "لا توجد معاينات يدوية بعد."),
+            empty: t("No counts yet.", "لا توجد أعداد بعد."),
           }}
           rows={history.data.map((item) => ({
             key: item.id,

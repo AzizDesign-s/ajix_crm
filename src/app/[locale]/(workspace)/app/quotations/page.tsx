@@ -229,7 +229,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
           emptyState={<EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
           rows={rows.map((q) => {
             const cells: Record<string, React.ReactNode> = {
-              customer: q.customer ?? "-",
+              customer: q.customer ?? "—",
               version: q.version,
               internal_status: (
                 <StatusBadge
@@ -242,7 +242,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
               ),
               total: formatCurrency(q.total, q.currency, locale),
               valid_until: formatDate(q.valid_until, locale),
-              owner_name: q.owner_name ?? "-",
+              owner_name: q.owner_name ?? "—",
             };
             return {
               key: q.id,

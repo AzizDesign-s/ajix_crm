@@ -19,8 +19,8 @@ export function recordMetaItems(
   },
 ) {
   const { visible, names, label, locale, timezone } = options;
-  const person = (id: string | null | undefined) => (id ? (names.get(id) ?? "–") : "–");
-  const time = (at: string | null | undefined) => (at ? formatDateTime(at, locale, timezone) : "–");
+  const person = (id: string | null | undefined) => (id ? (names.get(id) ?? "—") : "—");
+  const time = (at: string | null | undefined) => (at ? formatDateTime(at, locale, timezone) : "—");
   return [
     ...(visible("created_at") ? [{ label: label("createdAt"), value: time(record.created_at) }] : []),
     ...(visible("created_by") ? [{ label: label("createdBy"), value: person(record.created_by) }] : []),

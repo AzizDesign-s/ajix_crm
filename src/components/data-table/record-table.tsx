@@ -318,7 +318,7 @@ function RecordPreviewDrawer({
             </Button>
           </div>
           <div className="min-w-0">
-            <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">{String(record[column.key] ?? "-")}</h3>
+            <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">{String(record[column.key] ?? "—")}</h3>
             {column.subKey && record[column.subKey] ? (
               <p className="text-sm [overflow-wrap:anywhere] text-muted">{String(record[column.subKey])}</p>
             ) : null}

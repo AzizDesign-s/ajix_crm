@@ -26,7 +26,7 @@ export async function WorkspaceEmployeeMfaReview({ ctx, member }: { ctx: Workspa
   return (
     <Card>
       <CardHeader
-        title={t("Employee two-step sign-in", "تسجيل المصادقة متعددة العوامل للموظفين")}
+        title={t("Employee two-step sign-in", "تسجيل التحقق بخطوتين للموظفين")}
         description={t(
           "Verified factor enrollment for active workspace members.",
           "تسجيل عامل تحقق معتمد لأعضاء مساحة العمل النشطين.",

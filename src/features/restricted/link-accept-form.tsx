@@ -34,7 +34,7 @@ export function RestrictedLinkAcceptForm({ locale }: { locale: string }) {
     status === "accepted"
       ? t("Invitation accepted.", "تم قبول الدعوة.")
       : status === "mfa_required"
-        ? t("Complete two-factor verification and reopen the invitation.", "أكمل التحقق بخطوتين ثم افتح الدعوة مجددا.")
+        ? t("Complete two-step sign-in and reopen the invitation.", "أكمل التحقق بخطوتين ثم افتح الدعوة مجددا.")
         : status === "conflict"
           ? t(
               "The invitation changed or was being updated. Check the link and try again.",

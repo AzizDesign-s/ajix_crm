@@ -61,7 +61,7 @@ export function WorkspaceBranches({
   const managers = new Map(members.map((member) => [member.user_id, member.name]));
   const active = branches.filter((branch) => !branch.archived_at);
   const ordered = [...active, ...branches.filter((branch) => branch.archived_at)];
-  const count = (value: number | undefined) => (value === undefined ? "–" : formatNumber(value, locale));
+  const count = (value: number | undefined) => (value === undefined ? "—" : formatNumber(value, locale));
   return (
     <section>
       <SectionHeader

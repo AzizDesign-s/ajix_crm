@@ -9,7 +9,14 @@ import { SidebarWidthControl } from "@/components/layouts/sidebar-width-control"
 import { useTranslations } from "next-intl";
 import { settingsPersonalCopy } from "./settings-personal-copy";
 
-export function AppearancePreferencesForm({ locale }: { locale: string }) {
+export function AppearancePreferencesForm({
+  locale,
+  onTheme,
+}: {
+  locale: string;
+  /** Where the page belongs to an account, the same choice is also kept there. */
+  onTheme?: (theme: string) => Promise<unknown>;
+}) {
   const c = settingsPersonalCopy(locale);
   const { theme, setTheme } = useTheme();
   const [motion, setMotion] = useAppearancePreference("motion");
@@ -26,10 +33,13 @@ export function AppearancePreferencesForm({ locale }: { locale: string }) {
       <Card>
         <CardHeader title={c.appearance} description={c.deviceOnly} />
         <CardBody className="space-y-5">
-          <FormField label={c.theme} hint={c.themeHint}>
+          <FormField label={c.theme} hint={onTheme ? t("themeAccount") : c.themeHint}>
             <Select
               value={theme ?? "system"}
-              onChange={(event) => setTheme(event.target.value)}
+              onChange={(event) => {
+                setTheme(event.target.value);
+                void onTheme?.(event.target.value).catch(() => undefined);
+              }}
               options={[
                 { value: "system", label: c.system },
                 { value: "light", label: c.light },

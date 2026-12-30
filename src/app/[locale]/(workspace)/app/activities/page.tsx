@@ -27,7 +27,7 @@ import {
 } from "@/features/activities/task-workload";
 import { formatNumber } from "@/lib/utils";
 import { fieldAccess } from "@/lib/permissions";
-import { activityOwnerOptions, memberNameMap, memberOptions } from "@/features/crm/lookups";
+import { activityOwnerOptions, meetingPeopleOptions, memberNameMap, memberOptions } from "@/features/crm/lookups";
 import { requirePermission } from "@/lib/auth/workspace";
 import { buildQueryString, escapeSearch, first, parseListParams, type SearchParams } from "@/lib/list-params";
 import { canActOnRecord, canWrite, scopeOf } from "@/lib/permissions";
@@ -124,7 +124,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
   const workloadRequest = canSummarize
     ? Promise.all(workloadKinds.map((kind) => scoped("id", workloadLens(kind, ctx.organization.timezone, now), true)))
     : Promise.resolve([]);
-  const [{ data: read, count, error }, names, owners, assignable, workload] = await Promise.all([
+  const [{ data: read, count, error }, names, owners, assignable, workload, people] = await Promise.all([
     query
       .order("due_at", { ascending: list.direction === "asc", nullsFirst: false })
       .order("start_at", { ascending: true, nullsFirst: false })
@@ -134,6 +134,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
     memberOptions(orgId),
     activityOwnerOptions(ctx),
     workloadRequest,
+    meetingPeopleOptions(ctx),
   ]);
 
   const data = read as StoredActivity[] | null;
@@ -275,6 +276,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
                 // A quick-create link opened from this same page must open the form again.
                 key={[first(sp.new), first(sp.new) && first(sp.type)].join(":")}
                 owners={assignable}
+                people={people}
                 timezone={ctx.organization.timezone}
               />
             ) : null}

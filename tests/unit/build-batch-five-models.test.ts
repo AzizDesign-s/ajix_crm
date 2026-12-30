@@ -74,7 +74,7 @@ describe("batch five models", () => {
     );
     expect(items.map((i) => i.label)).toEqual(["createdAt", "createdBy", "updatedBy"]);
     expect(items[1]!.value).toBe("Sara");
-    expect(items[2]!.value).toBe("–");
+    expect(items[2]!.value).toBe("—");
   });
 });
 

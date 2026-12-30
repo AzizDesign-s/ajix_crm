@@ -23,7 +23,9 @@ import {
   documentPage,
   documentPageSize,
   documentParentFilter,
+  uploadDocumentKinds,
 } from "@/features/records/workspace-documents";
+import { UploadDocument } from "@/features/records/upload-document";
 import { Link } from "@/i18n/navigation";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { go } from "@/lib/auth/redirect";
@@ -42,6 +44,7 @@ export default async function WorkspaceDocuments({
   const kinds = availableDocumentKinds(ctx);
   if (!kinds.length) return go("/unauthorized");
 
+  const uploadKinds = uploadDocumentKinds(ctx);
   const { locale } = await params;
   const t = await getTranslations("workspaceDocuments");
   const tf = await getTranslations("workspaceDocumentSearch");
@@ -74,6 +77,11 @@ export default async function WorkspaceDocuments({
     <OptimusCreateFrame title={t("title")} description={t("description")}>
       <Card>
         <CardBody>
+          {uploadKinds.length ? (
+            <div className="mb-4">
+              <UploadDocument kinds={uploadKinds} />
+            </div>
+          ) : null}
           <form method="get" className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <label className="relative min-w-48 flex-1 sm:max-w-md">
               <span className="sr-only">{tf("search")}</span>

@@ -108,7 +108,7 @@ export default async function SupportGrantHistory({
                             ? row.modules
                                 .map((m) => (locale === "ar" ? (m.name_ar ?? m.name) : m.name))
                                 .join(locale === "ar" ? "، " : ", ")
-                            : "–",
+                            : "—",
                         },
                       ]}
                     />

@@ -54,6 +54,7 @@ export function CalendarView({
   timezone,
   owners,
   assignable,
+  people,
   who,
   filters,
   canCreate,
@@ -64,6 +65,7 @@ export function CalendarView({
   timezone: string;
   owners: Option[];
   assignable: Option[];
+  people?: Option[];
   who: "mine" | "team";
   filters: { type: string | null; owner: string | null } | null;
   canCreate: boolean;
@@ -432,6 +434,7 @@ export function CalendarView({
         open={creating}
         onOpenChange={setCreating}
         owners={assignable}
+        people={people}
         defaults={{ type: "meeting" }}
       />
     </div>

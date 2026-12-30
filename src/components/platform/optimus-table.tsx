@@ -720,7 +720,7 @@ export function OptimusTable({
                             {column.key === mobileActionKey &&
                             !column.menu &&
                             row.cells[column.key] != null &&
-                            row.cells[column.key] !== "-" ? (
+                            row.cells[column.key] !== "—" ? (
                               <details className={styles.actionDisclosure}>
                                 <summary aria-label={column.label}>
                                   <Ellipsis size={18} aria-hidden />

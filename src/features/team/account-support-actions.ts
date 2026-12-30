@@ -73,7 +73,7 @@ export async function resetEmployeeTwoFactor(input: unknown) {
         "resetEmployeeTwoFactor",
       ),
     );
-    if (status !== "reset") throw new ActionError("Two-factor authentication was not reset.", status);
+    if (status !== "reset") throw new ActionError("Two-step sign-in was not reset.", status);
     return undefined;
   });
 }

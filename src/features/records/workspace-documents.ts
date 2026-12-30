@@ -1,4 +1,4 @@
-import { can, type WorkspaceContext } from "@/lib/permissions";
+import { can, canWrite, type WorkspaceContext } from "@/lib/permissions";
 
 export const documentParents = {
   lead: ["lead_id", "leads"],
@@ -18,6 +18,11 @@ export function availableDocumentKinds(ctx: WorkspaceContext) {
     const [, module] = documentParents[kind];
     return can(ctx, `${module}.read`) || (kind === "quotation" && can(ctx, "quotations.approve"));
   });
+}
+
+/** Kinds of record this person may add a file to. The database checks the chosen record again. */
+export function uploadDocumentKinds(ctx: WorkspaceContext) {
+  return availableDocumentKinds(ctx).filter((kind) => canWrite(ctx, `${documentParents[kind][1]}.update`));
 }
 
 export function documentPage(raw: string | undefined) {

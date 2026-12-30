@@ -69,7 +69,7 @@ export default async function ExportHistoryPage({ params }: { params: Promise<{ 
                       <Badge>{row.format.toUpperCase()}</Badge>
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
-                      <bdi>{(row.actorId && names.get(row.actorId)) || "-"}</bdi> ·{" "}
+                      <bdi>{(row.actorId && names.get(row.actorId)) || "—"}</bdi> ·{" "}
                       <time dateTime={row.at}>{formatDateTime(row.at, locale, ctx.organization.timezone)}</time>
                     </p>
                   </div>

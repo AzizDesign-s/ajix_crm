@@ -59,6 +59,7 @@ import { PoweredByBrand } from "./powered-by-brand";
 import { PlatformStatus } from "./platform-status";
 import dashboardShell from "./dashboard-shell.module.css";
 import { normalizeSidebarWidth } from "./sidebar-width-model";
+import type { SearchPage } from "@/features/shell/search-pages-model";
 import type { SettingsSearchEntry } from "@/features/settings/settings-sections";
 import { clearDrafts } from "@/components/forms/record-draft";
 import { filterNavigation } from "./navigation-filter";
@@ -98,6 +99,7 @@ export type ShellProps = {
   /** All unread notices; when missing, the loaded preview is counted. */
   unreadCount?: number;
   pageActions?: PageAction[];
+  searchPages?: SearchPage[];
   quickCreate: QuickCreateItem[];
   settingsEntries?: SettingsSearchEntry[];
   banner?: ReactNode;
@@ -459,6 +461,7 @@ export function AppShell({
   notifications,
   unreadCount,
   pageActions = [],
+  searchPages,
   quickCreate,
   settingsEntries = [],
   banner,
@@ -899,6 +902,7 @@ export function AppShell({
           workspaceChoices={workspace ? organizations.filter((org) => org.id !== currentOrg?.id) : []}
           switchWorkspace={switchOrg}
           settingsEntries={settingsEntries}
+          pages={searchPages}
         />
       </div>
     </GuideProvider>

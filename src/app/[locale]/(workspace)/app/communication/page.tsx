@@ -290,7 +290,7 @@ export default async function CommunicationPage({
                     }
                   />
                 ),
-                owner: (l.sent_by && names.get(l.sent_by)) || "-",
+                owner: (l.sent_by && names.get(l.sent_by)) || "—",
               },
             }))}
           />

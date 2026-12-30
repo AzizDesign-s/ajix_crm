@@ -18,8 +18,8 @@ export const settingsAccessCopy = (locale: string) =>
         active: "نشط",
         invited: "مدعو",
         deactivated: "معطّل",
-        mfaOn: "المصادقة متعددة العوامل مطلوبة",
-        mfaOff: "المصادقة متعددة العوامل غير مطلوبة",
+        mfaOn: "التحقق بخطوتين مطلوب",
+        mfaOff: "التحقق بخطوتين غير مطلوب",
       }
     : {
         error: "Couldn’t load access data",
@@ -39,8 +39,8 @@ export const settingsAccessCopy = (locale: string) =>
         active: "Active",
         invited: "Invited",
         deactivated: "Deactivated",
-        mfaOn: "MFA required",
-        mfaOff: "MFA not required",
+        mfaOn: "Two-step sign-in required",
+        mfaOff: "Two-step sign-in not required",
       };
 
 const arabicRoles: Record<string, [string, string]> = {

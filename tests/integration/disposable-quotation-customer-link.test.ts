@@ -30,7 +30,7 @@ describe.skipIf(!enabled)("public quotation decision bearer", () => {
               currency: "AED",
               validity_days: 30,
               internal_notes: "Never return",
-              customer_notes: "Do not return",
+              customer_notes: "Shown to the customer",
               items: [
                 {
                   name: "QA",
@@ -76,7 +76,9 @@ describe.skipIf(!enabled)("public quotation decision bearer", () => {
         const call = async (d: string, i: string) => (await db.query(redeem, [d, i])).rows[0].result;
         expect(await call(before, "accepted")).toBeNull();
         expect(await call(expired, "accepted")).toBeNull();
-        expect(await call(current, "preview")).toEqual({ quote_number: expect.any(String), version_no: 1 });
+        const preview = await call(current, "preview");
+        expect(preview).toMatchObject({ quote_number: expect.any(String), version_no: 1, total: 20.15 });
+        expect(JSON.stringify(preview)).not.toContain("Never return");
         expect(await call(current, "accepted")).toEqual({ recorded: true });
         expect(await call(current, "declined")).toBeNull();
         await db.query("set local role authenticated");

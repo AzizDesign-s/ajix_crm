@@ -14,7 +14,10 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { FormField } from "@/components/ui/form-field";
 import { DateInput, Input, Textarea } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select, type Option } from "@/components/ui/select";
+import { contactAfterCompany, contactsForCompany, type ContactOption } from "./contact-choice";
+import { QuickCustomer } from "./quick-customer";
 import { CURRENCIES, TAX_CATEGORIES } from "@/config/site";
 import { computeDocument, computeLine, type TaxCategory } from "@/lib/money";
 import { formatCurrency } from "@/lib/utils";
@@ -68,6 +71,8 @@ export function QuotationBuilder({
   contacts,
   companies,
   deals,
+  canAddCompany = false,
+  canAddContact = false,
   defaultVat,
   approvalRequired,
 }: {
@@ -90,7 +95,9 @@ export function QuotationBuilder({
     items: BuilderItem[];
   };
   catalogue: CatalogueItem[];
-  contacts: Option[];
+  contacts: ContactOption[];
+  canAddCompany?: boolean;
+  canAddContact?: boolean;
   companies: Option[];
   deals: Option[];
   defaultVat: number;
@@ -109,7 +116,6 @@ export function QuotationBuilder({
   const [header, setHeader] = useState({ ...initial, items: undefined });
   const currencyRef = useRef(initial.currency);
   const [items, setItems] = useState<BuilderItem[]>(initial.items);
-  const [pick, setPick] = useState("");
   const [chosenTemplate, setChosenTemplate] = useState("");
   const templatesCopy = useTranslations("quotationTermsTemplates");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -176,6 +182,24 @@ export function QuotationBuilder({
     if (k === "currency") currencyRef.current = v;
     setDirty(true);
     setHeader((h) => ({ ...h, [k]: v }));
+  };
+
+  const [companyList, setCompanyList] = useState(companies);
+  const [contactList, setContactList] = useState(contacts);
+  const chooseCompany = (value: string) => {
+    setDirty(true);
+    setHeader((h) => ({
+      ...h,
+      company_id: value,
+      contact_id: contactAfterCompany(contactList, value, h.contact_id),
+    }));
+  };
+  const chooseContact = (value: string) => {
+    setDirty(true);
+    const own = contactList.find((contact) => contact.value === value)?.company_id;
+    // The contact already says which company this is for.
+    const known = own && companyList.some((company) => company.value === own) ? own : null;
+    setHeader((h) => ({ ...h, contact_id: value, company_id: h.company_id || (known ?? "") }));
   };
 
   const payload = () => ({
@@ -246,28 +270,51 @@ export function QuotationBuilder({
               options={CURRENCIES.map((c) => ({ value: c, label: c }))}
             />
           </FormField>
-          <FormField label={tc("company")}>
-            <Select
-              value={header.company_id}
-              onChange={(e) => setH("company_id", e.target.value)}
-              options={companies}
-              placeholder="—"
-            />
-          </FormField>
-          <FormField label={td("contact")}>
-            <Select
-              value={header.contact_id}
-              onChange={(e) => setH("contact_id", e.target.value)}
-              options={contacts}
-              placeholder="—"
-            />
-          </FormField>
+          <div className="min-w-0">
+            <FormField label={tc("company")}>
+              <SearchableSelect
+                label={tc("company")}
+                value={header.company_id}
+                onChange={chooseCompany}
+                options={companyList}
+              />
+            </FormField>
+            {canAddCompany ? (
+              <QuickCustomer
+                kind="company"
+                onSaved={(saved) => {
+                  setCompanyList((list) => [saved, ...list]);
+                  chooseCompany(saved.value);
+                }}
+              />
+            ) : null}
+          </div>
+          <div className="min-w-0">
+            <FormField label={td("contact")} hint={header.company_id ? t("contactsOfCompany") : undefined}>
+              <SearchableSelect
+                label={td("contact")}
+                value={header.contact_id}
+                onChange={chooseContact}
+                options={contactsForCompany(contactList, header.company_id, header.contact_id)}
+              />
+            </FormField>
+            {canAddContact ? (
+              <QuickCustomer
+                kind="contact"
+                company={companyList.find((company) => company.value === header.company_id)}
+                onSaved={(saved) => {
+                  setContactList((list) => [{ ...saved, company_id: header.company_id || null }, ...list]);
+                  setH("contact_id", saved.value);
+                }}
+              />
+            ) : null}
+          </div>
           <FormField label={tn("deals")}>
-            <Select
+            <SearchableSelect
+              label={tn("deals")}
               value={header.deal_id}
-              onChange={(e) => setH("deal_id", e.target.value)}
+              onChange={(value) => setH("deal_id", value)}
               options={deals}
-              placeholder="—"
             />
           </FormField>
           <FormField label={t("issueDate")} error={errors.issue_date}>
@@ -285,21 +332,23 @@ export function QuotationBuilder({
           description={t("vatNote")}
           actions={
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Select
-                aria-label={t("addFromCatalogue")}
-                className="w-56 max-w-full"
-                value={pick}
-                placeholder={t("addFromCatalogue")}
-                options={catalogue.map((c) => ({
-                  value: c.id,
-                  label: `${c.name} · ${formatCurrency(c.unit_price, c.currency, formatLocale)}`,
-                }))}
-                onChange={(e) => {
-                  const item = catalogue.find((c) => c.id === e.target.value);
-                  if (item) add(item);
-                  setPick("");
-                }}
-              />
+              <div className="w-56 max-w-full">
+                <SearchableSelect
+                  label={t("addFromCatalogue")}
+                  aria-label={t("addFromCatalogue")}
+                  value=""
+                  clearable={false}
+                  placeholder={t("addFromCatalogue")}
+                  options={catalogue.map((c) => ({
+                    value: c.id,
+                    label: `${c.name} · ${formatCurrency(c.unit_price, c.currency, formatLocale)}`,
+                  }))}
+                  onChange={(value) => {
+                    const item = catalogue.find((c) => c.id === value);
+                    if (item) add(item);
+                  }}
+                />
+              </div>
               <Button size="sm" variant="outline" onClick={() => add()}>
                 <Plus />
                 {t("addItem")}

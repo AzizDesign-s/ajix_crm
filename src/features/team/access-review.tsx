@@ -46,7 +46,7 @@ export async function AccessReview({ ctx }: { ctx: WorkspaceContext }) {
                     <p>
                       {t("completed", {
                         date: formatDateTime(entry.completed_at, locale, zone),
-                        name: entry.by ?? "–",
+                        name: entry.by ?? "—",
                       })}
                     </p>
                     <p className="text-xs text-muted">

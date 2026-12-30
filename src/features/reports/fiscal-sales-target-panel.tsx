@@ -51,7 +51,7 @@ export async function FiscalSalesTargetPanel({ orgId, locale }: { orgId: string;
                   { label: t("remaining"), value: p.remaining === null ? t("notSet") : money(p.remaining) },
                   {
                     label: t("percentage"),
-                    value: p.percentage === null ? "-" : <bdi>{formatFiscalAchievement(p.percentage, locale)}</bdi>,
+                    value: p.percentage === null ? "—" : <bdi>{formatFiscalAchievement(p.percentage, locale)}</bdi>,
                   },
                 ]}
               />

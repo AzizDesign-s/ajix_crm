@@ -493,3 +493,7 @@ Layout, plus sign-out buttons on the workspace pages. No page is pending redesig
 ### Improvements from the QA report (30 December, branch `testing`)
 
 46 usability points changed; see `docs/testing/QA-REPORT.md`. One permission changed with the owner's approval: the default manager and employee roles may read the whole product catalogue. One new migration, `20260101013480_qa_round_improvements.sql`, is applied only to the local test copy. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.
+
+### Improvements from the third QA round (30 December, branch `testing`)
+
+The 27 points of `docs/testing/QA-REPORT-ROUND-3.md` were worked on; its Result column says what was done. Open: invoices and payments for an organization's own customers (owner decision) and a real backup check before going live. No role or permission changed. One new migration, `20260101013490_qa_round_three.sql`, is applied only to the local test copy. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.

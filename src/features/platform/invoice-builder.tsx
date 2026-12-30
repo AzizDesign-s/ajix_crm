@@ -18,6 +18,7 @@ import { useAction } from "@/hooks/use-action";
 import { Link, useRouter } from "@/i18n/navigation";
 import { computeInvoice } from "@/lib/money";
 import { formatCurrency, isoDatePlusDays } from "@/lib/utils";
+import { packageLine, replaceableLine, type InvoicePackage } from "./invoice-package-line";
 import { invoiceDraftSchema } from "./invoice-draft";
 import { saveInvoiceDraft } from "./invoice-draft-actions";
 import { commercialCopy } from "./commercial-copy";
@@ -52,7 +53,7 @@ export function InvoiceBuilder({
   initial,
   defaultDueDays = 14,
 }: {
-  organizations: (Option & { currency: string })[];
+  organizations: (Option & { currency: string; package?: InvoicePackage })[];
   defaultOrg?: string;
   initial?: InvoiceDraftDetails;
   defaultDueDays?: number;
@@ -74,8 +75,11 @@ export function InvoiceBuilder({
     due_date: initial?.due_date ?? isoDatePlusDays(defaultDueDays),
     notes: initial?.notes ?? "",
   }));
+  const [filled, setFilled] = useState<InvoiceLine | null>(() =>
+    !initial && selected?.package ? packageLine(selected.package, locale) : null,
+  );
   const [lines, setLines] = useState<Row[]>(() =>
-    (initial?.items.length ? initial.items : [blankLine()]).map((l, i) => ({ ...l, rowId: i })),
+    (initial?.items.length ? initial.items : [filled ?? blankLine()]).map((l, i) => ({ ...l, rowId: i })),
   );
   const [nextRowId, setNextRowId] = useState(lines.length);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -239,6 +243,15 @@ export function InvoiceBuilder({
                 onChange={(e) => {
                   change();
                   setOrg(e.target.value);
+                  // The customer's own package becomes the first line, unless somebody already typed there.
+                  const pkg = organizations.find((x) => x.value === e.target.value)?.package;
+                  const line = pkg ? packageLine(pkg, locale) : null;
+                  setLines((prev) =>
+                    prev.length === 1 && replaceableLine(prev[0]!, filled)
+                      ? [{ ...(line ?? blankLine()), rowId: prev[0]!.rowId }]
+                      : prev,
+                  );
+                  setFilled(line);
                 }}
                 options={[{ value: "", label: c.selectOrganization }, ...organizations]}
               />
@@ -271,6 +284,11 @@ export function InvoiceBuilder({
         </OptimusCreateSection>
         <OptimusCreateSection titleId="invoice-lines" title={tq("addItem")} description={c.lineLimit}>
           <div className="space-y-3">
+            {!initial && selected ? (
+              <p role="status" className="text-sm text-muted">
+                {selected.package ? t("invoicePackageFilled") : t("invoiceNoPackage")}
+              </p>
+            ) : null}
             {lines.map((l, i) => (
               <fieldset key={l.rowId} className="rounded-lg border border-border p-3">
                 <legend className="px-1 text-sm font-semibold">

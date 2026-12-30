@@ -160,6 +160,23 @@ export function suggestMapping(entity: ImportEntity, headers: string[]): Record<
   return mapping;
 }
 
+/** Columns of the file that no field was chosen for, so nothing in them is imported. */
+export function skippedColumns(headers: readonly string[], mapping: Record<string, string>) {
+  return headers.filter((header) => header.trim() && !mapping[header]);
+}
+
+/** Numbers as people write them in the UAE, stored the way the rest of the CRM stores them: +971501234567. */
+export function normalizePhone(value: string) {
+  const digits = value.replace(/[\s()\-]/g, "");
+  if (/^05\d{8}$/.test(digits)) return "+971" + digits.slice(1);
+  if (/^00971\d{8,9}$/.test(digits)) return "+" + digits.slice(2);
+  if (/^9715\d{8}$/.test(digits)) return "+" + digits;
+  // Excel drops the leading zero of a mobile number.
+  if (/^5\d{8}$/.test(digits)) return "+971" + digits;
+  if (/^\+971\d{8,9}$/.test(digits)) return digits;
+  return value;
+}
+
 export type ImportProblem = "required" | "email" | "phone" | "number" | "percent" | "date" | "priority";
 /** The wording of one row problem. The default is English; screens pass the reader's language. */
 export type ImportWording = {
@@ -223,6 +240,7 @@ export function mapAndValidateRow(
         break;
       case "phone":
         if (!/^\+?[0-9 ()\-]{7,20}$/.test(s)) refuse("phone");
+        else data[f.key] = normalizePhone(s);
         break;
       case "number": {
         const n = Number(s.replace(/[,\s]|AED|USD|SAR/gi, ""));

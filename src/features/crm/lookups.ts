@@ -46,6 +46,16 @@ export async function activityOwnerOptions(ctx: WorkspaceContext): Promise<Optio
   return options.sort((a, b) => Number(b.value === ctx.userId) - Number(a.value === ctx.userId));
 }
 
+/** Colleagues this person may add to a meeting: the database asks for access to both their calendar and activities. */
+export async function meetingPeopleOptions(ctx: WorkspaceContext): Promise<Option[]> {
+  const [calendar, activities] = await Promise.all([
+    assignableOptions(ctx, "calendar.read"),
+    assignableOptions(ctx, "activities.read"),
+  ]);
+  const allowed = new Set(activities.map((person) => person.value));
+  return calendar.filter((person) => person.value !== ctx.userId && allowed.has(person.value));
+}
+
 export async function memberNameMap(orgId: string) {
   return new Map((await getMembers(orgId)).map((m) => [m.user_id, m.name]));
 }
@@ -190,11 +200,15 @@ export async function companyOptions(orgId: string, currentId?: string | null, h
   return options;
 }
 
-export async function contactOptions(orgId: string, currentId?: string | null, historical = true): Promise<Option[]> {
+export async function contactOptions(
+  orgId: string,
+  currentId?: string | null,
+  historical = true,
+): Promise<(Option & { company_id: string | null })[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("contacts")
-    .select("id, full_name, email")
+    .select("id, full_name, email, company_id")
     .eq("organization_id", orgId)
     .is("deleted_at", null)
     .is("archived_at", null)
@@ -203,12 +217,13 @@ export async function contactOptions(orgId: string, currentId?: string | null, h
   const options = (data ?? []).map((c) => ({
     value: c.id,
     label: c.email ? `${c.full_name} · ${c.email}` : c.full_name,
+    company_id: c.company_id as string | null,
   }));
   if (currentId && !options.some((option) => option.value === currentId)) {
     const t = await getTranslations("contactArchive");
     let query = supabase
       .from("contacts")
-      .select("id, full_name, archived_at")
+      .select("id, full_name, archived_at, company_id")
       .eq("organization_id", orgId)
       .eq("id", currentId)
       .is("deleted_at", null);
@@ -222,6 +237,7 @@ export async function contactOptions(orgId: string, currentId?: string | null, h
             ? t("linkedArchived", { name: current.full_name })
             : current.full_name
           : t("linkedUnavailable"),
+        company_id: (current?.company_id as string | null | undefined) ?? null,
       });
   }
   return options;

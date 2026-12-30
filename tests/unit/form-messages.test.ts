@@ -76,10 +76,10 @@ describe("timeline wording", () => {
     );
     expect(row?.title).toBe("Record updated");
     expect(row?.changes).toEqual([
-      { field: "Status", from: "New", to: "-" },
-      { field: "qualified at", from: "-", to: "27 Dec" },
+      { field: "Status", from: "New", to: "—" },
+      { field: "qualified at", from: "—", to: "27 Dec" },
       { field: "priority", from: "Low", to: "High" },
-      { field: "custom fields", from: "-", to: "-" },
+      { field: "custom fields", from: "—", to: "—" },
     ]);
   });
 });

@@ -101,7 +101,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
         };
       })()
     : null;
-  const date = (v: string | null | undefined) => (v ? formatDateTime(v, locale, ctx.organization.timezone) : "-");
+  const date = (v: string | null | undefined) => (v ? formatDateTime(v, locale, ctx.organization.timezone) : "—");
   const meeting = record.type === "meeting";
   const sameTeam = async () => {
     if (!record.owner_id || !ctx.membership.team_id || scopeOf(ctx, "activities.update") !== "team") return false;
@@ -189,7 +189,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
                       ]
                     : []),
                   ...(record.owner_id !== undefined
-                    ? [{ label: tc("owner"), value: names.get(record.owner_id ?? "") ?? "-" }]
+                    ? [{ label: tc("owner"), value: names.get(record.owner_id ?? "") ?? "—" }]
                     : []),
                   ...(record.due_at !== undefined ? [{ label: t("due"), value: date(record.due_at) }] : []),
                   // Details nobody filled in are left out, but a meeting always shows its times.

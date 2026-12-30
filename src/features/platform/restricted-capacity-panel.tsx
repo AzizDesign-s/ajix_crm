@@ -27,7 +27,7 @@ export async function RestrictedCapacityPanel({ subscription, locale }: { subscr
   const r = await db.rpc("read_restricted_license_preparation", { p_subscription: subscription });
   const parsed = model.safeParse(r.data);
   const fmt = (amount: number | null, currency: string) => {
-    if (amount === null) return "–";
+    if (amount === null) return "—";
     const f = new Intl.NumberFormat(locale, { style: "currency", currency });
     return f.format(amount / 10 ** (f.resolvedOptions().maximumFractionDigits ?? 2));
   };

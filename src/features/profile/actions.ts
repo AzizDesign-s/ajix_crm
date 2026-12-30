@@ -18,6 +18,23 @@ export async function saveProfile(input: Record<string, unknown>) {
   }, "Profile saved");
 }
 
+const themeSchema = profileSchema.pick({ theme: true });
+
+/** Keeps the theme on the account, so the next device can start with it. */
+export async function saveProfileTheme(theme: string) {
+  return runAction(async () => {
+    const summary = await getAccessSummary();
+    if (!summary) throw new ActionError("Your session has expired.", "unauthenticated");
+    const data = parseInput(themeSchema, { theme });
+    const supabase = await createClient();
+    unwrap(
+      await supabase.from("profiles").update(data).eq("id", summary.user_id).select("id").single(),
+      "saveProfileTheme",
+    );
+    return undefined;
+  }, "Profile saved");
+}
+
 export async function changePassword(input: unknown) {
   return runAction(async () => {
     const data = parseInput(changePasswordSchema, input);

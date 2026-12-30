@@ -14,9 +14,9 @@ export function cn(...inputs: ClassValue[]) {
 const intlLocale = (locale: string) => (plainLocale(locale) === "ar" ? "ar-AE" : "en-AE");
 
 export function formatCurrency(value: number | string | null | undefined, currency = "AED", locale = "en") {
-  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return "-";
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return "—";
   const n = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(n)) return "-";
+  if (!Number.isFinite(n)) return "—";
   try {
     const options = { style: "currency", currency } as const;
     const minorDigits = new Intl.NumberFormat(intlLocale(locale), options).resolvedOptions().maximumFractionDigits ?? 2;
@@ -27,7 +27,7 @@ export function formatCurrency(value: number | string | null | undefined, curren
     });
     return numberText(format, n, localeFormats(locale).number);
   } catch {
-    return "-";
+    return "—";
   }
 }
 

@@ -129,7 +129,7 @@ export default async function PackageDetail({
     key: (typeof packageComparisonFields)[number],
   ) => {
     if (key === "monthly_price" || key === "annual_price") return price(v[key], v.currency);
-    return v[key] ?? "-";
+    return v[key] ?? "—";
   };
   const moduleValue = (value: string) =>
     value === "included"

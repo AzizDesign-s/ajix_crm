@@ -7,12 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
+import { CustomerQuotationSummary } from "./customer-quotation-summary";
+import { customerQuotation, type CustomerQuotation } from "./customer-response-model";
 
 export function CustomerQuotationResponse() {
   const t = useTranslations("quotationCustomerLink");
   const tq = useTranslations("quotations");
   const [token, setToken] = useState("");
-  const [summary, setSummary] = useState<{ quote_number: string; version_no: number } | null>(null);
+  const [summary, setSummary] = useState<CustomerQuotation | null>(null);
   const [decision, setDecision] = useState<"accepted" | "declined" | null>(null);
   const [result, setResult] = useState<"failed" | "done" | null>(null);
   const [pending, start] = useTransition();
@@ -34,11 +36,12 @@ export function CustomerQuotationResponse() {
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (data.ok !== true) throw new Error();
-        if (intent === "preview" && typeof data.quote_number === "string" && Number.isInteger(data.version_no)) {
-          setSummary({ quote_number: data.quote_number, version_no: data.version_no });
+        if (intent === "preview") {
+          const { ok: _ok, ...quotation } = data;
+          setSummary(customerQuotation.parse(quotation));
           setToken(bearer);
           window.history.replaceState(null, "", window.location.pathname);
-        } else if (intent !== "preview") {
+        } else {
           setResult("done");
           setToken("");
           setSummary(null);
@@ -77,13 +80,7 @@ export function CustomerQuotationResponse() {
             </Alert>
           ) : summary ? (
             <>
-              <div>
-                <p className="text-sm text-muted">{t("quotation")}</p>
-                <p className="mt-1 text-2xl font-semibold wrap-anywhere">
-                  <bdi>{summary.quote_number}</bdi>
-                </p>
-                <p className="mt-1 text-sm text-muted">{t("version", { n: summary.version_no })}</p>
-              </div>
+              <CustomerQuotationSummary quotation={summary} />
               {!decision ? (
                 <div className="grid gap-3">
                   <Button size="lg" onClick={() => setDecision("accepted")}>

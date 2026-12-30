@@ -176,7 +176,7 @@ export default async function RestrictedWorkspacePage({
                   <DescriptionList
                     columns={2}
                     items={[
-                      { label: t("Plan", "الخطة"), value: billing.data.plan_name ?? "–" },
+                      { label: t("Plan", "الخطة"), value: billing.data.plan_name ?? "—" },
                       { label: t("Subscription status", "حالة الاشتراك"), value: subStatus[billing.data.status] },
                       { label: t("Cycle", "دورة الفوترة"), value: cycle[billing.data.billing_cycle] },
                       {

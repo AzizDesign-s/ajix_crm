@@ -4,7 +4,9 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { Meter } from "@/components/ui/figures";
 import { getAllPipelines } from "@/features/crm/lookups";
-import type { WorkspaceContext } from "@/lib/permissions";
+import { TwoFactorLink } from "@/components/shared/two-factor-link";
+import { getAccessSummary } from "@/lib/auth/session";
+import { can, canWrite, type WorkspaceContext } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 import { RemoveGoalButton, WorkspaceGoalForm } from "./workspace-goal-form";
@@ -38,6 +40,14 @@ export async function WorkspaceGoals({
       ? (await getAllPipelines(org)).filter((pipeline) => pipeline.archived_at).map((pipeline) => pipeline.id)
       : [],
   );
+  // The person may set goals but signed in with a password only: say what is missing instead of hiding the form.
+  const needsTwoStep =
+    !can_set &&
+    !mineOnly &&
+    canWrite(ctx, "settings.manage") &&
+    canWrite(ctx, "team.manage") &&
+    can(ctx, "reports.read") &&
+    (await getAccessSummary())?.aal !== "aal2";
   const show = (value: string, currency: string | null) =>
     currency ? formatCurrency(value, currency, locale) : formatNumber(Number(value), locale);
   return (
@@ -91,6 +101,14 @@ export async function WorkspaceGoals({
           )}
         </CardBody>
       </Card>
+      {needsTwoStep ? (
+        <Card>
+          <CardHeader title={t("add")} description={t("twoStepNeeded")} />
+          <CardBody>
+            <TwoFactorLink next="/app/reports/goals" />
+          </CardBody>
+        </Card>
+      ) : null}
       {can_set && options && !mineOnly ? (
         <Card>
           <CardHeader title={t("add")} description={t("addHint")} />

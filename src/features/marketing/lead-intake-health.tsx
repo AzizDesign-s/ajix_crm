@@ -131,7 +131,7 @@ export async function LeadIntakeHealth({
                 label={t(`status_${event.status}`)}
               />
             ),
-            processed: event.processed_at ? <time dateTime={event.processed_at}>{time(event.processed_at)}</time> : "-",
+            processed: event.processed_at ? <time dateTime={event.processed_at}>{time(event.processed_at)}</time> : "—",
             diagnostic: (
               <span className="block max-w-sm break-words whitespace-normal">{t(`guidance_${event.status}`)}</span>
             ),

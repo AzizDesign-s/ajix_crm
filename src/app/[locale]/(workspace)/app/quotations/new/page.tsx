@@ -10,7 +10,9 @@ import { QuotationBuilder } from "@/features/quotations/builder";
 import { loadBuilderLookups } from "@/features/quotations/loaders";
 import { requirePermission } from "@/lib/auth/workspace";
 import { first, type SearchParams } from "@/lib/list-params";
-import { fieldAccess } from "@/lib/permissions";
+import { z } from "zod";
+import { needsSafeDirectory } from "@/features/crm/workspace-safe-directory-model";
+import { canWrite, fieldAccess } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { toIsoDate } from "@/lib/utils";
 
@@ -19,7 +21,9 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
   if (!quotationPricingEditable(ctx) || !quotationTitleEditable(ctx)) notFound();
   const t = await getTranslations("quotations");
   const tn = await getTranslations("nav");
-  const dealId = first((await searchParams).deal);
+  const sp = await searchParams;
+  const dealId = first(sp.deal);
+  const asked = (raw: string | undefined) => z.uuid().safeParse(raw).data ?? null;
   let deal: {
     id: string;
     name: string;
@@ -40,16 +44,23 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
     deal = data;
   }
   const [lookups, templateResponse] = await Promise.all([
-    loadBuilderLookups(ctx.organization.id, deal?.contact_id, deal?.company_id, false),
+    loadBuilderLookups(
+      ctx.organization.id,
+      deal ? deal.contact_id : asked(first(sp.contact)),
+      deal ? deal.company_id : asked(first(sp.company)),
+      false,
+    ),
     (await createClient()).rpc("workspace_quote_terms_templates", { p_org: ctx.organization.id }),
   ]);
   const templates = quoteTermsTemplate.array().max(10).safeParse(templateResponse.data);
   if (deal && !lookups.deals.some((o) => o.value === deal?.id))
     lookups.deals.unshift({ value: deal.id, label: deal.name });
-  const activeContact =
-    deal?.contact_id && lookups.contacts.some((o) => o.value === deal?.contact_id) ? deal.contact_id : null;
-  const activeCompany =
-    deal?.company_id && lookups.companies.some((o) => o.value === deal?.company_id) ? deal.company_id : null;
+  const wantedContact = deal ? deal.contact_id : asked(first(sp.contact));
+  const contact = lookups.contacts.find((o) => o.value === wantedContact);
+  const activeContact = contact?.value ?? null;
+  // A quotation started from a contact is for that contact's company.
+  const wantedCompany = deal ? deal.company_id : (asked(first(sp.company)) ?? contact?.company_id ?? null);
+  const activeCompany = lookups.companies.some((o) => o.value === wantedCompany) ? wantedCompany : null;
   const qs = ctx.settings.quotation_settings ?? {};
   const vat = Number(ctx.settings.tax_settings?.default_rate ?? siteConfig.defaultVatRate);
   const today = new Date();
@@ -60,10 +71,10 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
         title={t("new")}
         breadcrumbs={[{ label: tn("quotations"), href: "/app/quotations" }, { label: t("new") }]}
       />
-      {deal?.contact_id && !activeContact ? (
+      {wantedContact && !activeContact ? (
         <Alert tone="warning">{(await getTranslations("contactArchive"))("unavailablePrefill")}</Alert>
       ) : null}
-      {deal?.company_id && !activeCompany ? (
+      {wantedCompany && !activeCompany ? (
         <Alert tone="warning">{(await getTranslations("companyArchive"))("unavailablePrefill")}</Alert>
       ) : null}
       {dealId && !deal ? (
@@ -90,6 +101,8 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
         contacts={lookups.contacts}
         companies={lookups.companies}
         deals={lookups.deals}
+        canAddCompany={canWrite(ctx, "companies.create") && !needsSafeDirectory(ctx)}
+        canAddContact={canWrite(ctx, "contacts.create") && !needsSafeDirectory(ctx)}
         defaultVat={vat}
         approvalRequired={qs.approval_required !== false}
       />

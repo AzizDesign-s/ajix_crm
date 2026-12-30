@@ -22,26 +22,32 @@ export function useAttachmentUpload(
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const inFlight = useRef(false);
-  const upload = async (files: ArrayLike<File>, noteId?: string) => {
-    if (!allowed || inFlight.current || pending) return;
+  /** True only when the file is stored and listed on the record. */
+  const upload = async (files: ArrayLike<File>, noteId?: string): Promise<boolean> => {
+    const refuse = (message: string) => {
+      toast.error(message);
+      return false;
+    };
+    if (!allowed || inFlight.current || pending) return false;
     const selection = selectSingleAttachment(files);
-    if (selection.kind === "none") return;
-    if (selection.kind === "multiple") return toast.error(t("attachmentSingleFile"));
+    if (selection.kind === "none") return false;
+    if (selection.kind === "multiple") return refuse(t("attachmentSingleFile"));
     const file = selection.file;
     const problem = validateUpload(file.name, file.type, file.size);
-    if (problem) return toast.error(readable(problem));
+    if (problem) return refuse(readable(problem));
     inFlight.current = true;
     setProgress(0);
     setUploading(true);
     try {
       const request = { entity, entityId, fileName: file.name, mimeType: file.type, size: file.size };
       const prepared = await createUploadUrl(request);
-      if (!prepared.ok) return toast.error(prepared.error);
-      if (!(await uploadWithProgress(prepared.data.signedUrl, file, setProgress)))
-        return toast.error(t("unknownError"));
-      await run(() => registerAttachment({ ...request, path: prepared.data.path, ...(noteId ? { noteId } : {}) }));
+      if (!prepared.ok) return refuse(prepared.error);
+      if (!(await uploadWithProgress(prepared.data.signedUrl, file, setProgress))) return refuse(t("unknownError"));
+      return await run(() =>
+        registerAttachment({ ...request, path: prepared.data.path, ...(noteId ? { noteId } : {}) }),
+      );
     } catch {
-      toast.error(t("unknownError"));
+      return refuse(t("unknownError"));
     } finally {
       inFlight.current = false;
       setUploading(false);

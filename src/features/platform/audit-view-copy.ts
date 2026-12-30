@@ -39,7 +39,7 @@ const en = {
   system: "System",
   integration: "Integration",
   security: "Security",
-  mfa: "Manage multi-factor authentication",
+  mfa: "Manage two-step sign-in",
 };
 const ar: typeof en = {
   organizationFilter: "عرض أحداث مؤسسة واحدة.",
@@ -82,7 +82,7 @@ const ar: typeof en = {
   system: "النظام",
   integration: "تكامل",
   security: "الأمان",
-  mfa: "إدارة المصادقة متعددة العوامل",
+  mfa: "إدارة التحقق بخطوتين",
 };
 export function auditCopy(locale: string) {
   return locale === "ar" ? ar : en;

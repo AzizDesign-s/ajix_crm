@@ -29,6 +29,7 @@ export function SearchableSelect({
   disabled,
   triggerRef,
   id,
+  "aria-label": ariaLabel,
   "aria-invalid": ariaInvalid,
   "aria-describedby": describedBy,
 }: {
@@ -42,6 +43,8 @@ export function SearchableSelect({
   disabled?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
   id?: string;
+  /** Only where no visible field label names the button. */
+  "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }) {
@@ -91,6 +94,7 @@ export function SearchableSelect({
           id={id}
           ref={triggerRef}
           disabled={disabled}
+          aria-label={ariaLabel}
           aria-invalid={ariaInvalid}
           aria-describedby={describedBy}
           className={cn(fieldClass, "flex h-9 items-center justify-between gap-2 text-start")}

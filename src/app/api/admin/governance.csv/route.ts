@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const requestId = requestIdOf(request);
   if (!canExportGovernance(await getAccessSummary())) {
-    return jsonError(403, "forbidden", "Active platform access and MFA verification are required.", requestId);
+    return jsonError(403, "forbidden", "Active platform access and two-step sign-in are required.", requestId);
   }
   const db = await createClient();
   const { data, count, error } = await db

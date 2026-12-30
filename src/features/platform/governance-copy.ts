@@ -2,14 +2,15 @@ const copy = {
   en: {
     metadataExport: "Download workspace summary CSV",
     metadataNote:
-      "The workspace summary contains catalog metadata only and is limited to 1,000 workspaces. It does not export customer records and is not a backup.",
-    metadataMfa: "Verify multi-factor authentication to download the workspace summary.",
-    title: "Data Governance",
-    intro: "Review workspace retention and the limits of exports and recovery. This page never removes data.",
+      "A list of up to 1,000 workspaces with their basic details. It holds no customer records and is not a backup.",
+    metadataMfa: "Verify two-step sign-in to download the workspace summary.",
+    title: "Data and retention",
+    intro:
+      "See how long each departing customer’s data is kept, download reports, and read how backups work. This page never deletes anything.",
     security: "Security & Audit",
-    review: "Retention review queue",
+    review: "Customers who are leaving",
     reviewNote:
-      "Only workspaces in offboarding appear here. Deadlines are compared to today\u2019s UTC date. A reached date is a review signal, not permission to delete.",
+      "Only customers in offboarding are listed. When a date is reached, review it with the customer. A reached date is a reminder, not permission to delete.",
     workspace: "Workspace",
     deadline: "Retention deadline (UTC)",
     state: "Review status",
@@ -30,25 +31,22 @@ const copy = {
     packages: "Open package catalog",
     noReports: "No reports are available with your current permissions.",
     recovery: "Backups & restore",
-    notVerified: "Not verified in AJIX CRM",
+    notVerified: "Kept outside this CRM",
     recoveryNote:
-      "This app does not verify a backup schedule, last successful backup, or restore readiness. Check your database and file storage recovery separately, and validate a restore in an isolated environment before relying on it.",
+      "Backups are made by your database and file storage provider, not by this page, so AJIX CRM cannot show whether the last one worked. Check them in the provider account, and test a restore on a separate copy before you need one.",
   },
   ar: {
     metadataExport:
       "\u062a\u0646\u0632\u064a\u0644 \u0645\u0644\u062e\u0635 \u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0628\u0635\u064a\u063a\u0629 CSV",
     metadataNote:
-      "\u064a\u062d\u062a\u0648\u064a \u0627\u0644\u0645\u0644\u062e\u0635 \u0639\u0644\u0649 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0648\u0635\u0641\u064a\u0629 \u0644\u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0641\u0642\u0637\u060c \u0628\u062d\u062f \u0623\u0642\u0635\u0649 1000 \u0645\u0633\u0627\u062d\u0629 \u0639\u0645\u0644. \u0648\u0644\u0627 \u064a\u062a\u0636\u0645\u0646 \u0633\u062c\u0644\u0627\u062a \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u0648\u0644\u0627 \u064a\u064f\u0639\u062f \u0646\u0633\u062e\u0629 \u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629.",
-    metadataMfa:
-      "\u062a\u062d\u0642\u0642 \u0628\u0627\u0644\u0645\u0635\u0627\u062f\u0642\u0629 \u0645\u062a\u0639\u062f\u062f\u0629 \u0627\u0644\u0639\u0648\u0627\u0645\u0644 \u0644\u062a\u0646\u0632\u064a\u0644 \u0645\u0644\u062e\u0635 \u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644.",
-    title: "\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a",
+      "قائمة بما يصل إلى 1000 مساحة عمل مع بياناتها الأساسية. لا تحتوي على سجلات العملاء وليست نسخة احتياطية.",
+    metadataMfa: "أكمل التحقق بخطوتين لتنزيل ملخص مساحات العمل.",
+    title: "البيانات ومدة الاحتفاظ بها",
     intro:
-      "\u0631\u0627\u062c\u0639 \u0627\u0644\u0627\u062d\u062a\u0641\u0627\u0638 \u0628\u0628\u064a\u0627\u0646\u0627\u062a \u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0648\u062d\u062f\u0648\u062f \u0627\u0644\u062a\u0635\u062f\u064a\u0631 \u0648\u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629. \u0644\u0627 \u062a\u062d\u0630\u0641 \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 \u0623\u064a \u0628\u064a\u0627\u0646\u0627\u062a.",
+      "اطلع على مدة الاحتفاظ ببيانات كل عميل مغادر، ونزّل التقارير، واعرف كيف تعمل النسخ الاحتياطية. لا تحذف هذه الصفحة أي شيء.",
     security: "\u0627\u0644\u0623\u0645\u0627\u0646 \u0648\u0627\u0644\u062a\u062f\u0642\u064a\u0642",
-    review:
-      "\u0642\u0627\u0626\u0645\u0629 \u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0627\u062d\u062a\u0641\u0627\u0638",
-    reviewNote:
-      "\u062a\u0638\u0647\u0631 \u0641\u0642\u0637 \u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0642\u064a\u062f \u0625\u0646\u0647\u0627\u0621 \u0627\u0644\u062e\u062f\u0645\u0629. \u062a\u064f\u0642\u0627\u0631\u064e\u0646 \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f \u0628\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u064a\u0648\u0645 \u0628\u062a\u0648\u0642\u064a\u062a UTC. \u0628\u0644\u0648\u063a \u0627\u0644\u0645\u0648\u0639\u062f \u0625\u0634\u0627\u0631\u0629 \u0644\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0648\u0644\u064a\u0633 \u0625\u0630\u0646\u0627\u064b \u0628\u0627\u0644\u062d\u0630\u0641.",
+    review: "العملاء المغادرون",
+    reviewNote: "يظهر هنا العملاء قيد إنهاء الخدمة فقط. عند بلوغ التاريخ راجعه مع العميل. لا يُحذف شيء تلقائيًا.",
     workspace: "\u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644",
     deadline:
       "\u0645\u0648\u0639\u062f \u0627\u0646\u062a\u0647\u0627\u0621 \u0627\u0644\u0627\u062d\u062a\u0641\u0627\u0638 (UTC)",
@@ -76,9 +74,9 @@ const copy = {
       "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0642\u0627\u0631\u064a\u0631 \u0645\u062a\u0627\u062d\u0629 \u0628\u0635\u0644\u0627\u062d\u064a\u0627\u062a\u0643 \u0627\u0644\u062d\u0627\u0644\u064a\u0629.",
     recovery:
       "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a \u0648\u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629",
-    notVerified: "\u0644\u0645 \u064a\u064f\u062a\u062d\u0642\u0642 \u0645\u0646\u0647 \u0641\u064a AJIX CRM",
+    notVerified: "تُدار خارج هذا النظام",
     recoveryNote:
-      "\u0644\u0627 \u064a\u062a\u062d\u0642\u0642 \u0647\u0630\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0645\u0646 \u062c\u062f\u0648\u0644 \u0627\u0644\u0646\u0633\u062e \u0623\u0648 \u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0646\u0627\u062c\u062d\u0629 \u0623\u0648 \u062c\u0627\u0647\u0632\u064a\u0629 \u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629. \u0631\u0627\u062c\u0639 \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u062a\u062e\u0632\u064a\u0646 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0643\u0644\u0651\u0627\u064b \u0639\u0644\u0649 \u062d\u062f\u0629\u060c \u0648\u0627\u062e\u062a\u0628\u0631 \u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0641\u064a \u0628\u064a\u0626\u0629 \u0645\u0639\u0632\u0648\u0644\u0629 \u0642\u0628\u0644 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0639\u0644\u064a\u0647\u0627.",
+      "ينشئ مزود قاعدة البيانات وتخزين الملفات النسخ الاحتياطية وليس هذه الصفحة، لذلك لا يستطيع AJIX CRM عرض حالة آخر نسخة. راجعها في حساب المزود، وجرّب الاستعادة على نسخة منفصلة قبل أن تحتاج إليها.",
   },
 };
 

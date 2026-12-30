@@ -157,46 +157,59 @@ export function QuotationActions(p: Props) {
             </Button>
           ) : null}
           {p.customerStatus === "not_sent" ? (
-            <Button
-              variant="outline"
-              loading={pending}
-              onClick={() => void run(() => markQuotationSentAction(p.id), { successMessage: t("customer.sent") })}
-            >
-              <Check />
-              {t("markSent")}
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button variant="outline" loading={pending}>
+                  <Check />
+                  {t("markSent")}
+                </Button>
+              }
+              title={t("confirm.sentTitle")}
+              body={t("confirm.sentBody", { number: p.number })}
+              confirmLabel={t("markSent")}
+              cancelLabel={tc("cancel")}
+              onConfirm={() => run(() => markQuotationSentAction(p.id), { successMessage: t("customer.sent") })}
+            />
           ) : null}
         </>
       ) : null}
 
       {approved && p.versionLocked && p.customerStatus === "sent" && p.canUpdate ? (
         <>
-          <Button
-            variant="outline"
-            className="text-success"
-            loading={pending}
-            onClick={() =>
-              void run(() => recordQuotationResponseAction(p.id, p.versionId, "accepted"), {
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" className="text-success" loading={pending}>
+                <ThumbsUp />
+                {t("recordAccepted")}
+              </Button>
+            }
+            title={t("confirm.acceptedTitle")}
+            body={t("confirm.acceptedBody", { number: p.number })}
+            confirmLabel={t("recordAccepted")}
+            cancelLabel={tc("cancel")}
+            onConfirm={() =>
+              run(() => recordQuotationResponseAction(p.id, p.versionId, "accepted"), {
                 successMessage: t("customer.accepted"),
               })
             }
-          >
-            <ThumbsUp />
-            {t("recordAccepted")}
-          </Button>
-          <Button
-            variant="outline"
-            className="text-danger"
-            loading={pending}
-            onClick={() =>
-              void run(() => recordQuotationResponseAction(p.id, p.versionId, "declined"), {
+          />
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" className="text-danger" loading={pending}>
+                <X />
+                {t("recordDeclined")}
+              </Button>
+            }
+            title={t("confirm.declinedTitle")}
+            body={t("confirm.declinedBody", { number: p.number })}
+            confirmLabel={t("recordDeclined")}
+            cancelLabel={tc("cancel")}
+            onConfirm={() =>
+              run(() => recordQuotationResponseAction(p.id, p.versionId, "declined"), {
                 successMessage: t("customer.declined"),
               })
             }
-          >
-            <X />
-            {t("recordDeclined")}
-          </Button>
+          />
           {!p.hasRevisionRequest ? (
             <Button variant="outline" onClick={() => setRevisionOpen(true)}>
               <MessageSquareWarning />

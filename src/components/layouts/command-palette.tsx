@@ -40,6 +40,7 @@ import {
 } from "@/features/platform/platform-record-search";
 import type { PlatformRecordGroup } from "@/features/platform/platform-record-search-read";
 import type { SettingsSearchEntry } from "@/features/settings/settings-sections";
+import { searchWords, type SearchPage } from "@/features/shell/search-pages-model";
 import { settingsPart } from "@/features/settings/settings-parts";
 import { NavIcon } from "./nav-icon";
 import { useReturnFocus } from "@/components/ui/return-focus";
@@ -89,6 +90,7 @@ export function CommandPalette({
   workspaceChoices = [],
   switchWorkspace,
   settingsEntries = [],
+  pages = [],
 }: {
   nav: NavGroup[];
   quickCreate: QuickCreateItem[];
@@ -96,6 +98,7 @@ export function CommandPalette({
   workspaceChoices?: { id: string; name: string; role: string }[];
   switchWorkspace?: (id: string) => void;
   settingsEntries?: SettingsSearchEntry[];
+  pages?: SearchPage[];
 }) {
   const t = useTranslations("nav");
   const returnFocus = useReturnFocus();
@@ -519,6 +522,26 @@ export function CommandPalette({
                     </Command.Item>
                   ))}
                 </Command.Group>
+                {query.trim() && pages.length ? (
+                  <Command.Group
+                    heading={ct("pages")}
+                    className="mb-1 text-xs text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5"
+                  >
+                    {pages.map((page) => (
+                      <Command.Item
+                        key={page.href}
+                        value={`${page.label} ${page.area} ${page.href}`}
+                        keywords={searchWords(page.href)}
+                        onSelect={() => go(page.href)}
+                        className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground data-[selected=true]:bg-surface-muted"
+                      >
+                        <FileText className="size-4 text-muted" />
+                        <span className="truncate">{page.label}</span>
+                        <span className="ms-auto shrink-0 text-xs text-muted">{page.area}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                ) : null}
                 {query.trim() && settingsEntries.length ? (
                   <Command.Group
                     heading={t("settings")}
@@ -555,6 +578,7 @@ export function CommandPalette({
                         <Command.Item
                           key={item.key}
                           value={`${item.key === "myTasks" ? tasksCopy("tasks") : t(item.labelKey)} ${item.href}`}
+                          keywords={searchWords(item.href)}
                           onSelect={() => go(item.href)}
                           className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground data-[selected=true]:bg-surface-muted"
                         >

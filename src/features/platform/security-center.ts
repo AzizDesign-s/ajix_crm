@@ -30,8 +30,9 @@ export function securityCenterCopy(locale: string) {
         title: "Security Center",
         intro: "Review your current session security and open the platform audit trail.",
         assurance: "Current session assurance",
-        assuranceDescription: "This describes only your current session, not MFA enrollment across your team.",
-        aal2: "Two-factor verified",
+        assuranceDescription:
+          "This describes only your current session, not who has turned on two-step sign-in across your team.",
+        aal2: "Verified with two-step sign-in",
         aal1: "Password only",
         requirement: "Two-step verification for your account",
         requirementDescription: "This applies to your platform account, not a platform-wide policy.",
@@ -43,6 +44,6 @@ export function securityCenterCopy(locale: string) {
         profile: "My account security",
         limitations: "What this page doesn't show",
         limitationsNote:
-          "Device inventory, failed sign-ins, and team-wide MFA adoption are not shown here. This page does not change security policy or revoke sessions.",
+          "Device inventory, failed sign-ins, and how many people use two-step sign-in are not shown here. This page does not change security policy or revoke sessions.",
       };
 }

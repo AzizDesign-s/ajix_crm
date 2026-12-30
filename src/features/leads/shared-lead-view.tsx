@@ -63,8 +63,8 @@ export function SharedLeadView({
                     ? "تم تحديث العرض المشترك."
                     : "Shared view updated."
                   : ar
-                    ? "تعذر التحديث. تحقق من الصلاحيات والمصادقة الثنائية."
-                    : "Could not update. Check permissions and two-factor verification.",
+                    ? "تعذر التحديث. تحقق من الصلاحيات والتحقق بخطوتين."
+                    : "Could not update. Check permissions and two-step sign-in.",
               );
               if (ok) router.refresh();
             });

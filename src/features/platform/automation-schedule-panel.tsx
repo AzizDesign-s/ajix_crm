@@ -27,20 +27,23 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
   return (
     <Card>
       <CardHeader
-        title={t("Internal deadline evaluation", "التقييم الداخلي للمواعيد")}
+        title={t("Daily count", "العدد اليومي")}
         description={t(
-          "Off by default. Once enabled, the maintenance worker can record one match count per rule per UTC day. No email, notifications or subscription changes.",
-          "متوقف افتراضياً. عند التفعيل، يمكن لعامل الصيانة تسجيل عدد مطابقات واحد لكل قاعدة في اليوم بتوقيت UTC. لا تُرسل رسائل أو إشعارات ولا تتغير الاشتراكات.",
+          "Off until you turn it on. When on, the CRM counts the chosen check once a day (UTC) and keeps the number. It sends no email or notice and changes no subscription.",
+          "متوقف حتى تفعّله. عند التفعيل يحسب النظام الفحص المختار مرة في اليوم (بتوقيت UTC) ويحفظ العدد. لا يرسل بريدًا أو إشعارًا ولا يغيّر أي اشتراك.",
         )}
       />
       <CardBody className="space-y-4">
         {result === "failed" ? (
           <Alert tone="danger">
-            {t("Could not save. Record a preview before enabling a rule.", "تعذر الحفظ. سجّل معاينة قبل تفعيل القاعدة.")}
+            {t(
+              "Could not save. Press Count now on the check once before you turn it on.",
+              "تعذر الحفظ. اضغط احسب الآن على الفحص مرة قبل تفعيله.",
+            )}
           </Alert>
         ) : result === "saved" ? (
           <div role="status">
-            <Alert tone="success">{t("Schedule setting saved.", "تم حفظ إعداد الجدولة.")}</Alert>
+            <Alert tone="success">{t("Daily count saved.", "تم حفظ العدد اليومي.")}</Alert>
           </div>
         ) : null}
         {schedule.success ? (
@@ -50,13 +53,13 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
                 {schedule.data.draft_id ? t("On", "مفعّل") : t("Off", "متوقف")}
               </Badge>
               {schedule.data.draft_id
-                ? t("Enabled for the maintenance worker:", "مفعّل لعامل الصيانة:") + " " + schedule.data.name
-                : t("No rule is running.", "لا توجد قاعدة قيد التشغيل.")}
+                ? t("Counted every day:", "يُحسب يوميًا:") + " " + schedule.data.name
+                : t("No check is counted daily.", "لا يوجد فحص يُحسب يوميًا.")}
             </p>
             {schedule.data.draft_id ? (
               <p className="text-sm text-muted">
                 {schedule.data.last_run
-                  ? t("Last recorded match count:", "آخر عدد مطابقات مسجّل:") +
+                  ? t("Latest count:", "آخر عدد:") +
                     " " +
                     new Intl.NumberFormat(locale).format(schedule.data.last_run.matches) +
                     " · " +
@@ -66,20 +69,20 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
                       timeZone: "UTC",
                     }).format(new Date(schedule.data.last_run.at)) +
                     " UTC"
-                  : t("No evaluation recorded for this rule yet.", "لم يسجّل أي تقييم لهذه القاعدة بعد.")}
+                  : t("Not counted yet.", "لم يُحسب بعد.")}
               </p>
             ) : null}
             {schedule.data.draft_id ? (
               <form action={changeAutomationSchedule.bind(null, locale)}>
                 <button className={buttonClass("outline")} name="rule" value="pause">
-                  {t("Pause rule", "إيقاف القاعدة")}
+                  {t("Turn off", "إيقاف")}
                 </button>
               </form>
             ) : null}
             {drafts.success && drafts.data.length ? (
               <form className="flex flex-wrap items-end gap-3" action={changeAutomationSchedule.bind(null, locale)}>
                 <FormField
-                  label={t("Previewed rule to enable", "القاعدة المعاينة المراد تفعيلها")}
+                  label={t("Check to count daily", "الفحص المطلوب حسابه يوميًا")}
                   className="min-w-0 flex-1 basis-56"
                   required
                 >
@@ -87,19 +90,19 @@ export async function AutomationSchedulePanel({ locale, result }: { locale: stri
                     defaultValue=""
                     name="rule"
                     options={[
-                      { value: "", label: t("Choose a rule", "اختر قاعدة"), disabled: true },
+                      { value: "", label: t("Choose a check", "اختر فحصًا"), disabled: true },
                       ...drafts.data.map((d) => ({ value: d.id, label: d.name + " (" + d.deadline_days + ")" })),
                     ]}
                   />
                 </FormField>
                 <button className={buttonClass("outline")} type="submit">
-                  {t("Enable or replace rule", "تفعيل القاعدة أو استبدالها")}
+                  {t("Turn on", "تفعيل")}
                 </button>
               </form>
             ) : null}
           </>
         ) : (
-          <p role="status">{t("Schedule status is unavailable.", "حالة الجدولة غير متاحة.")}</p>
+          <p role="status">{t("The daily count is unavailable.", "العدد اليومي غير متاح.")}</p>
         )}
       </CardBody>
     </Card>

@@ -21,6 +21,7 @@ import { authorizeWorkspaceNotificationLinks } from "@/features/shell/workspace-
 import { WorkspaceSectionNav } from "@/features/shell/section-nav";
 import { workspaceSections } from "@/features/shell/section-nav-model";
 import { workspacePageActions } from "@/features/shell/page-actions-model";
+import { searchPages } from "@/features/shell/search-pages-model";
 import { getAccessSummary } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/auth/workspace";
 import { workspacePlatformDestination } from "@/lib/auth/workspace-selector";
@@ -84,6 +85,12 @@ export default async function WorkspaceLayout({
   const activityTypes = await getTranslations("activities.types");
   const pageActionCopy = await getTranslations("pageActions");
   const copy = await getTranslations();
+  const sections = workspaceSections(ctx, summary.aal === "aal2", (key) => copy(key as "nav.leads"));
+  const pageActions = workspacePageActions(ctx).map(({ area, key, href }) => ({
+    area,
+    href,
+    label: pageActionCopy(key),
+  }));
   const quickCreate = [
     canWrite(ctx, "leads.create") && { key: "lead", label: copy("leads.new"), href: "/app/leads/new" },
     canWrite(ctx, "contacts.create") && { key: "contact", label: copy("contacts.new"), href: "/app/contacts/new" },
@@ -174,17 +181,13 @@ export default async function WorkspaceLayout({
         notifications={await authorizeWorkspaceNotificationLinks(ctx, notifications ?? [])}
         unreadCount={unreadCount}
         quickCreate={quickCreate}
-        pageActions={workspacePageActions(ctx).map(({ area, key, href }) => ({
-          area,
-          href,
-          label: pageActionCopy(key),
-        }))}
+        pageActions={pageActions}
+        searchPages={searchPages(sections, pageActions, (area) => {
+          const key = "nav." + area.slice("/app/".length);
+          return copy.has(key as "nav.leads") ? copy(key as "nav.leads") : "";
+        })}
         settingsEntries={settingsSearchEntries(ctx)}
-        sectionNav={
-          <WorkspaceSectionNav
-            sections={workspaceSections(ctx, summary.aal === "aal2", (key) => copy(key as "nav.leads"))}
-          />
-        }
+        sectionNav={<WorkspaceSectionNav sections={sections} />}
         banner={banners.length ? <div className="notice-stack">{banners}</div> : undefined}
       >
         {children}

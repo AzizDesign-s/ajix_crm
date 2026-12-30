@@ -86,7 +86,7 @@ export async function SettingsConfigView({
         </Card>
         {canPlatform(access, "settings.manage") ? (
           <Link href="/admin/releases" className={buttonClass("outline", "sm", "me-2 mt-4")}>
-            {locale === "ar" ? "إدارة الإصدارات" : "Release Management"}
+            {locale === "ar" ? "إشعار الوصول المبكر" : "Early-access notice"}
           </Link>
         ) : null}
         {canPlatform(access, "integrations.read") ? (

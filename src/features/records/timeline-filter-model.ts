@@ -115,7 +115,7 @@ export function timelineDisplayRows(
       at: entry.at,
       activityType,
       title,
-      actor: entry.actor_id ? (names[entry.actor_id] ?? "-") : copy.system,
+      actor: entry.actor_id ? (names[entry.actor_id] ?? "—") : copy.system,
       body: ["note", "activity", "comment"].includes(entry.kind) ? entry.body : null,
       status:
         entry.status && entry.kind !== "change"
@@ -131,9 +131,9 @@ export function timelineDisplayRows(
                 if (!value || typeof value !== "object" || !("from" in value) || !("to" in value)) return [];
                 // Identifiers are never shown: only their name, when the reader may know it.
                 const show = (part: unknown) => {
-                  if (part === null || part === undefined || part === "" || typeof part === "object") return "-";
+                  if (part === null || part === undefined || part === "" || typeof part === "object") return "—";
                   if (typeof part !== "string") return (copy.value?.(String(part)) ?? String(part)).slice(0, 40);
-                  if (identifier.test(part)) return names[part] ?? "-";
+                  if (identifier.test(part)) return names[part] ?? "—";
                   if (copy.time && timestamp.test(part)) return copy.time(part);
                   return (copy.value?.(part) ?? part).slice(0, 40);
                 };

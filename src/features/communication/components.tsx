@@ -91,7 +91,7 @@ export function ComposeEmail({
                 }
               }}
               options={templates.map((x) => ({ value: x.id, label: x.name }))}
-              placeholder="-"
+              placeholder="—"
             />
           </FormField>
           <FormField label={t("subject")} required>

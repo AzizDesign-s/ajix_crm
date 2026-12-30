@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   if (!ctx.role.is_superuser)
     return refuse(403, "forbidden", "Only an organization administrator can export the full workspace.");
   if ((await getAccessSummary())?.aal !== "aal2")
-    return refuse(403, "two_factor_required", "Sign in with two-factor authentication first.");
+    return refuse(403, "two_factor_required", "Use two-step sign-in first.");
   if (!(await rateLimit(`full-export:${ctx.userId}`, 3, 3600)))
     return refuse(429, "rate_limited", "Export limit reached. Try again later.");
   const body = (await request.json().catch(() => null)) as { locale?: unknown } | null;

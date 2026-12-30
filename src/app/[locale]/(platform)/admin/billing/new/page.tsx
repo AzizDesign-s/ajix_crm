@@ -27,7 +27,30 @@ export default async function NewInvoicePage({
   const t = await getTranslations("admin"),
     tn = await getTranslations("nav");
   const db = await createClient();
-  const { data: orgs, error } = await db.from("organizations").select("id,name,currency").order("name").limit(1000);
+  const [{ data: orgs, error }, { data: subscriptions }] = await Promise.all([
+    db.from("organizations").select("id,name,currency").order("name").limit(1000),
+    db
+      .from("subscriptions")
+      .select(
+        "organization_id,price,currency,billing_cycle,package_versions(packages!package_versions_package_id_fkey(name))",
+      )
+      .in("status", ["trialing", "active", "grace", "suspended"])
+      .order("created_at")
+      .limit(1000),
+  ]);
+  const packages = new Map(
+    (subscriptions ?? []).flatMap((s) => {
+      const name = (s.package_versions as unknown as { packages: { name: string } | null } | null)?.packages?.name;
+      return name && Number(s.price) > 0
+        ? [
+            [
+              s.organization_id as string,
+              { name, price: String(s.price), annual: s.billing_cycle === "annual", currency: s.currency as string },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
   return (
     <>
       {error || !orgs?.length ? (
@@ -66,7 +89,16 @@ export default async function NewInvoicePage({
       ) : (
         <InvoiceBuilder
           defaultDueDays={(await getInvoiceTermsDefaults()).invoice_due_days}
-          organizations={orgs.map((o) => ({ value: o.id, label: o.name, currency: o.currency }))}
+          organizations={orgs.map((o) => {
+            const own = packages.get(o.id);
+            // A price in another currency is not carried over.
+            return {
+              value: o.id,
+              label: o.name,
+              currency: o.currency,
+              package: own?.currency === o.currency ? own : undefined,
+            };
+          })}
           defaultOrg={first((await searchParams).org)}
         />
       )}

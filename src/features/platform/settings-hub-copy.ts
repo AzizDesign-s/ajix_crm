@@ -44,7 +44,7 @@ const en = {
   invoiceDays: "Days from issue date",
   daysHint: "1 to 365 days. A billing admin can override the date on each draft.",
   securityNote:
-    "Role-based permissions and MFA are enforced on the server. This page does not change authentication policies.",
+    "Role-based permissions and two-step sign-in are enforced on the server. This page does not change authentication policies.",
   securityAccess: "Manage account security",
   securityAudit: "Open audit log",
   accessInfo:
@@ -106,7 +106,7 @@ const ar = {
   invoiceNote: "يحدد تاريخ الاستحقاق الافتراضي للمسودات الجديدة دون تغيير الفواتير أو الشروط القائمة.",
   invoiceDays: "الأيام من تاريخ الإصدار",
   daysHint: "من يوم إلى ٣٦٥ يومًا. يستطيع مسؤول الفوترة تغيير التاريخ لكل مسودة.",
-  securityNote: "يُطبق الخادم الصلاحيات والتحقق متعدد العوامل. لا تغيّر هذه الصفحة سياسات المصادقة.",
+  securityNote: "يُطبق الخادم الصلاحيات والتحقق بخطوتين. لا تغيّر هذه الصفحة سياسات المصادقة.",
   securityAccess: "إدارة أمان الحساب",
   securityAudit: "فتح سجل التدقيق",
   accessInfo: "يقتصر وصول الدعم المؤقت على مساحة العمل وينتهي تلقائيًا ويُسجل في سجل التدقيق.",

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ipFromRequest } from "@/lib/security/rate-limit";
 import { isSameOrigin } from "@/lib/security/same-origin";
 import { publicEnv } from "@/config/env";
+import { customerQuotation } from "@/features/quotations/customer-response-model";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 const reply = (data: object, status = 200) => Response.json(data, { status, headers });
@@ -55,9 +56,7 @@ export async function POST(request: Request) {
     if (error || !data) return reply({ ok: false }, 404);
     if (parsed.data.intent !== "preview")
       return data.recorded === true ? reply({ ok: true }) : reply({ ok: false }, 409);
-    const summary = z
-      .object({ quote_number: z.string().max(80), version_no: z.number().int().positive() })
-      .safeParse(data);
+    const summary = customerQuotation.safeParse(data);
     return summary.success ? reply({ ok: true, ...summary.data }) : reply({ ok: false }, 404);
   } catch {
     return reply({ ok: false }, 400);

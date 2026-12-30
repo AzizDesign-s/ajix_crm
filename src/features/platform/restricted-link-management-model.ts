@@ -69,7 +69,7 @@ const messages = {
       missing_permission: "The role does not have the required Lite task permissions.",
       over_capacity: "All approved seats are assigned or reserved.",
       existing_access_or_invite: "This account already has a membership or a pending invitation.",
-      forbidden: "Authorized platform access and MFA are required.",
+      forbidden: "Authorized platform access and two-step sign-in are required.",
     },
   },
   ar: {
@@ -131,8 +131,8 @@ export const restrictedLinkCopy = (locale: string, audience: RestrictedLinkAudie
           ...base.issues,
           forbidden:
             locale === "ar"
-              ? "يلزم مسؤول كامل لمساحة العمل مع تحقق المصادقة الثنائية."
-              : "A Full workspace administrator with verified MFA is required.",
+              ? "يلزم مسؤول كامل لمساحة العمل مع التحقق بخطوتين."
+              : "A Full workspace administrator with verified two-step sign-in is required.",
         },
       }
     : { ...base, states };
