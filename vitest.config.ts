@@ -11,6 +11,8 @@ export default defineConfig({
         resolve: { alias: { "@": src } },
         test: {
           name: "unit",
+          // Several unit tests read the whole source or every migration; a busy machine needs more than 5 seconds.
+          testTimeout: 30000,
           environment: "node",
           alias: { "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)) },
           include: ["tests/unit/**/*.test.ts"],

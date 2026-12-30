@@ -56,7 +56,7 @@ test.describe("public pages", () => {
     });
     await page.goto("/en/quotation-response#invalid");
     await expect(page.getByText("Respond to a quotation", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Open response link" }).click();
+    await page.getByRole("button", { name: "Open quotation" }).click();
     await expect(
       page.getByText("The response link is unavailable or this action could not be completed."),
     ).toBeVisible();
