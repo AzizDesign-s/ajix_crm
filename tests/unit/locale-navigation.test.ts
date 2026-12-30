@@ -9,7 +9,7 @@ const files = (dir: string): string[] =>
 
 describe("navigation", () => {
   // The i18n router adds the language itself, so a prefixed path would open /en/en/app/….
-  it("never gives the i18n router a path that already has the language", () => {
+  it("never gives the i18n router a path that already has the language", { timeout: 30_000 }, () => {
     const wrong = files("src").filter((file) => {
       const text = readFileSync(file, "utf8");
       return (

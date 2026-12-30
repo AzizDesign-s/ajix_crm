@@ -153,7 +153,7 @@ Deal, contact, company, quotation, product, product list, approvals and lead age
 
 Local test copy only, on the version pushed to `ui-update` (`0701b85`). One fault was found and fixed during the check; the app was then rebuilt.
 
-- Unit tests: 1,044 of 1,044. Types, lint, translations (6,220 keys) and formatting passed.
+- Unit tests: 1,044 of 1,044. Types, lint, translations (6,220 keys) and formatting passed. Two tests that read every source file sometimes ran past the 5-second limit on a busy computer; they now have 30 seconds, with the same checks.
 - Database tests, on new throwaway databases: main suite 192 passed, 263 skipped (they need special switches or their own database, as in the GitHub check). The separate licence, seat, administrator, restricted access, quotation finance, restore and merge suites the GitHub check runs all passed. Migration planner: 6 of 6. PostgreSQL 17 was used; GitHub uses 16.
 - Desktop journeys (English): all 55 passed, 16 of them only when repeated. 12 of those failed beside other journeys and passed alone (one needed two repeats); the other four are explained below. Desktop journeys mostly ran before the fix. Tables, filters, workflow and floating layout ran on the final build.
 - Phone journeys (Arabic), final build: 53 of 55 passed, 7 of them on a repeat alone. The other two, work files and the combined sales journey, contain steps that look for the desktop table or month grid, which phones do not show.

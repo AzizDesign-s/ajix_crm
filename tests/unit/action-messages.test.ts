@@ -24,7 +24,7 @@ function texts(node: ts.Expression | undefined): string[] {
 }
 
 describe("server action messages in Arabic", () => {
-  it("translates every fixed message an action can return", () => {
+  it("translates every fixed message an action can return", { timeout: 30_000 }, () => {
     const found = new Set<string>();
     for (const file of files("src")) {
       const source = readFileSync(file, "utf8");
