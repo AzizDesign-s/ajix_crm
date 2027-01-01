@@ -6,6 +6,12 @@ import pg from "pg";
 import { arg, loadEnv, requireEnv } from "./lib/env.mjs";
 import { migrationPlan } from "./lib/migration-plan.mjs";
 
+// A mistyped preview option must stop here, never fall through to a real run.
+if (process.argv.length > 3 || (process.argv[2] && process.argv[2] !== "--dry-run")) {
+  console.error("Unknown option. Use --dry-run to preview, or no option to apply.");
+  process.exit(1);
+}
+
 loadEnv();
 requireEnv("DATABASE_URL");
 const dir = join(process.cwd(), "supabase", "migrations");

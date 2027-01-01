@@ -505,3 +505,7 @@ Built on the owner's decision (point OA4). Drafts, numbered invoices, part payme
 ### Improvements from the fourth QA round (30 December, branch `testing`)
 
 The 35 points of `docs/testing/QA-REPORT-ROUND-4.md` were worked on; its Result column says what was done. Open: page speed on the real server. No role or permission changed. Two new migrations, `20260101013510_qa_round_four.sql` and `20260101013520_report_days_and_invoices.sql`, are applied only to the local test copies. Report days and months now follow the organization's time zone. No feature was removed and no ledger entry changed: 780 of 882 implemented, 102 gaps.
+
+## Online development database (1 Jan 2027)
+
+All 372 migrations are applied. Migration 20260101013530 adds the table permissions the application needs. Read access and organization separation were checked in the database; signing in through the browser was not tested there. Details are in the last entries of [the checkpoint](ORGANIZATION-UPGRADE-CHECKPOINT.md).

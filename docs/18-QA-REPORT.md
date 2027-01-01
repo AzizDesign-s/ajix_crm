@@ -514,3 +514,7 @@ Local test copy only; no product code changed. 36 organization pages (admin and 
 | Database tests (isolated copy) | 214 passed, 263 skipped (they need a separate disposable setup) |
 | Production build | success |
 | Browser retest | the 35 points, on the local test copy; limits are in `docs/testing/QA-REPORT-ROUND-4.md` |
+
+## Online development database (1 Jan 2027)
+
+All 372 migrations are applied. Migration 20260101013530 adds the table permissions the application needs. Read access and organization separation were checked in the database; signing in through the browser was not tested there. Details are in the last entries of [the checkpoint](ORGANIZATION-UPGRADE-CHECKPOINT.md).
